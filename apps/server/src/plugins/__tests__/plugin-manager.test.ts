@@ -916,6 +916,23 @@ export { onLoad, onUnload };
       expect(JSON.stringify(after)).not.toContain('super-secret-token');
     });
 
+    test('should never write a secret value to the plugin log', async () => {
+      await pluginManager.load('plugin-with-settings');
+
+      await pluginManager.updatePluginSetting(
+        'plugin-with-settings',
+        'apiKey',
+        'super-secret-token'
+      );
+
+      const logs = pluginManager.getLogs('plugin-with-settings');
+
+      expect(
+        logs.some(({ message }) => message.includes("Setting 'apiKey'"))
+      ).toBe(true);
+      expect(JSON.stringify(logs)).not.toContain('super-secret-token');
+    });
+
     // the plugin itself still reads the real value
     test('should give the plugin the real secret value', async () => {
       await pluginManager.load('plugin-with-settings');
