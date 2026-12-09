@@ -62,7 +62,7 @@ const ControlsBar = memo(({ channelId }: TControlsBarProps) => {
   return (
     <div
       className={cn(
-        'flex justify-center items-center pointer-events-none gap-2 p-3',
+        'flex justify-center items-center pointer-events-none gap-2 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]',
         barClass
       )}
     >

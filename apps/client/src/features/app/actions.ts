@@ -61,12 +61,20 @@ const setOrCreateLink = (rel: string, href: string) => {
 const applyServerBranding = (info: TServerInfo) => {
   document.title = info.name;
 
-  const logoUrl = info.logo
-    ? getFileUrl(info.logo)
-    : `${getServerUrl()}/favicon.ico`;
+  const serverUrl = getServerUrl();
+  let logoUrl = `${serverUrl}/favicon.ico`;
+  let touchIconUrl = `${serverUrl}/icon-192.png`;
+
+  if (info.logo) {
+    logoUrl = getFileUrl(info.logo);
+
+    if (info.logo.mimeType !== 'image/svg+xml') {
+      touchIconUrl = logoUrl;
+    }
+  }
 
   setOrCreateLink('icon', logoUrl);
-  setOrCreateLink('apple-touch-icon', logoUrl);
+  setOrCreateLink('apple-touch-icon', touchIconUrl);
   setOrCreateMeta('apple-mobile-web-app-title', info.name);
 };
 

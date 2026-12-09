@@ -28,7 +28,7 @@ const UserControl = memo(() => {
   if (!ownPublicUser) return null;
 
   return (
-    <div className="flex items-center justify-between h-14 px-2 bg-muted/20 border-t border-border">
+    <div className="flex items-center justify-between h-[calc(3.5rem+env(safe-area-inset-bottom))] px-2 pb-[env(safe-area-inset-bottom)] bg-muted/20 border-t border-border">
       <UserPopover userId={ownPublicUser.id}>
         <div className="flex items-center space-x-2 min-w-0 flex-1 cursor-pointer hover:bg-muted/30 rounded-md p-1 transition-colors">
           <UserAvatar

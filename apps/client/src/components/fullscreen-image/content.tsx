@@ -213,7 +213,7 @@ const FullScreenImage = memo(
                   e.stopPropagation()
                 }
               />
-              <div className="flex gap-2 absolute top-2 right-2 z-50 pointer-coarse:top-4 pointer-coarse:right-4 pointer-coarse:gap-5">
+              <div className="flex gap-2 absolute top-[calc(0.5rem+env(safe-area-inset-top))] right-[calc(0.5rem+env(safe-area-inset-right))] z-50 pointer-coarse:top-[calc(1rem+env(safe-area-inset-top))] pointer-coarse:right-[calc(1rem+env(safe-area-inset-right))] pointer-coarse:gap-5">
                 <IconButton icon={Link} variant="ghost" onClick={onCopyLink} />
                 <IconButton onClick={onCloseClick} icon={X} variant="ghost" />
               </div>

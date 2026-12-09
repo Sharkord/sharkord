@@ -165,7 +165,7 @@ const ServerView = memo(() => {
     <VoiceProvider>
       <div
         data-testid={TestId.SERVER_VIEW}
-        className="flex h-dvh flex-col bg-background text-foreground dark"
+        className="flex h-dvh flex-col bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-foreground dark"
         {...swipeHandlers}
       >
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
@@ -188,7 +188,7 @@ const ServerView = memo(() => {
           <LeftSidebar
             onOpenHome={handleOpenHome}
             className={cn(
-              'md:relative md:flex fixed inset-0 left-0 h-full max-w-[85vw] md:max-w-none z-40 md:z-0 transition-transform duration-300 ease-in-out',
+              'md:relative md:flex fixed inset-0 left-0 h-full max-w-[85vw] md:max-w-none z-40 md:z-0 transition-transform duration-300 ease-in-out max-md:pt-[env(safe-area-inset-top)] max-md:pl-[env(safe-area-inset-left)]',
               isChannelListHome && 'max-w-none max-md:w-full!',
               isMobileMenuOpen || isChannelListHome
                 ? 'translate-x-0'
@@ -212,7 +212,7 @@ const ServerView = memo(() => {
           <RightSidebar
             className={cn(
               'fixed top-0 bottom-0 right-0 h-full max-w-[85vw] lg:max-w-none z-40',
-              'lg:relative lg:z-0',
+              'lg:relative lg:z-0 max-lg:pt-[env(safe-area-inset-top)] max-lg:pr-[env(safe-area-inset-right)]',
               isMobileUsersOpen
                 ? 'translate-x-0 lg:translate-x-0'
                 : 'translate-x-full lg:translate-x-0'

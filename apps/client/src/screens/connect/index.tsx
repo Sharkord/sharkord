@@ -180,7 +180,7 @@ const Connect = memo(() => {
 
   return (
     <div className="flex flex-col gap-2 justify-center items-center h-full relative px-4">
-      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50">
+      <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-[calc(1rem+env(safe-area-inset-right))] sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))] sm:right-[calc(1.5rem+env(safe-area-inset-right))] z-50">
         <LanguageSwitcher variant="icon" />
       </div>
       <Card className="w-full max-w-sm">
