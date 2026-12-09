@@ -6,7 +6,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   IconButton,
-  Input
+  Input,
+  MEDIA_QUERY,
+  useMediaQuery
 } from '@sharkord/ui';
 import { Plus } from 'lucide-react';
 import { memo, useMemo } from 'react';
@@ -29,6 +31,7 @@ const SearchUserDropdown = memo(
     onStartDm
   }: TSearchUserDropdownProps) => {
     const { t } = useTranslation('sidebar');
+    const hasFinePointer = useMediaQuery(MEDIA_QUERY.finePointer);
     const { allUsers, extraUsers } = useMemo(() => {
       const filtered = usersToStartDm.filter((user) =>
         user.name.toLowerCase().includes(query.toLowerCase())
@@ -55,7 +58,7 @@ const SearchUserDropdown = memo(
           className="w-64 max-h-80 overflow-auto"
         >
           <div className="p-2">
-            <AutoFocus>
+            <AutoFocus skip={!hasFinePointer}>
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}

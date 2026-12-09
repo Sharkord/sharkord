@@ -89,7 +89,7 @@ const PaginatedTableComponent = <T,>({
       </div>
 
       <div className="overflow-x-auto rounded-md border">
-        <div className="w-max min-w-full">
+        <div className="min-w-min">
           <div
             className={`grid ${gridCols} gap-4 border-b bg-muted/50 px-4 py-3 text-sm font-medium text-muted-foreground`}
           >
