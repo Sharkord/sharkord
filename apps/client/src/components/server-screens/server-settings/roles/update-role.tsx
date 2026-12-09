@@ -85,7 +85,8 @@ const UpdateRole = memo(
       const choice = await requestConfirmation({
         title: t('deleteRoleTitle'),
         message: t('deleteRoleMsg'),
-        confirmLabel: t('deleteRoleBtn')
+        confirmLabel: t('deleteRoleBtn'),
+        variant: 'danger'
       });
 
       if (!choice) return;
@@ -198,7 +199,9 @@ const UpdateRole = memo(
 
         <Group label={t('roleColorLabel')}>
           <div className="flex gap-2">
-            <Input className="h-10 w-20" {...r('color', 'color')} />
+            <div className="w-20 shrink-0">
+              <Input {...r('color', 'color')} />
+            </div>
             <Input className="flex-1" {...r('color')} />
           </div>
         </Group>

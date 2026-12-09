@@ -166,9 +166,11 @@ const MarketplaceItem = memo(
       );
     } else if (isInstalled) {
       action = (
-        <span className="flex items-center gap-1 px-2 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1 px-2 text-xs text-muted-foreground max-sm:w-9 max-sm:justify-center max-sm:px-0">
           <Check className="h-3.5 w-3.5" />
-          {t('marketplaceInstalledBadge')}
+          <span className="max-sm:sr-only">
+            {t('marketplaceInstalledBadge')}
+          </span>
         </span>
       );
     } else if (!latestCompatibleVersion) {

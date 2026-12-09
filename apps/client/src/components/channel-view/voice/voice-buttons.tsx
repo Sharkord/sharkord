@@ -58,7 +58,7 @@ const VoiceButtons = memo(({ currentVoiceChannelId }: TVoiceButtonsProps) => {
           <UnreadCount
             count={currentVoiceChannelUnreadCount}
             hasMention={currentVoiceChannelHasUnreadMentions}
-            className="pointer-events-none absolute -top-2 -right-3 ml-0 min-w-4 h-4 px-1 text-[10px] leading-none"
+            className="pointer-events-none absolute -top-2 -right-3 ml-0 min-w-4 h-4 px-1 text-[10px] leading-none ring-2 ring-card"
           />
         </div>
       </Tooltip>

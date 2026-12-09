@@ -158,5 +158,8 @@
   "formatItalic": "斜体",
   "formatCode": "代码",
   "formatCodeBlock": "代码块",
-  "playVideo": "播放视频"
+  "playVideo": "播放视频",
+  "tableShowingRange_one": "显示第 {{from}} 至 {{to}} 项，共 {{count}} 项",
+  "tableShowingRange_other": "显示第 {{from}} 至 {{to}} 项，共 {{count}} 项",
+  "tableNoMatches": "未找到与“{{query}}”匹配的项目"
 }

@@ -57,7 +57,7 @@ const MessagesGroup = memo(
           showUserPopover
         />
         <div className="flex min-w-0 flex-col w-full">
-          <div className="flex gap-2 items-baseline pl-1 select-none">
+          <div className="flex flex-wrap gap-x-2 items-baseline pl-1 select-none">
             <span
               className={cn(
                 isOwnUser && 'font-bold',
@@ -75,7 +75,7 @@ const MessagesGroup = memo(
             <RelativeTime date={date}>
               {(relativeTime) => (
                 <span
-                  className="text-primary/60 text-xs"
+                  className="text-primary/60 text-xs whitespace-nowrap"
                   title={format(date, 'PPpp')}
                 >
                   {relativeTime}

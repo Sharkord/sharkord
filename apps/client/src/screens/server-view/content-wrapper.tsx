@@ -67,7 +67,7 @@ const ContentWrapper = memo(
 
     if (activeFullscreenPluginId) {
       return (
-        <main className="flex flex-1 flex-col bg-background relative min-w-0 min-h-0">
+        <>
           <ContentHeader>
             {activePluginPage && (
               <ContentHeaderTitle
@@ -95,7 +95,7 @@ const ContentWrapper = memo(
               />
             )}
           </div>
-        </main>
+        </>
       );
     }
 
@@ -126,11 +126,7 @@ const ContentWrapper = memo(
         );
       }
 
-      return (
-        <main className="flex flex-1 flex-col bg-background relative min-w-0 min-h-0">
-          {content}
-        </main>
-      );
+      return content;
     }
 
     if (isDmMode) {
@@ -156,11 +152,7 @@ const ContentWrapper = memo(
         );
       }
 
-      return (
-        <main className="flex flex-1 flex-col bg-background relative min-w-0 min-h-0">
-          {content}
-        </main>
-      );
+      return content;
     }
 
     if (selectedChannelId) {
@@ -181,23 +173,16 @@ const ContentWrapper = memo(
       }
     } else {
       content = (
-        <>
-          <ContentHeader />
-          <div className="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-auto">
-            <PluginSlotRenderer
-              slotId={PluginSlot.HOME_SCREEN}
-              fallback={<SwipeHint />}
-            />
-          </div>
-        </>
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-auto">
+          <PluginSlotRenderer
+            slotId={PluginSlot.HOME_SCREEN}
+            fallback={<SwipeHint />}
+          />
+        </div>
       );
     }
 
-    return (
-      <main className="flex flex-1 flex-col bg-background relative min-w-0 min-h-0">
-        {content}
-      </main>
-    );
+    return content;
   }
 );
 

@@ -2,7 +2,7 @@ import { UserAvatar } from '@/components/user-avatar';
 import { useRoles } from '@/features/server/roles/hooks';
 import { useUsers } from '@/features/server/users/hooks';
 import {
-  Button,
+  IconButton,
   Input,
   Popover,
   PopoverContent,
@@ -55,9 +55,7 @@ const SearchPopover = memo(
     return (
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button size="icon" variant="ghost">
-            <Plus className="h-4 w-4" />
-          </Button>
+          <IconButton icon={Plus} size="sm" variant="ghost" />
         </PopoverTrigger>
         <PopoverContent className="w-80 p-0" align="end">
           <Tabs

@@ -82,9 +82,9 @@ const ImagePicker = memo(
           onClick={handlePick}
         >
           {preview}
-          <div className="absolute inset-0 flex items-center justify-center rounded-md opacity-0 transition-opacity reveal:opacity-100">
-            <div className="rounded-full bg-black/50 p-3">
-              <Upload className="h-6 w-6 text-white" />
+          <div className="absolute inset-0 flex items-center justify-center rounded-md opacity-0 transition-opacity reveal:opacity-100 pointer-coarse:items-end pointer-coarse:justify-end pointer-coarse:p-1.5">
+            <div className="rounded-full bg-black/50 p-3 pointer-coarse:p-2">
+              <Upload className="h-6 w-6 text-white pointer-coarse:size-4" />
             </div>
           </div>
         </div>

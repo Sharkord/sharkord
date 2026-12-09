@@ -158,5 +158,8 @@
   "formatItalic": "Kurzíva",
   "formatCode": "Kód",
   "formatCodeBlock": "Blok kódu",
-  "playVideo": "Přehrát video"
+  "playVideo": "Přehrát video",
+  "tableShowingRange_one": "Zobrazeno {{from}} až {{to}} z {{count}} položky",
+  "tableShowingRange_other": "Zobrazeno {{from}} až {{to}} z {{count}} položek",
+  "tableNoMatches": "Nebyly nalezeny žádné položky odpovídající „{{query}}“"
 }

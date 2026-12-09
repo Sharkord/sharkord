@@ -158,5 +158,8 @@
   "formatItalic": "Курсив",
   "formatCode": "Код",
   "formatCodeBlock": "Блок кода",
-  "playVideo": "Воспроизвести видео"
+  "playVideo": "Воспроизвести видео",
+  "tableShowingRange_one": "Показано с {{from}} по {{to}} из {{count}} элемента",
+  "tableShowingRange_other": "Показано с {{from}} по {{to}} из {{count}} элементов",
+  "tableNoMatches": "Ничего не найдено по запросу «{{query}}»"
 }

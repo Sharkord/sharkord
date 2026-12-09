@@ -39,7 +39,8 @@ const ServerDropdownMenu = memo(() => {
     const confirmed = await requestConfirmation({
       title: t('disconnectConfirmTitle'),
       message: t('disconnectConfirmMsg'),
-      confirmLabel: t('disconnect')
+      confirmLabel: t('disconnect'),
+      variant: 'danger'
     });
 
     if (confirmed) {

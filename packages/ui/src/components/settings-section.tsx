@@ -32,7 +32,9 @@ const SettingsSection = memo(
               {description && <CardDescription>{description}</CardDescription>}
             </div>
             {action && (
-              <div className="flex shrink-0 items-center gap-1">{action}</div>
+              <div className="flex shrink-0 items-center gap-1 pointer-coarse:gap-4">
+                {action}
+              </div>
             )}
           </div>
         </CardHeader>

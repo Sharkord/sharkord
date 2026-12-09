@@ -158,5 +158,8 @@
   "formatItalic": "Italic",
   "formatCode": "Code",
   "formatCodeBlock": "Code block",
-  "playVideo": "Play video"
+  "playVideo": "Play video",
+  "tableShowingRange_one": "Showing {{from}} to {{to}} of {{count}} item",
+  "tableShowingRange_other": "Showing {{from}} to {{to}} of {{count}} items",
+  "tableNoMatches": "No items found matching \"{{query}}\""
 }

@@ -74,11 +74,7 @@ const SearchUserDropdown = memo(
           {allUsers.map((user) => (
             <DropdownMenuItem key={user.id} onClick={() => onStartDm(user.id)}>
               <div className="flex items-center gap-2">
-                <UserAvatar
-                  userId={user.id}
-                  className="h-5 w-5"
-                  showUserPopover
-                />
+                <UserAvatar userId={user.id} className="size-6" />
                 <span>{user.name}</span>
               </div>
             </DropdownMenuItem>

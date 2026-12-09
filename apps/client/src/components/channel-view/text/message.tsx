@@ -69,12 +69,17 @@ const Message = memo(
     const isThreadReply = !!message.parentMessageId;
     const replyCount = message.replyCount ?? 0;
 
-    const handleEdit = useCallback(() => setIsPencilEditing(true), []);
+    const closeTouchActions = useCallback(() => setIsTouchOpen(false), []);
 
-    const handleReply = useCallback(
-      () => onReplyMessageSelect?.(message),
-      [onReplyMessageSelect, message]
-    );
+    const handleEdit = useCallback(() => {
+      closeTouchActions();
+      setIsPencilEditing(true);
+    }, [closeTouchActions]);
+
+    const handleReply = useCallback(() => {
+      closeTouchActions();
+      onReplyMessageSelect?.(message);
+    }, [closeTouchActions, onReplyMessageSelect, message]);
 
     const handleMouseEnter = useCallback(() => setIsHovered(true), []);
 
@@ -91,10 +96,16 @@ const Message = memo(
 
     const longPressHandlers = useLongPress(handleLongPress);
 
-    // the bar stays up for taps inside it and goes away on the next touch anywhere else
-    const handleTouchOutside = useCallback(() => setIsTouchOpen(false), []);
+    useTouchOutside(messageRef, isTouchOpen, closeTouchActions);
 
-    useTouchOutside(messageRef, isTouchOpen, handleTouchOutside);
+    const handleContextMenu = useCallback(
+      (event: React.MouseEvent<HTMLDivElement>) => {
+        if (isTouchOpen) {
+          event.preventDefault();
+        }
+      },
+      [isTouchOpen]
+    );
 
     const handleEditBlur = useCallback(() => {
       setIsPencilEditing(false);
@@ -110,12 +121,14 @@ const Message = memo(
           'min-w-0 flex-1 ml-1 relative hover:bg-secondary/50 rounded-md px-1 py-0.5 group',
           isActiveThread && 'bg-primary/10',
           isMentioned && 'border-primary bg-primary/5',
-          isInlineReplyTarget && 'ring-1 ring-primary/50 bg-primary/10'
+          isInlineReplyTarget && 'ring-1 ring-primary/50 bg-primary/10',
+          isTouchOpen && 'select-none [-webkit-touch-callout:none]'
         )}
         data-testid={TestId.MESSAGE_ITEM}
         data-message-id={message.id}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
+        onContextMenu={handleContextMenu}
         ref={messageRef}
         {...longPressHandlers}
       >
@@ -146,6 +159,7 @@ const Message = memo(
                 disablePin={!!message.parentMessageId}
                 isThreadReply={isThreadReply}
                 onReply={handleReply}
+                onActionDone={closeTouchActions}
               />
             )}
           </>

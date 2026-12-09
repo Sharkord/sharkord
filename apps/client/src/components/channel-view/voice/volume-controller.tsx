@@ -166,6 +166,7 @@ const VolumeController = memo(({ channelId }: VolumeControllerProps) => {
           <div className="flex items-center justify-between mb-3">
             <h4 className="font-medium text-sm">{t('audioControls')}</h4>
             <span className="text-xs text-muted-foreground">
+              {audioStreams.length}{' '}
               {t('stream', { count: audioStreams.length })}
             </span>
           </div>

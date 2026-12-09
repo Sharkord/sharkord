@@ -1,6 +1,7 @@
 import { Button, Input } from '@sharkord/ui';
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { memo, useCallback, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 type TPaginatedTableProps<T> = {
   items: T[];
@@ -9,8 +10,8 @@ type TPaginatedTableProps<T> = {
   headerColumns: React.ReactNode;
   gridCols: string;
   itemsPerPage?: number;
-  searchPlaceholder?: string;
-  emptyMessage?: string;
+  searchPlaceholder: string;
+  emptyMessage: string;
 };
 
 const PaginatedTableComponent = <T,>({
@@ -20,9 +21,10 @@ const PaginatedTableComponent = <T,>({
   headerColumns,
   gridCols,
   itemsPerPage = 10,
-  searchPlaceholder = 'Search...',
-  emptyMessage = 'No items found.'
+  searchPlaceholder,
+  emptyMessage
 }: TPaginatedTableProps<T>) => {
+  const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -88,79 +90,79 @@ const PaginatedTableComponent = <T,>({
         />
       </div>
 
-      <div className="overflow-x-auto rounded-md border">
-        <div className="min-w-min">
-          <div
-            className={`grid ${gridCols} gap-4 border-b bg-muted/50 px-4 py-3 text-sm font-medium text-muted-foreground`}
-          >
-            {headerColumns}
-          </div>
+      {paginatedItems.length === 0 && (
+        <div className="rounded-md border px-4 py-8 text-center text-muted-foreground text-sm">
+          {searchTerm.trim()
+            ? t('tableNoMatches', { query: searchTerm })
+            : emptyMessage}
+        </div>
+      )}
 
-          <div className="divide-y">
-            {paginatedItems.length === 0 ? (
-              <div className="px-4 py-8 text-center text-muted-foreground text-sm">
-                {searchTerm.trim()
-                  ? `No items found matching "${searchTerm}"`
-                  : emptyMessage}
-              </div>
-            ) : (
-              paginatedItems.map((item, index) => (
+      {paginatedItems.length > 0 && (
+        <div className="overflow-x-auto rounded-md border">
+          <div className="min-w-min">
+            <div
+              className={`grid ${gridCols} gap-4 border-b bg-muted/50 px-4 py-3 text-sm font-medium text-muted-foreground`}
+            >
+              {headerColumns}
+            </div>
+
+            <div className="divide-y">
+              {paginatedItems.map((item, index) => (
                 <div key={index}>
                   {renderRow(item, (currentPage - 1) * itemsPerPage + index)}
                 </div>
-              ))
-            )}
+              ))}
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
-      <div className="flex flex-wrap justify-between items-center gap-2">
-        <div className="text-xs text-muted-foreground">
-          {filteredItems.length === 0 ? (
-            'No items found'
-          ) : (
-            <>
-              Showing {(currentPage - 1) * itemsPerPage + 1} to{' '}
-              {Math.min(currentPage * itemsPerPage, filteredItems.length)} of{' '}
-              {filteredItems.length} item{filteredItems.length !== 1 ? 's' : ''}
-            </>
+      {paginatedItems.length > 0 && (
+        <div className="flex flex-wrap justify-between items-center gap-2">
+          <div className="text-xs text-muted-foreground">
+            {t('tableShowingRange', {
+              from: (currentPage - 1) * itemsPerPage + 1,
+              to: Math.min(currentPage * itemsPerPage, filteredItems.length),
+              count: filteredItems.length
+            })}
+          </div>
+
+          {totalPages > 1 && (
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handlePageChange(currentPage - 1)}
+                disabled={currentPage === 1}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+
+              {getPageNumbers().map((pageNum) => (
+                <Button
+                  key={pageNum}
+                  variant={currentPage === pageNum ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => handlePageChange(pageNum)}
+                  className="min-w-8"
+                >
+                  {pageNum}
+                </Button>
+              ))}
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handlePageChange(currentPage + 1)}
+                disabled={currentPage === totalPages}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
           )}
         </div>
-
-        {totalPages > 1 && (
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handlePageChange(currentPage - 1)}
-              disabled={currentPage === 1}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-
-            {getPageNumbers().map((pageNum) => (
-              <Button
-                key={pageNum}
-                variant={currentPage === pageNum ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => handlePageChange(pageNum)}
-                className="min-w-8"
-              >
-                {pageNum}
-              </Button>
-            ))}
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handlePageChange(currentPage + 1)}
-              disabled={currentPage === totalPages}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        )}
-      </div>
+      )}
     </div>
   );
 };

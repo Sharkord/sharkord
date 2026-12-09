@@ -158,5 +158,8 @@
   "formatItalic": "Cursiva",
   "formatCode": "Código",
   "formatCodeBlock": "Bloque de código",
-  "playVideo": "Reproducir vídeo"
+  "playVideo": "Reproducir vídeo",
+  "tableShowingRange_one": "Mostrando {{from}} a {{to}} de {{count}} elemento",
+  "tableShowingRange_other": "Mostrando {{from}} a {{to}} de {{count}} elementos",
+  "tableNoMatches": "No se encontraron elementos que coincidan con \"{{query}}\""
 }

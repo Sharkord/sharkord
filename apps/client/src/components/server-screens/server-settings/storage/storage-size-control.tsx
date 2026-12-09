@@ -65,12 +65,13 @@ const StorageSizeControl = memo(
             />
             <span className="text-xs text-muted-foreground">MB</span>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 max-sm:gap-1.5">
             {presets.map((preset) => (
               <Button
                 key={preset.value}
                 size="sm"
                 variant="outline"
+                className="max-sm:px-2.5"
                 disabled={disabled}
                 onClick={() => onChange(preset.value)}
               >

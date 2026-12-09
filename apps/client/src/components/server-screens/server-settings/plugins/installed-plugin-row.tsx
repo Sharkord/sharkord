@@ -190,6 +190,7 @@ const InstalledPluginRow = memo(
               icon={MoreHorizontal}
               variant="ghost"
               size="sm"
+              className="pointer-coarse:ml-2"
               aria-label={t('pluginMoreActions')}
             />
           </DropdownMenuTrigger>

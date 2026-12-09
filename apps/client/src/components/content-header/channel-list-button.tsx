@@ -32,13 +32,13 @@ const ChannelListButton = memo(({ onClick }: TChannelListButtonProps) => {
         <UnreadCount
           count={unreadCount}
           hasMention={hasUnreadMentions}
-          className="pointer-events-none absolute -top-2 -right-3 ml-0 h-4 min-w-4 px-1 text-[10px] leading-none"
+          className="pointer-events-none absolute -top-2 -right-3 ml-0 h-4 min-w-4 px-1 text-[10px] leading-none ring-2 ring-card"
         />
       )}
       {!fitsBadge && (
         <span
           className={cn(
-            'pointer-events-none absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-white',
+            'pointer-events-none absolute -top-1 -right-1 size-2.5 rounded-full bg-white ring-2 ring-card',
             hasUnreadMentions && 'bg-red-500'
           )}
         />

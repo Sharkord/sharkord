@@ -48,14 +48,14 @@ const PinnedMessageGroupWrapper = memo(
 
     return (
       <div className="rounded-lg border border-border/70 bg-card/60 p-2">
-        <div className="mb-2 flex items-center justify-between rounded-md border border-border/50 bg-secondary/35 px-3 py-2">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Pin className="h-3.5 w-3.5 text-primary/80" />
-            <span>
+        <div className="mb-2 flex items-center justify-between gap-2 rounded-md border border-border/50 bg-secondary/35 px-3 py-2">
+          <div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+            <Pin className="h-3.5 w-3.5 shrink-0 text-primary/80" />
+            <span className="truncate">
               {t('pinnedBy', { name: user ? user.name : t('unknownUser') })}
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {pinnedDate ? (
               <RelativeTime date={pinnedDate}>
                 {(relativeTime) => (
@@ -164,9 +164,9 @@ const PinnedMessagesPopover = memo(
         <PopoverContent
           align="end"
           side="bottom"
-          className="w-120 max-h-120 overflow-auto"
+          className="w-120 max-h-120 overflow-auto max-sm:p-2"
         >
-          <div className="px-4 py-2 font-semibold">
+          <div className="px-4 py-2 font-semibold max-sm:px-2">
             {t('pinnedMessagesTitle')}
           </div>
           {loading ? (
@@ -174,7 +174,7 @@ const PinnedMessagesPopover = memo(
               <Spinner size="xs" />
             </div>
           ) : (
-            <div className="p-2">
+            <div className="p-2 max-sm:p-0">
               {pinnedMessages.length === 0 ? (
                 <div className="p-4 text-sm text-muted-foreground">
                   {t('noPinnedMessages')}

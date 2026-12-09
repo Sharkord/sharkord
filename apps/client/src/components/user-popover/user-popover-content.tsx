@@ -135,7 +135,7 @@ const UserPopoverContent = memo(({ userId }: TUserPopoverContentProps) => {
             </p>
           </div>
         )}
-        <div className="flex justify-between items-center mt-4 pt-3 border-t border-border">
+        <div className="flex justify-between items-center gap-3 mt-4 pt-3 border-t border-border">
           <p className="text-xs text-muted-foreground">
             {t('memberSince', {
               date: format(new Date(user.createdAt), 'PP', {
@@ -144,7 +144,7 @@ const UserPopoverContent = memo(({ userId }: TUserPopoverContentProps) => {
             })}
           </p>
 
-          <div className="flex gap-2 items-center">
+          <div className="flex gap-2 items-center pointer-coarse:gap-4">
             <PluginSlotRenderer
               slotId={PluginSlot.USER_POPOVER}
               props={pluginProps}

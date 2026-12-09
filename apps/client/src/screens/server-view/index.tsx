@@ -1,4 +1,5 @@
 import { MainContentContext } from '@/components/content-header/context';
+import { MainContentLayout } from '@/components/content-header/main-content-layout';
 import { LeftSidebar } from '@/components/left-sidebar';
 import { ModViewSheet } from '@/components/mod-view-sheet';
 import { Protect } from '@/components/protect';
@@ -196,10 +197,12 @@ const ServerView = memo(() => {
           />
 
           <MainContentContext.Provider value={mainContent}>
-            <ContentWrapper
-              isDmMode={dmsOpen}
-              selectedDmChannelId={selectedDmChannelId}
-            />
+            <MainContentLayout>
+              <ContentWrapper
+                isDmMode={dmsOpen}
+                selectedDmChannelId={selectedDmChannelId}
+              />
+            </MainContentLayout>
           </MainContentContext.Provider>
 
           <VoiceChatSidebar />

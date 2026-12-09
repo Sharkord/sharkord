@@ -75,12 +75,12 @@ const SettingsLayout = memo(
             selectedId={selectedId}
             onSelect={handleSelect}
             className={cn(
-              'absolute inset-y-0 left-0 z-40 transition-transform duration-300 ease-in-out md:relative md:z-0 md:translate-x-0',
-              isDrawerOpen ? 'translate-x-0' : '-translate-x-full'
+              'absolute inset-y-0 right-0 z-40 transition-transform duration-300 ease-in-out max-md:border-r-0 max-md:border-l md:relative md:z-0 md:translate-x-0',
+              isDrawerOpen ? 'translate-x-0' : 'translate-x-full'
             )}
           />
 
-          <main className="flex-1 overflow-y-auto">
+          <main key={selectedId} className="flex-1 overflow-y-auto">
             <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-6">
               {children}
             </div>
