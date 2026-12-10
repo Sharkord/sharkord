@@ -36,6 +36,10 @@ describe('combo', () => {
   });
 
   it('keeps extra keys without a code as Unknown keyCode combos', () => {
+    expect(comboFromKeyboardEvent(keyboard('', {}, 16))).toBeUndefined();
+    expect(
+      comboFromKeyboardEvent(keyboard('Unidentified', {}, 17))
+    ).toBeUndefined();
     expect(comboFromKeyboardEvent(keyboard('', {}, 168))).toBe('Unknown168');
     expect(comboFromKeyboardEvent(keyboard('Unidentified', {}, 168))).toBe(
       'Unknown168'

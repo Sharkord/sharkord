@@ -28,6 +28,9 @@ const STATUS_VARIANTS = {
 type TBridgeSettingsProps = {
   values: THotkeysValues;
   onChange: THotkeysOnChange;
+  // desktop app uses these settings as the bridge fallback for combos it
+  // cannot register itself: no enable switch of its own there, and the
+  // status badge would show the merged desktop status, not the bridge one
   hideEnableControl?: boolean;
 };
 
@@ -82,38 +85,38 @@ const BridgeSettings = memo(
           </>
         )}
 
-        {values.enabled && (
-          <>
-            <Group label={t('hotkeysBridgeStatusLabel')}>
-              <div className="flex items-center gap-3">
-                <Badge variant={STATUS_VARIANTS[status]}>
-                  {statusLabels[status]}
-                </Badge>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={status === 'connected' || status === 'connecting'}
-                  onClick={handleReconnect}
-                >
-                  {t('hotkeysBridgeRetry')}
-                </Button>
-              </div>
-            </Group>
+        {values.enabled && !hideEnableControl && (
+          <Group label={t('hotkeysBridgeStatusLabel')}>
+            <div className="flex items-center gap-3">
+              <Badge variant={STATUS_VARIANTS[status]}>
+                {statusLabels[status]}
+              </Badge>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={status === 'connected' || status === 'connecting'}
+                onClick={handleReconnect}
+              >
+                {t('hotkeysBridgeRetry')}
+              </Button>
+            </div>
+          </Group>
+        )}
 
-            <Group
-              label={t('hotkeysBridgeTokenLabel')}
-              description={t('hotkeysBridgeTokenDesc')}
-            >
-              <Input
-                type="password"
-                autoComplete="off"
-                className="w-92"
-                value={values.token}
-                placeholder={t('hotkeysBridgeTokenPlaceholder')}
-                onChange={handleTokenChange}
-              />
-            </Group>
-          </>
+        {(values.enabled || hideEnableControl) && (
+          <Group
+            label={t('hotkeysBridgeTokenLabel')}
+            description={t('hotkeysBridgeTokenDesc')}
+          >
+            <Input
+              type="password"
+              autoComplete="off"
+              className="w-92"
+              value={values.token}
+              placeholder={t('hotkeysBridgeTokenPlaceholder')}
+              onChange={handleTokenChange}
+            />
+          </Group>
         )}
       </SettingsSection>
     );

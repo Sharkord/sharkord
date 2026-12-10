@@ -8,14 +8,20 @@ import { hotkeys } from '@/lib/hotkeys/dispatcher';
 import { comboToAccelerator } from '@sharkord/shared';
 import { memo, useEffect } from 'react';
 
+// electron cannot register every combo (extra keys have no accelerator), so
+// the bridge serves the ones the desktop cannot take
+const canServeDesktop = (combo: string): boolean => {
+  const result = comboToAccelerator(combo);
+
+  return !('error' in result);
+};
+
 const createSource = (serverId: string, serverName: string) => {
   if (isDesktopApp()) {
-    // electron cannot register every combo (extra keys have no accelerator),
-    // so the bridge serves the ones the desktop cannot take
     return createCompositeSource({
       primary: createDesktopSource(),
       fallback: createBridgeSource({ serverId, serverName }),
-      canServePrimary: (combo) => !('error' in comboToAccelerator(combo))
+      canServePrimary: canServeDesktop
     });
   }
 
