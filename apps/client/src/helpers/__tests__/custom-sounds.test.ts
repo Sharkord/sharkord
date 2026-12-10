@@ -1,5 +1,6 @@
 import { SoundType } from '@/features/server/types';
 import {
+  customSoundFileError,
   getCustomSound,
   getCustomSounds,
   isValidCustomSoundFile,
@@ -11,7 +12,10 @@ import {
 import { LocalStorageKey } from '@/helpers/storage';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 
-const originalLocalStorage = globalThis.localStorage;
+const originalDescriptor = Object.getOwnPropertyDescriptor(
+  globalThis,
+  'localStorage'
+);
 
 const installFakeStorage = () => {
   const values = new Map<string, string>();
@@ -36,11 +40,13 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  Object.defineProperty(globalThis, 'localStorage', {
-    configurable: true,
-    value: originalLocalStorage,
-    writable: true
-  });
+  if (originalDescriptor) {
+    Object.defineProperty(globalThis, 'localStorage', originalDescriptor);
+
+    return;
+  }
+
+  Reflect.deleteProperty(globalThis, 'localStorage');
 });
 
 describe('custom sounds', () => {
@@ -82,6 +88,32 @@ describe('custom sounds', () => {
     expect(parseCustomSounds([])).toEqual({});
   });
 
+  it('refuses custom sounds beyond the aggregate storage cap', () => {
+    const dataUrl = (length: number) =>
+      `data:audio/mpeg;base64,${'A'.repeat(length)}`;
+    const types = [
+      SoundType.OWN_USER_MUTED_MIC,
+      SoundType.OWN_USER_UNMUTED_MIC,
+      SoundType.OWN_USER_MUTED_SOUND,
+      SoundType.OWN_USER_UNMUTED_SOUND
+    ];
+
+    expect(setCustomSound(types[0], dataUrl(600_000))).toBe(true);
+    expect(setCustomSound(types[1], dataUrl(600_000))).toBe(true);
+    expect(setCustomSound(types[2], dataUrl(600_000))).toBe(true);
+    expect(setCustomSound(types[3], dataUrl(600_000))).toBe(false);
+    expect(getCustomSound(types[3])).toBeUndefined();
+  });
+
+  it('rejects non-audio and overlong entries when parsing stored sounds', () => {
+    expect(
+      parseCustomSounds({
+        [SoundType.OWN_USER_MUTED_MIC]: 'https://example.com/mute.mp3',
+        [SoundType.OWN_USER_UNMUTED_MIC]: `data:audio/mpeg;base64,${'A'.repeat(800_000)}`
+      })
+    ).toEqual({});
+  });
+
   it('accepts only audio files within the size cap', () => {
     const small = new File(['x'], 'mute.mp3', { type: 'audio/mpeg' });
     const image = new File(['x'], 'mute.png', { type: 'image/png' });
@@ -94,5 +126,19 @@ describe('custom sounds', () => {
     expect(isValidCustomSoundFile(small)).toBe(true);
     expect(isValidCustomSoundFile(image)).toBe(false);
     expect(isValidCustomSoundFile(tooBig)).toBe(false);
+  });
+
+  it('names why a file was refused', () => {
+    const noMimeWav = new File(['x'], 'mute.wav', { type: '' });
+    const empty = new File([], 'mute.mp3', { type: 'audio/mpeg' });
+    const tooBig = new File(
+      [new Uint8Array(MAX_CUSTOM_SOUND_BYTES + 1)],
+      'mute.wav',
+      { type: 'audio/wav' }
+    );
+
+    expect(customSoundFileError(noMimeWav)).toBeUndefined();
+    expect(customSoundFileError(empty)).toBe('not-audio');
+    expect(customSoundFileError(tooBig)).toBe('too-large');
   });
 });

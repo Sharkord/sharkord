@@ -12,6 +12,12 @@ let pendingAudioContext: Promise<AudioContext | null> | null = null;
 
 const SOUNDS_VOLUME = 2;
 
+// custom files are mastered by whoever made them, playing them at full
+// volume next to the quiet synthesized sounds would blow them out
+const CUSTOM_SOUND_VOLUME = 0.5;
+
+const activeCustomAudios = new Map<SoundType, HTMLAudioElement>();
+
 const ALL_SOUND_TYPES = Object.values(SoundType);
 
 const createAudioContext = (): AudioContext | null => {
@@ -515,11 +521,23 @@ const playSound = async (type: SoundType) => {
     const customSound = getCustomSound(type);
 
     if (customSound) {
-      const audio = new Audio(customSound);
+      try {
+        const previous = activeCustomAudios.get(type);
 
-      await audio.play();
+        if (previous) {
+          previous.pause();
+        }
 
-      return;
+        const audio = new Audio(customSound);
+
+        audio.volume = CUSTOM_SOUND_VOLUME;
+        activeCustomAudios.set(type, audio);
+        await audio.play();
+
+        return;
+      } catch {
+        // a broken custom file falls back to the synthesized sound below
+      }
     }
 
     const ctx = await ensureAudioContextRunning();

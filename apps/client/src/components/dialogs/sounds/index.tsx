@@ -2,9 +2,8 @@ import type { TDialogBaseProps } from '@/components/dialogs/types';
 import { SoundType } from '@/features/server/types';
 import type { TCustomSounds } from '@/helpers/custom-sounds';
 import {
+  customSoundFileError,
   getCustomSounds,
-  isValidCustomSoundFile,
-  MAX_CUSTOM_SOUND_BYTES,
   readCustomSoundFile,
   removeCustomSound,
   setCustomSound
@@ -115,11 +114,15 @@ const SoundsDialog = memo(({ isOpen, close }: TDialogBaseProps) => {
         return;
       }
 
-      if (!isValidCustomSoundFile(file)) {
-        const tooLarge = file.size > MAX_CUSTOM_SOUND_BYTES;
+      const fileError = customSoundFileError(file);
 
+      if (fileError) {
         toast.error(
-          t(tooLarge ? 'customSoundTooLarge' : 'customSoundNotAudio')
+          t(
+            fileError === 'too-large'
+              ? 'customSoundTooLarge'
+              : 'customSoundNotAudio'
+          )
         );
 
         return;
