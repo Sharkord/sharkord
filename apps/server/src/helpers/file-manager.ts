@@ -36,7 +36,7 @@ import { runHook } from '../plugins/run-hook';
  * 5. Storage limits are checked before finalizing save
  */
 
-const TEMP_FILE_TTL = 1000 * 60 * 1; // 1 minute
+const TEMP_FILE_TTL = 1000 * 60 * 15; // 15 minutes
 
 const MAX_FILE_NAME_BYTES = 255;
 const MAX_EXTENSION_BYTES = 32;
