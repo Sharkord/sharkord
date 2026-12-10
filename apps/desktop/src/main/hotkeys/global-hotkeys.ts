@@ -4,9 +4,9 @@ import type {
   TDesktopHotkeyError,
   TDesktopHotkeyPhase
 } from '@sharkord/shared';
+import { comboToAccelerator } from '@sharkord/shared';
 import { globalShortcut } from 'electron';
 import { createLogger } from '../logs/logger';
-import { comboToAccelerator } from './combo-to-accelerator';
 import {
   isPortalShortcutsPlatform,
   setPortalShortcuts

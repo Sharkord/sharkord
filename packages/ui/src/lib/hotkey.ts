@@ -58,11 +58,25 @@ const withModifiers = (modifiers: TModifierState, key: string) => {
 // uses the code, not the key, so a bind survives a layout change and the
 // bridge only needs one table from code to native keycode
 const comboFromKeyboardEvent = (event: KeyboardEvent) => {
-  if (!event.code || MODIFIER_CODES.has(event.code)) {
+  if (MODIFIER_CODES.has(event.code)) {
     return undefined;
   }
 
-  return withModifiers(event, event.code);
+  // keys without a usable code (extra keyboard keys) keep their keyCode under
+  // an UnknownNNN name, which is the same code the bridge reports for them
+  let key: string | undefined;
+
+  if (event.code && event.code !== 'Unidentified') {
+    key = event.code;
+  } else if (event.keyCode > 0) {
+    key = `Unknown${event.keyCode}`;
+  }
+
+  if (!key) {
+    return undefined;
+  }
+
+  return withModifiers(event, key);
 };
 
 const isReservedCombo = (combo: string) => {

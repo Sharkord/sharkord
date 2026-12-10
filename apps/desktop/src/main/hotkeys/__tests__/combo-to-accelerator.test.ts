@@ -1,5 +1,5 @@
+import { comboToAccelerator } from '@sharkord/shared';
 import { describe, expect, test } from 'bun:test';
-import { comboToAccelerator } from '../combo-to-accelerator';
 
 const UNSUPPORTED = { error: 'unsupported' } as const;
 
