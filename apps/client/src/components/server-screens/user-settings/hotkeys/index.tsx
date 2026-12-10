@@ -54,7 +54,14 @@ const Hotkeys = memo(() => {
   return (
     <div className="space-y-4">
       {isDesktopApp() ? (
-        <DesktopSettings />
+        <>
+          <DesktopSettings />
+          <BridgeSettings
+            values={values}
+            onChange={onChange}
+            hideEnableControl
+          />
+        </>
       ) : (
         <BridgeSettings values={values} onChange={onChange} />
       )}

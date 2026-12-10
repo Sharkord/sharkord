@@ -359,6 +359,23 @@ describe('hotkey dispatcher', () => {
     ]);
   });
 
+  it('renames legacy UNK binds saved by an earlier version on load', () => {
+    localStorage.setItem(
+      'sharkord-hotkey-bindings',
+      JSON.stringify([
+        { actionId: MUTE.id, combo: 'UNK168' },
+        { actionId: PTT.id, combo: 'ctrl+UNK168' },
+        { actionId: 'other', combo: 'KeyV' }
+      ])
+    );
+
+    expect(createHotkeyDispatcher().getState().bindings).toEqual([
+      { actionId: MUTE.id, combo: 'Unknown168' },
+      { actionId: PTT.id, combo: 'ctrl+Unknown168' },
+      { actionId: 'other', combo: 'KeyV' }
+    ]);
+  });
+
   it('asks the source to try again, and does nothing without one', () => {
     const dispatcher = createHotkeyDispatcher();
     const fake = createFakeSource();

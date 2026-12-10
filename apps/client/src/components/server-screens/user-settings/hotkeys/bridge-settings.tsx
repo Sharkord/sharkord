@@ -28,56 +28,64 @@ const STATUS_VARIANTS = {
 type TBridgeSettingsProps = {
   values: THotkeysValues;
   onChange: THotkeysOnChange;
+  // desktop app uses these settings as the bridge fallback for combos it
+  // cannot register itself: no enable switch of its own there, and the
+  // status badge would show the merged desktop status, not the bridge one
+  hideEnableControl?: boolean;
 };
 
-const BridgeSettings = memo(({ values, onChange }: TBridgeSettingsProps) => {
-  const { t } = useTranslation('settings');
-  const { status } = useHotkeyState();
+const BridgeSettings = memo(
+  ({ values, onChange, hideEnableControl = false }: TBridgeSettingsProps) => {
+    const { t } = useTranslation('settings');
+    const { status } = useHotkeyState();
 
-  const statusLabels: Record<THotkeyStatus, string> = {
-    connected: t('hotkeysBridgeConnected'),
-    connecting: t('hotkeysBridgeConnecting'),
-    disconnected: t('hotkeysBridgeDisconnected'),
-    failed: t('hotkeysBridgeFailed')
-  };
+    const statusLabels: Record<THotkeyStatus, string> = {
+      connected: t('hotkeysBridgeConnected'),
+      connecting: t('hotkeysBridgeConnecting'),
+      disconnected: t('hotkeysBridgeDisconnected'),
+      failed: t('hotkeysBridgeFailed')
+    };
 
-  const handleEnabledChange = useCallback(
-    (enabled: boolean) => onChange('enabled', enabled),
-    [onChange]
-  );
+    const handleEnabledChange = useCallback(
+      (enabled: boolean) => onChange('enabled', enabled),
+      [onChange]
+    );
 
-  const handleReconnect = useCallback(() => {
-    hotkeys.reconnect();
-  }, []);
+    const handleReconnect = useCallback(() => {
+      hotkeys.reconnect();
+    }, []);
 
-  const handleTokenChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) =>
-      onChange('token', event.target.value),
-    [onChange]
-  );
+    const handleTokenChange = useCallback(
+      (event: ChangeEvent<HTMLInputElement>) =>
+        onChange('token', event.target.value),
+      [onChange]
+    );
 
-  return (
-    <SettingsSection
-      title={t('hotkeysBridgeTitle')}
-      description={t('hotkeysIntroSummary')}
-      action={<Badge variant="secondary">{t('hotkeysIntroBadge')}</Badge>}
-    >
-      <BridgeIntro />
-
-      <Separator />
-
-      <Group
-        label={t('hotkeysEnableLabel')}
-        description={t('hotkeysEnableDesc')}
+    return (
+      <SettingsSection
+        title={t('hotkeysBridgeTitle')}
+        description={t('hotkeysIntroSummary')}
+        action={<Badge variant="secondary">{t('hotkeysIntroBadge')}</Badge>}
       >
-        <Switch
-          checked={values.enabled}
-          onCheckedChange={handleEnabledChange}
-        />
-      </Group>
+        <BridgeIntro />
 
-      {values.enabled && (
-        <>
+        {!hideEnableControl && (
+          <>
+            <Separator />
+
+            <Group
+              label={t('hotkeysEnableLabel')}
+              description={t('hotkeysEnableDesc')}
+            >
+              <Switch
+                checked={values.enabled}
+                onCheckedChange={handleEnabledChange}
+              />
+            </Group>
+          </>
+        )}
+
+        {values.enabled && !hideEnableControl && (
           <Group label={t('hotkeysBridgeStatusLabel')}>
             <div className="flex items-center gap-3">
               <Badge variant={STATUS_VARIANTS[status]}>
@@ -93,7 +101,9 @@ const BridgeSettings = memo(({ values, onChange }: TBridgeSettingsProps) => {
               </Button>
             </div>
           </Group>
+        )}
 
+        {(values.enabled || hideEnableControl) && (
           <Group
             label={t('hotkeysBridgeTokenLabel')}
             description={t('hotkeysBridgeTokenDesc')}
@@ -107,10 +117,10 @@ const BridgeSettings = memo(({ values, onChange }: TBridgeSettingsProps) => {
               onChange={handleTokenChange}
             />
           </Group>
-        </>
-      )}
-    </SettingsSection>
-  );
-});
+        )}
+      </SettingsSection>
+    );
+  }
+);
 
 export { BridgeSettings };
