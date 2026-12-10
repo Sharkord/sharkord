@@ -25,9 +25,25 @@ type TUserProps = {
   banned: boolean;
 };
 
+// avatar in its own memo component: speaking state comes from voice
+// context, and only this part should re-render when it changes
+const MemberAvatar = memo(({ userId }: { userId: number }) => {
+  const { isActivelySpeaking, speakingEffectClass } = useSpeakingState(userId);
+
+  return (
+    <span
+      className={cn(
+        'relative flex rounded-full shrink-0',
+        isActivelySpeaking && speakingEffectClass
+      )}
+    >
+      <UserAvatar userId={userId} className="h-8 w-8" />
+    </span>
+  );
+});
+
 const User = memo(({ userId, name, banned }: TUserProps) => {
   const pluginProps = useMemo(() => ({ userId }), [userId]);
-  const { isActivelySpeaking, speakingEffectClass } = useSpeakingState(userId);
 
   return (
     <UserPopover userId={userId}>
@@ -35,14 +51,7 @@ const User = memo(({ userId, name, banned }: TUserProps) => {
         data-testid={TestId.MEMBER_ITEM}
         className="flex items-center gap-3 rounded px-2 py-1.5 hover:bg-accent select-none min-w-0"
       >
-        <span
-          className={cn(
-            'relative flex rounded-full shrink-0',
-            isActivelySpeaking && speakingEffectClass
-          )}
-        >
-          <UserAvatar userId={userId} className="h-8 w-8" />
-        </span>
+        <MemberAvatar userId={userId} />
         <span
           className={cn(
             'text-sm text-foreground truncate',

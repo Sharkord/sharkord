@@ -80,10 +80,11 @@ export const useSpeakingState = (userId: number | undefined) => {
     return remoteUserStreams[userId]?.[StreamKind.AUDIO];
   }, [remoteUserStreams, userId, isOwnUser, localAudioStream]);
 
-  const { micMuted } = useOwnVoiceState();
+  const { micMuted, serverMuted } = useOwnVoiceState();
   const { isSpeaking, speakingEffectClass } = useAudioLevel(audioStream);
 
-  const isOwnUserAndSpeaking = isOwnUser && isSpeaking && !micMuted;
+  const isOwnUserAndSpeaking =
+    isOwnUser && isSpeaking && !micMuted && !serverMuted;
   const isActivelySpeaking = isOwnUserAndSpeaking || (!isOwnUser && isSpeaking);
 
   return { isActivelySpeaking, speakingEffectClass };

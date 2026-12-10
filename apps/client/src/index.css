@@ -419,6 +419,14 @@ body {
   animation: speaking-glow-pulse 0.8s ease-in-out infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .speaking-effect-low::before,
+  .speaking-effect-medium::before,
+  .speaking-effect-high::before {
+    animation: none;
+  }
+}
+
 .media-masonry-grid {
   --masonry-max-width: 56rem;
   --masonry-gutter: 8px;
