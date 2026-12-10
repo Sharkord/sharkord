@@ -2,6 +2,7 @@ import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
 import { ResizableSidebar } from '@/components/resizable-sidebar';
 import { UserAvatar } from '@/components/user-avatar';
 import { useUsers } from '@/features/server/users/hooks';
+import { useSpeakingState } from '@/features/server/voice/hooks';
 import { LocalStorageKey } from '@/helpers/storage';
 import { cn } from '@/lib/utils';
 import {
@@ -24,6 +25,23 @@ type TUserProps = {
   banned: boolean;
 };
 
+// avatar in its own memo component: speaking state comes from voice
+// context, and only this part should re-render when it changes
+const MemberAvatar = memo(({ userId }: { userId: number }) => {
+  const { isActivelySpeaking, speakingEffectClass } = useSpeakingState(userId);
+
+  return (
+    <span
+      className={cn(
+        'relative flex rounded-full shrink-0',
+        isActivelySpeaking && speakingEffectClass
+      )}
+    >
+      <UserAvatar userId={userId} className="h-8 w-8" />
+    </span>
+  );
+});
+
 const User = memo(({ userId, name, banned }: TUserProps) => {
   const pluginProps = useMemo(() => ({ userId }), [userId]);
 
@@ -33,7 +51,7 @@ const User = memo(({ userId, name, banned }: TUserProps) => {
         data-testid={TestId.MEMBER_ITEM}
         className="flex items-center gap-3 rounded px-2 py-1.5 hover:bg-accent select-none min-w-0"
       >
-        <UserAvatar userId={userId} className="h-8 w-8 shrink-0" />
+        <MemberAvatar userId={userId} />
         <span
           className={cn(
             'text-sm text-foreground truncate',

@@ -68,20 +68,23 @@ export const useHideOwnScreenShare = () =>
 export const useAlwaysShowVoiceControls = () =>
   useSelector(alwaysShowVoiceControlsSelector);
 
-export const useSpeakingState = (userId: number) => {
+export const useSpeakingState = (userId: number | undefined) => {
   const { remoteUserStreams, localAudioStream } = useVoice();
-  const isOwnUser = useIsOwnUser(userId);
+  const isOwnUser = useIsOwnUser(userId ?? null);
 
   const audioStream = useMemo(() => {
+    if (userId === undefined) return undefined;
+
     if (isOwnUser) return localAudioStream;
 
     return remoteUserStreams[userId]?.[StreamKind.AUDIO];
   }, [remoteUserStreams, userId, isOwnUser, localAudioStream]);
 
-  const { micMuted } = useOwnVoiceState();
+  const { micMuted, serverMuted } = useOwnVoiceState();
   const { isSpeaking, speakingEffectClass } = useAudioLevel(audioStream);
 
-  const isOwnUserAndSpeaking = isOwnUser && isSpeaking && !micMuted;
+  const isOwnUserAndSpeaking =
+    isOwnUser && isSpeaking && !micMuted && !serverMuted;
   const isActivelySpeaking = isOwnUserAndSpeaking || (!isOwnUser && isSpeaking);
 
   return { isActivelySpeaking, speakingEffectClass };
