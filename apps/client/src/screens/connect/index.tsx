@@ -45,7 +45,7 @@ const Connect = memo(() => {
   }>({
     identity: getLocalStorageItem(LocalStorageKey.IDENTITY) || '',
     password: '',
-    autoLogin: getLocalStorageItemBool(LocalStorageKey.AUTO_LOGIN)
+    autoLogin: getLocalStorageItemBool(LocalStorageKey.AUTO_LOGIN, true)
   });
 
   const [loading, setLoading] = useState(false);
