@@ -28,7 +28,8 @@ const Session = memo(({ session, refetch }: TSessionProps) => {
     const confirmed = await requestConfirmation({
       title: t('disconnectSessionTitle'),
       message: t('disconnectOwnSessionMsg'),
-      confirmLabel: t('disconnectSessionConfirm')
+      confirmLabel: t('disconnectSessionConfirm'),
+      variant: 'danger'
     });
 
     if (!confirmed) {

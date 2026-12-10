@@ -273,28 +273,31 @@ const MessageCompose = memo(
       >
         <UsersTypingIndicator typingUsers={typingUsers} />
 
+        {replyTarget && (
+          <div className="flex items-center justify-between rounded-md border border-border/60 bg-secondary/40 mx-2 mt-3 px-2 py-1 text-xs">
+            <div className="min-w-0 flex items-center gap-1.5 text-muted-foreground">
+              <Reply className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">
+                {t('replyingTo', { username: replyAuthorName })}
+              </span>
+            </div>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-6 w-6 shrink-0"
+              onClick={onCancelReply}
+              title={t('cancelReply')}
+            >
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        )}
+
         <div
           className={`compose-scroll-row flex items-start flex-1 overflow-y-auto cursor-text${uploading ? ' bg-muted' : ''}`}
           onClick={focusInputOnBackdropClick}
         >
-          <div className="flex flex-1 flex-col">
-            {replyTarget && (
-              <div className="flex items-center justify-between rounded-md border border-border/60 bg-secondary/40 mx-2 mt-3 px-2 py-1 text-xs">
-                <div className="min-w-0 flex items-center gap-1.5 text-muted-foreground">
-                  <Reply className="h-3.5 w-3.5 shrink-0" />
-                  <span>{t('replyingTo', { username: replyAuthorName })}</span>
-                </div>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-6 w-6 shrink-0"
-                  onClick={onCancelReply}
-                  title={t('cancelReply')}
-                >
-                  <X className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            )}
+          <div className="flex min-w-0 flex-1 flex-col">
             {uploading && (
               <div className="flex items-center gap-2 px-2 pt-2">
                 <div className="text-xs text-muted-foreground mb-1">

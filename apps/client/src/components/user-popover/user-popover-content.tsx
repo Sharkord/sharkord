@@ -15,7 +15,7 @@ import {
   UserStatus,
   getTrpcError
 } from '@sharkord/shared';
-import { IconButton } from '@sharkord/ui';
+import { IconButton, PopoverClose } from '@sharkord/ui';
 import { format } from 'date-fns';
 import { MessageSquare, ShieldCheck, Trash, UserCog } from 'lucide-react';
 import { memo, useCallback, useMemo } from 'react';
@@ -135,7 +135,7 @@ const UserPopoverContent = memo(({ userId }: TUserPopoverContentProps) => {
             </p>
           </div>
         )}
-        <div className="flex justify-between items-center mt-4 pt-3 border-t border-border">
+        <div className="flex justify-between items-center gap-3 mt-4 pt-3 border-t border-border">
           <p className="text-xs text-muted-foreground">
             {t('memberSince', {
               date: format(new Date(user.createdAt), 'PP', {
@@ -144,33 +144,37 @@ const UserPopoverContent = memo(({ userId }: TUserPopoverContentProps) => {
             })}
           </p>
 
-          <div className="flex gap-2 items-center">
+          <div className="flex gap-2 items-center pointer-coarse:gap-4">
             <PluginSlotRenderer
               slotId={PluginSlot.USER_POPOVER}
               props={pluginProps}
             />
 
             {showDmButton && (
-              <IconButton
-                data-testid={TestId.USER_POPOVER_DM}
-                icon={MessageSquare}
-                variant="ghost"
-                size="sm"
-                title={t('directMessage')}
-                onClick={onDirectMessageClick}
-              />
+              <PopoverClose asChild>
+                <IconButton
+                  data-testid={TestId.USER_POPOVER_DM}
+                  icon={MessageSquare}
+                  variant="ghost"
+                  size="sm"
+                  title={t('directMessage')}
+                  onClick={onDirectMessageClick}
+                />
+              </PopoverClose>
             )}
 
             {
               <Protect permission={Permission.MANAGE_USERS}>
-                <IconButton
-                  data-testid={TestId.USER_POPOVER_MODERATE}
-                  icon={UserCog}
-                  variant="ghost"
-                  size="sm"
-                  title={t('moderationView')}
-                  onClick={onModerateClick}
-                />
+                <PopoverClose asChild>
+                  <IconButton
+                    data-testid={TestId.USER_POPOVER_MODERATE}
+                    icon={UserCog}
+                    variant="ghost"
+                    size="sm"
+                    title={t('moderationView')}
+                    onClick={onModerateClick}
+                  />
+                </PopoverClose>
               </Protect>
             }
           </div>

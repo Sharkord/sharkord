@@ -47,7 +47,7 @@ const SettingsLayout = memo(
     const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
 
     return (
-      <div className="flex h-dvh flex-col bg-background text-foreground dark">
+      <div className="flex h-dvh flex-col bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-foreground dark">
         <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-4">
           <Button variant="ghost" size="icon" onClick={onClose}>
             <ChevronLeft className="h-5 w-5" />
@@ -75,13 +75,13 @@ const SettingsLayout = memo(
             selectedId={selectedId}
             onSelect={handleSelect}
             className={cn(
-              'absolute inset-y-0 left-0 z-40 transition-transform duration-300 ease-in-out md:relative md:z-0 md:translate-x-0',
-              isDrawerOpen ? 'translate-x-0' : '-translate-x-full'
+              'absolute inset-y-0 right-0 z-40 transition-transform duration-300 ease-in-out max-md:border-r-0 max-md:border-l md:relative md:z-0 md:translate-x-0',
+              isDrawerOpen ? 'translate-x-0' : 'translate-x-full'
             )}
           />
 
-          <main className="flex-1 overflow-y-auto">
-            <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-6">
+          <main key={selectedId} className="flex-1 overflow-y-auto">
+            <div className="mx-auto max-w-4xl space-y-6 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:p-6 md:pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
               {children}
             </div>
 

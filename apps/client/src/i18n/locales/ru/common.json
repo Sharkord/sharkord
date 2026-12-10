@@ -12,10 +12,8 @@
   "unknownUser": "Неизвестный пользователь",
   "unknownChannel": "Неизвестный канал",
   "selectDmPrompt": "Перейти в личные сообщения или начать чат.",
-  "welcomeToServer": "Добро пожаловать, {{name}}.",
-  "mobileNotOptimized": "Sharkord пока еще не оптимизирован под мобильные устройства. Пользовательский опыт может быть неудовлетворительным.",
-  "swipeRightForChannels": "Проведите вправо для открытия списка каналов",
-  "swipeLeftForUsers": "Проведите влево для открытия списка пользователей",
+  "swipeRightHint": "Проведите вправо, чтобы открыть каналы",
+  "swipeLeftHint": "Проведите влево, чтобы увидеть участников",
   "deleteMessageTitle": "Удалить сообщение",
   "deleteMessageConfirm": "Вы уверены, что хотите удалить это сообщение? Это действие необратимо.",
   "deleteLabel": "Удалить",
@@ -160,5 +158,8 @@
   "formatItalic": "Курсив",
   "formatCode": "Код",
   "formatCodeBlock": "Блок кода",
-  "playVideo": "Воспроизвести видео"
+  "playVideo": "Воспроизвести видео",
+  "tableShowingRange_one": "Показано с {{from}} по {{to}} из {{count}} элемента",
+  "tableShowingRange_other": "Показано с {{from}} по {{to}} из {{count}} элементов",
+  "tableNoMatches": "Ничего не найдено по запросу «{{query}}»"
 }
