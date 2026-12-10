@@ -4,6 +4,7 @@ import {
 } from '@/features/app/selectors';
 import { SoundType } from '@/features/server/types';
 import { store } from '@/features/store';
+import { getCustomSound } from '@/helpers/custom-sounds';
 
 let audioCtx: AudioContext;
 let hasAudioContext = false;
@@ -511,6 +512,16 @@ const playSound = async (type: SoundType) => {
   if (type === SoundType.MESSAGE_SENT && !messageSentSound) return;
 
   try {
+    const customSound = getCustomSound(type);
+
+    if (customSound) {
+      const audio = new Audio(customSound);
+
+      await audio.play();
+
+      return;
+    }
+
     const ctx = await ensureAudioContextRunning();
 
     if (!ctx) {
