@@ -6,10 +6,10 @@ import { OverrideLayout } from '../overrides/layout';
 import type { TFoundOpenGraph } from './types';
 
 type TOpenGraphProps = {
-  previews: TFoundOpenGraph[];
+  preview: TFoundOpenGraph;
 };
 
-const OpenGraph = memo(({ previews }: TOpenGraphProps) => {
+const OpenGraph = memo(({ preview }: TOpenGraphProps) => {
   const hideBrokenFavicon = useCallback(
     (event: SyntheticEvent<HTMLImageElement>) => {
       event.currentTarget.style.display = 'none';
@@ -17,14 +17,14 @@ const OpenGraph = memo(({ previews }: TOpenGraphProps) => {
     []
   );
 
-  return previews.map((preview) => (
-    <OverrideLayout key={preview.key}>
+  return (
+    <OverrideLayout>
       <a
         href={preview.url}
         target="_blank"
         rel="noreferrer"
         className={cn(
-          'flex max-w-[min(100%,32rem)] flex-col overflow-hidden rounded border border-border/70 bg-card/90 no-underline transition hover:border-primary/30 hover:bg-card',
+          'flex w-lg max-w-full flex-col overflow-hidden rounded border border-border/70 bg-card/90 no-underline transition hover:border-primary/30 hover:bg-card',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40'
         )}
       >
@@ -74,13 +74,15 @@ const OpenGraph = memo(({ previews }: TOpenGraphProps) => {
             </div>
           )}
 
-          <div className="text-muted-foreground truncate text-2xs">
-            {preview.hostname}
-          </div>
+          {preview.siteName && (
+            <div className="text-muted-foreground truncate text-2xs">
+              {preview.hostname}
+            </div>
+          )}
         </div>
       </a>
     </OverrideLayout>
-  ));
+  );
 });
 
 export { OpenGraph };

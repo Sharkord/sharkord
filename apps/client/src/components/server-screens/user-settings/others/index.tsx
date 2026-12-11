@@ -1,10 +1,12 @@
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { useSettingsForm } from '@/components/server-screens/settings-shell/use-settings-form';
 import {
+  setAlwaysShowAllEmbeds,
   setAutoJoinLastChannel,
   setAutoLoadYoutubeEmbeds,
   setCloseVoiceChatOnLeave,
   setConvertAsciiEmoji,
+  setDisableEmbeds,
   setFreezeAnimatedAvatars,
   setMuteStreamAudioByDefault,
   setPauseNewStreamsByDefault,
@@ -12,10 +14,12 @@ import {
   setVoiceChatFollowsVoice
 } from '@/features/app/actions';
 import {
+  useAlwaysShowAllEmbeds,
   useAutoJoinLastChannel,
   useAutoLoadYoutubeEmbeds,
   useCloseVoiceChatOnLeave,
   useConvertAsciiEmoji,
+  useDisableEmbeds,
   useFreezeAnimatedAvatars,
   useMuteStreamAudioByDefault,
   usePauseNewStreamsByDefault,
@@ -38,6 +42,8 @@ type TOthersValues = {
   closeVoiceChatOnLeave: boolean;
   freezeAnimatedAvatars: boolean;
   autoLoadYoutubeEmbeds: boolean;
+  alwaysShowAllEmbeds: boolean;
+  disableEmbeds: boolean;
   convertAsciiEmoji: boolean;
   pauseNewStreamsByDefault: boolean;
   muteStreamAudioByDefault: boolean;
@@ -51,6 +57,8 @@ const Others = memo(() => {
   const closeVoiceChatOnLeave = useCloseVoiceChatOnLeave();
   const freezeAnimatedAvatars = useFreezeAnimatedAvatars();
   const autoLoadYoutubeEmbeds = useAutoLoadYoutubeEmbeds();
+  const alwaysShowAllEmbeds = useAlwaysShowAllEmbeds();
+  const disableEmbeds = useDisableEmbeds();
   const convertAsciiEmoji = useConvertAsciiEmoji();
   const pauseNewStreamsByDefault = usePauseNewStreamsByDefault();
   const muteStreamAudioByDefault = useMuteStreamAudioByDefault();
@@ -63,6 +71,8 @@ const Others = memo(() => {
     setCloseVoiceChatOnLeave(values.closeVoiceChatOnLeave);
     setFreezeAnimatedAvatars(values.freezeAnimatedAvatars);
     setAutoLoadYoutubeEmbeds(values.autoLoadYoutubeEmbeds);
+    setAlwaysShowAllEmbeds(values.alwaysShowAllEmbeds);
+    setDisableEmbeds(values.disableEmbeds);
     setConvertAsciiEmoji(values.convertAsciiEmoji);
     setPauseNewStreamsByDefault(values.pauseNewStreamsByDefault);
     setMuteStreamAudioByDefault(values.muteStreamAudioByDefault);
@@ -76,6 +86,8 @@ const Others = memo(() => {
       closeVoiceChatOnLeave,
       freezeAnimatedAvatars,
       autoLoadYoutubeEmbeds,
+      alwaysShowAllEmbeds,
+      disableEmbeds,
       convertAsciiEmoji,
       pauseNewStreamsByDefault,
       muteStreamAudioByDefault,
@@ -108,6 +120,16 @@ const Others = memo(() => {
 
   const handleAutoLoadYoutubeEmbedsChange = useCallback(
     (value: boolean) => onChange('autoLoadYoutubeEmbeds', value),
+    [onChange]
+  );
+
+  const handleAlwaysShowAllEmbedsChange = useCallback(
+    (value: boolean) => onChange('alwaysShowAllEmbeds', value),
+    [onChange]
+  );
+
+  const handleDisableEmbedsChange = useCallback(
+    (value: boolean) => onChange('disableEmbeds', value),
     [onChange]
   );
 
@@ -180,6 +202,26 @@ const Others = memo(() => {
         <Switch
           checked={values.autoLoadYoutubeEmbeds}
           onCheckedChange={handleAutoLoadYoutubeEmbedsChange}
+        />
+      </Group>
+
+      <Group
+        label={t('alwaysShowAllEmbedsLabel')}
+        description={t('alwaysShowAllEmbedsDesc')}
+      >
+        <Switch
+          checked={values.alwaysShowAllEmbeds}
+          onCheckedChange={handleAlwaysShowAllEmbedsChange}
+        />
+      </Group>
+
+      <Group
+        label={t('disableEmbedsLabel')}
+        description={t('disableEmbedsDesc')}
+      >
+        <Switch
+          checked={values.disableEmbeds}
+          onCheckedChange={handleDisableEmbedsChange}
         />
       </Group>
 

@@ -11,7 +11,7 @@ const AudioOverride = memo(({ src }: TAudioOverrideProps) => {
   return (
     <OverrideLayout>
       <AudioPlayer url={src} />
-      <LinkOverride link={src} label="Open in new tab" />
+      <LinkOverride link={src} />
     </OverrideLayout>
   );
 });

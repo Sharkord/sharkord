@@ -159,6 +159,10 @@
   "formatCode": "代码",
   "formatCodeBlock": "代码块",
   "playVideo": "播放视频",
+  "hideEmbed": "隐藏嵌入内容",
+  "showMoreEmbeds_one": "显示另外 {{count}} 个嵌入内容",
+  "showMoreEmbeds_other": "显示另外 {{count}} 个嵌入内容",
+  "openInNewTab": "在新标签页中打开",
   "tableShowingRange_one": "显示第 {{from}} 至 {{to}} 项，共 {{count}} 项",
   "tableShowingRange_other": "显示第 {{from}} 至 {{to}} 项，共 {{count}} 项",
   "tableNoMatches": "未找到与“{{query}}”匹配的项目"

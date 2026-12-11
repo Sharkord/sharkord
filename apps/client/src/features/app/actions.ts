@@ -182,6 +182,18 @@ export const setAutoLoadYoutubeEmbeds = (autoLoad: boolean) => {
   setLocalStorageItemBool(LocalStorageKey.AUTO_LOAD_YOUTUBE_EMBEDS, autoLoad);
 };
 
+export const setAlwaysShowAllEmbeds = (showAll: boolean) => {
+  store.dispatch(appSliceActions.setAlwaysShowAllEmbeds(showAll));
+
+  setLocalStorageItemBool(LocalStorageKey.ALWAYS_SHOW_ALL_EMBEDS, showAll);
+};
+
+export const setDisableEmbeds = (disable: boolean) => {
+  store.dispatch(appSliceActions.setDisableEmbeds(disable));
+
+  setLocalStorageItemBool(LocalStorageKey.DISABLE_EMBEDS, disable);
+};
+
 export const setConvertAsciiEmoji = (convert: boolean) => {
   store.dispatch(appSliceActions.setConvertAsciiEmoji(convert));
 

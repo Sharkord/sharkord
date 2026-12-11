@@ -159,6 +159,10 @@
   "formatCode": "Código",
   "formatCodeBlock": "Bloque de código",
   "playVideo": "Reproducir vídeo",
+  "hideEmbed": "Ocultar inserción",
+  "showMoreEmbeds_one": "Mostrar {{count}} inserción más",
+  "showMoreEmbeds_other": "Mostrar {{count}} inserciones más",
+  "openInNewTab": "Abrir en una pestaña nueva",
   "tableShowingRange_one": "Mostrando {{from}} a {{to}} de {{count}} elemento",
   "tableShowingRange_other": "Mostrando {{from}} a {{to}} de {{count}} elementos",
   "tableNoMatches": "No se encontraron elementos que coincidan con \"{{query}}\""

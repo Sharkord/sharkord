@@ -40,6 +40,12 @@ export const freezeAnimatedAvatarsSelector = (state: IRootState) =>
 export const autoLoadYoutubeEmbedsSelector = (state: IRootState) =>
   state.app.autoLoadYoutubeEmbeds;
 
+export const alwaysShowAllEmbedsSelector = (state: IRootState) =>
+  state.app.alwaysShowAllEmbeds;
+
+export const disableEmbedsSelector = (state: IRootState) =>
+  state.app.disableEmbeds;
+
 export const convertAsciiEmojiSelector = (state: IRootState) =>
   state.app.convertAsciiEmoji;
 
