@@ -251,6 +251,16 @@ const MessageCompose = memo(
       }
     }, [replyTarget]);
 
+    const wasUploadingRef = useRef(false);
+
+    useEffect(() => {
+      if (wasUploadingRef.current && !uploading) {
+        tiptapRef.current?.focus();
+      }
+
+      wasUploadingRef.current = uploading;
+    }, [uploading]);
+
     // TODO: check if this is really necessary
     useEffect(() => {
       if (!onResize) return;
