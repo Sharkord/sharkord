@@ -12,7 +12,7 @@ const askMediaAccess = async (
   server: TServer
 ) => {
   try {
-    const isAllowed = await showConfirmDialog(win, {
+    const { isConfirmed: isAllowed } = await showConfirmDialog(win, {
       type: 'question',
       message: i18n.t('mediaDialog.title', { name: server.name }),
       detail: i18n.t('mediaDialog.message', { name: server.name }),
