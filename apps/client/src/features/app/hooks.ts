@@ -3,11 +3,13 @@ import { useHotkeyState } from '@/hooks/use-hotkeys';
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import {
+  alwaysShowAllEmbedsSelector,
   appLoadingSelector,
   autoJoinLastChannelSelector,
   autoLoadYoutubeEmbedsSelector,
   closeVoiceChatOnLeaveSelector,
   convertAsciiEmojiSelector,
+  disableEmbedsSelector,
   freezeAnimatedAvatarsSelector,
   hotkeysEnabledSelector,
   isAutoConnectingSelector,
@@ -66,6 +68,11 @@ export const useFreezeAnimatedAvatars = () =>
 
 export const useAutoLoadYoutubeEmbeds = () =>
   useSelector(autoLoadYoutubeEmbedsSelector);
+
+export const useAlwaysShowAllEmbeds = () =>
+  useSelector(alwaysShowAllEmbedsSelector);
+
+export const useDisableEmbeds = () => useSelector(disableEmbedsSelector);
 
 export const useConvertAsciiEmoji = () =>
   useSelector(convertAsciiEmojiSelector);

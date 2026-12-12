@@ -76,6 +76,32 @@ describe('link preview ssrf guard', () => {
   });
 });
 
+describe('link previews after an edit', () => {
+  test('should drop the previews once the links are edited out', async () => {
+    const content = 'look at http://93.184.216.34/photo.png';
+    const messageId = await insertMessage(content);
+
+    await processMessageMetadata(content, messageId);
+
+    expect(await storedMetadata(messageId)).not.toBeNull();
+
+    const result = await processMessageMetadata('no links anymore', messageId);
+
+    expect(result).toBeDefined();
+    expect(await storedMetadata(messageId)).toBeNull();
+  });
+
+  test('should leave a message without previews untouched', async () => {
+    const content = 'no links here';
+    const messageId = await insertMessage(content);
+
+    const result = await processMessageMetadata(content, messageId);
+
+    expect(result).toBeUndefined();
+    expect(await storedMetadata(messageId)).toBeNull();
+  });
+});
+
 describe('link previews setting', () => {
   test('should not build previews while link previews are off', async () => {
     await tdb.update(settings).set({ enableLinkPreviews: false });

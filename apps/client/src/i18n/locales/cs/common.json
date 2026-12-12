@@ -159,6 +159,10 @@
   "formatCode": "Kód",
   "formatCodeBlock": "Blok kódu",
   "playVideo": "Přehrát video",
+  "hideEmbed": "Skrýt náhled",
+  "showMoreEmbeds_one": "Zobrazit {{count}} další náhled",
+  "showMoreEmbeds_other": "Zobrazit další náhledy ({{count}})",
+  "openInNewTab": "Otevřít v nové kartě",
   "tableShowingRange_one": "Zobrazeno {{from}} až {{to}} z {{count}} položky",
   "tableShowingRange_other": "Zobrazeno {{from}} až {{to}} z {{count}} položek",
   "tableNoMatches": "Nebyly nalezeny žádné položky odpovídající „{{query}}“"

@@ -159,6 +159,10 @@
   "formatCode": "Code",
   "formatCodeBlock": "Code block",
   "playVideo": "Play video",
+  "hideEmbed": "Hide embed",
+  "showMoreEmbeds_one": "Show {{count}} more embed",
+  "showMoreEmbeds_other": "Show {{count}} more embeds",
+  "openInNewTab": "Open in new tab",
   "tableShowingRange_one": "Showing {{from}} to {{to}} of {{count}} item",
   "tableShowingRange_other": "Showing {{from}} to {{to}} of {{count}} items",
   "tableNoMatches": "No items found matching \"{{query}}\""
