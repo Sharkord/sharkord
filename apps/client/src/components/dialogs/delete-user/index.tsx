@@ -38,7 +38,8 @@ const DeleteUserDialog = memo(
         title: t('confirmDeleteTitle', { name: user.name }),
         message: wipe ? t('confirmDeleteMsgWithWipe') : t('confirmDeleteMsg'),
         confirmLabel: t('deleteUserBtn'),
-        cancelLabel: t('cancel')
+        cancelLabel: t('cancel'),
+        variant: 'danger'
       });
 
       if (!choice) {

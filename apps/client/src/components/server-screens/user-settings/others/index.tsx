@@ -1,26 +1,38 @@
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { useSettingsForm } from '@/components/server-screens/settings-shell/use-settings-form';
 import {
+  setAlwaysShowAllEmbeds,
   setAutoJoinLastChannel,
   setAutoLoadYoutubeEmbeds,
   setCloseVoiceChatOnLeave,
   setConvertAsciiEmoji,
+  setDisableEmbeds,
   setFreezeAnimatedAvatars,
   setMuteStreamAudioByDefault,
   setPauseNewStreamsByDefault,
+  setStartOnChannelList,
   setVoiceChatFollowsVoice
 } from '@/features/app/actions';
 import {
+  useAlwaysShowAllEmbeds,
   useAutoJoinLastChannel,
   useAutoLoadYoutubeEmbeds,
   useCloseVoiceChatOnLeave,
   useConvertAsciiEmoji,
+  useDisableEmbeds,
   useFreezeAnimatedAvatars,
   useMuteStreamAudioByDefault,
   usePauseNewStreamsByDefault,
+  useStartOnChannelList,
   useVoiceChatFollowsVoice
 } from '@/features/app/hooks';
-import { Group, SettingsSection, Switch } from '@sharkord/ui';
+import {
+  Group,
+  MEDIA_QUERY,
+  SettingsSection,
+  Switch,
+  useMediaQuery
+} from '@sharkord/ui';
 import { memo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -30,9 +42,12 @@ type TOthersValues = {
   closeVoiceChatOnLeave: boolean;
   freezeAnimatedAvatars: boolean;
   autoLoadYoutubeEmbeds: boolean;
+  alwaysShowAllEmbeds: boolean;
+  disableEmbeds: boolean;
   convertAsciiEmoji: boolean;
   pauseNewStreamsByDefault: boolean;
   muteStreamAudioByDefault: boolean;
+  startOnChannelList: boolean;
 };
 
 const Others = memo(() => {
@@ -42,9 +57,13 @@ const Others = memo(() => {
   const closeVoiceChatOnLeave = useCloseVoiceChatOnLeave();
   const freezeAnimatedAvatars = useFreezeAnimatedAvatars();
   const autoLoadYoutubeEmbeds = useAutoLoadYoutubeEmbeds();
+  const alwaysShowAllEmbeds = useAlwaysShowAllEmbeds();
+  const disableEmbeds = useDisableEmbeds();
   const convertAsciiEmoji = useConvertAsciiEmoji();
   const pauseNewStreamsByDefault = usePauseNewStreamsByDefault();
   const muteStreamAudioByDefault = useMuteStreamAudioByDefault();
+  const startOnChannelList = useStartOnChannelList();
+  const isWideScreen = useMediaQuery(MEDIA_QUERY.md);
 
   const onSave = useCallback(async (values: TOthersValues) => {
     setAutoJoinLastChannel(values.autoJoinLastChannel);
@@ -52,9 +71,12 @@ const Others = memo(() => {
     setCloseVoiceChatOnLeave(values.closeVoiceChatOnLeave);
     setFreezeAnimatedAvatars(values.freezeAnimatedAvatars);
     setAutoLoadYoutubeEmbeds(values.autoLoadYoutubeEmbeds);
+    setAlwaysShowAllEmbeds(values.alwaysShowAllEmbeds);
+    setDisableEmbeds(values.disableEmbeds);
     setConvertAsciiEmoji(values.convertAsciiEmoji);
     setPauseNewStreamsByDefault(values.pauseNewStreamsByDefault);
     setMuteStreamAudioByDefault(values.muteStreamAudioByDefault);
+    setStartOnChannelList(values.startOnChannelList);
   }, []);
 
   const { values, onChange } = useSettingsForm<TOthersValues>({
@@ -64,9 +86,12 @@ const Others = memo(() => {
       closeVoiceChatOnLeave,
       freezeAnimatedAvatars,
       autoLoadYoutubeEmbeds,
+      alwaysShowAllEmbeds,
+      disableEmbeds,
       convertAsciiEmoji,
       pauseNewStreamsByDefault,
-      muteStreamAudioByDefault
+      muteStreamAudioByDefault,
+      startOnChannelList
     },
     onSave,
     successMessage: t('othersUpdated'),
@@ -98,6 +123,16 @@ const Others = memo(() => {
     [onChange]
   );
 
+  const handleAlwaysShowAllEmbedsChange = useCallback(
+    (value: boolean) => onChange('alwaysShowAllEmbeds', value),
+    [onChange]
+  );
+
+  const handleDisableEmbedsChange = useCallback(
+    (value: boolean) => onChange('disableEmbeds', value),
+    [onChange]
+  );
+
   const handleConvertAsciiEmojiChange = useCallback(
     (value: boolean) => onChange('convertAsciiEmoji', value),
     [onChange]
@@ -110,6 +145,11 @@ const Others = memo(() => {
 
   const handleMuteStreamAudioByDefaultChange = useCallback(
     (value: boolean) => onChange('muteStreamAudioByDefault', value),
+    [onChange]
+  );
+
+  const handleStartOnChannelListChange = useCallback(
+    (value: boolean) => onChange('startOnChannelList', value),
     [onChange]
   );
 
@@ -166,6 +206,26 @@ const Others = memo(() => {
       </Group>
 
       <Group
+        label={t('alwaysShowAllEmbedsLabel')}
+        description={t('alwaysShowAllEmbedsDesc')}
+      >
+        <Switch
+          checked={values.alwaysShowAllEmbeds}
+          onCheckedChange={handleAlwaysShowAllEmbedsChange}
+        />
+      </Group>
+
+      <Group
+        label={t('disableEmbedsLabel')}
+        description={t('disableEmbedsDesc')}
+      >
+        <Switch
+          checked={values.disableEmbeds}
+          onCheckedChange={handleDisableEmbedsChange}
+        />
+      </Group>
+
+      <Group
         label={t('convertAsciiEmojiLabel')}
         description={t('convertAsciiEmojiDesc')}
       >
@@ -194,6 +254,18 @@ const Others = memo(() => {
           onCheckedChange={handleMuteStreamAudioByDefaultChange}
         />
       </Group>
+
+      {!isWideScreen && (
+        <Group
+          label={t('startOnChannelListLabel')}
+          description={t('startOnChannelListDesc')}
+        >
+          <Switch
+            checked={values.startOnChannelList}
+            onCheckedChange={handleStartOnChannelListChange}
+          />
+        </Group>
+      )}
 
       <Group label={t('languageLabel')} description={t('languageDesc')}>
         <LanguageSwitcher />

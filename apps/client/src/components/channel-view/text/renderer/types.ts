@@ -4,6 +4,7 @@ export type TFoundMedia = {
   key: string;
   type: 'image' | 'video' | 'audio';
   url: string;
+  fromLink: boolean;
 };
 
 export type TFoundOpenGraph = {
@@ -16,6 +17,10 @@ export type TFoundOpenGraph = {
   imageUrl?: string;
   faviconUrl?: string;
 };
+
+export type TFoundEmbed =
+  | { key: string; type: 'youtube'; videoId: string }
+  | { key: string; type: 'open_graph'; preview: TFoundOpenGraph };
 
 export type TMessageMetadataLike = Partial<TMessageMetadata> & {
   kind?: TMessageMetadata['kind'];

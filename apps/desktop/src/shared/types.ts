@@ -12,6 +12,11 @@ type TServer = {
   iconUrl: string | null;
 };
 
+type TAllowedLinkScheme = {
+  serverId: string;
+  protocol: string;
+};
+
 type TServerStatus =
   'idle' | 'loading' | 'error' | TDesktopConnectionState | TDesktopMismatch;
 
@@ -29,6 +34,7 @@ type TServersState = {
   railLocked: boolean;
   unread: Record<string, TDesktopUnreadState>;
   statuses: Record<string, TServerStatus>;
+  allowedLinkSchemes: TAllowedLinkScheme[];
 };
 
 type TAddServerError = 'invalid-url' | 'unreachable' | 'duplicate';
@@ -68,6 +74,7 @@ type TDesktopApi = {
   onStateChange: (listener: (state: TServersState) => void) => () => void;
   addServer: (input: string) => Promise<TAddServerError | null>;
   removeServer: (id: string) => Promise<void>;
+  revokeLinkScheme: (serverId: string, protocol: string) => Promise<void>;
   setOverlay: (open: boolean) => Promise<void>;
   selectServer: (id: string) => Promise<void>;
   retryServer: (id: string) => Promise<void>;
@@ -110,6 +117,7 @@ type TPerformanceOverlayApi = {
 
 export type {
   TAddServerError,
+  TAllowedLinkScheme,
   TDesktopApi,
   TDesktopSettings,
   TPerformanceOverlayApi,

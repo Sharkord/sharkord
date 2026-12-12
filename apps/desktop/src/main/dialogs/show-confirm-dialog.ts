@@ -7,6 +7,7 @@ type TConfirmDialogOptions = {
   confirmLabel: string;
   cancelLabel: string;
   focusConfirm?: boolean;
+  checkboxLabel?: string;
 };
 
 // cancel on the left and confirm on the right, as in the client's own dialogs. macos draws
@@ -22,7 +23,8 @@ const showConfirmDialog = async (
     detail,
     confirmLabel,
     cancelLabel,
-    focusConfirm = false
+    focusConfirm = false,
+    checkboxLabel
   }: TConfirmDialogOptions
 ) => {
   const buttons = [];
@@ -37,18 +39,20 @@ const showConfirmDialog = async (
     defaultId: focusConfirm ? CONFIRM_ID : CANCEL_ID,
     message,
     detail,
+    checkboxLabel,
     noLink: true
   };
 
   let response: number;
+  let checkboxChecked: boolean;
 
   if (win) {
-    ({ response } = await dialog.showMessageBox(win, options));
+    ({ response, checkboxChecked } = await dialog.showMessageBox(win, options));
   } else {
-    ({ response } = await dialog.showMessageBox(options));
+    ({ response, checkboxChecked } = await dialog.showMessageBox(options));
   }
 
-  return response === CONFIRM_ID;
+  return { isConfirmed: response === CONFIRM_ID, isChecked: checkboxChecked };
 };
 
 export { showConfirmDialog };

@@ -3,11 +3,13 @@ import { useHotkeyState } from '@/hooks/use-hotkeys';
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import {
+  alwaysShowAllEmbedsSelector,
   appLoadingSelector,
   autoJoinLastChannelSelector,
   autoLoadYoutubeEmbedsSelector,
   closeVoiceChatOnLeaveSelector,
   convertAsciiEmojiSelector,
+  disableEmbedsSelector,
   freezeAnimatedAvatarsSelector,
   hotkeysEnabledSelector,
   isAutoConnectingSelector,
@@ -31,6 +33,7 @@ import {
   pushToTalkSelectedSelector,
   selectedDmChannelIdSelector,
   selectedThreadSelector,
+  startOnChannelListSelector,
   threadSidebarDataSelector,
   voiceChatFollowsVoiceSelector,
   voiceChatSidebarDataSelector
@@ -66,8 +69,16 @@ export const useFreezeAnimatedAvatars = () =>
 export const useAutoLoadYoutubeEmbeds = () =>
   useSelector(autoLoadYoutubeEmbedsSelector);
 
+export const useAlwaysShowAllEmbeds = () =>
+  useSelector(alwaysShowAllEmbedsSelector);
+
+export const useDisableEmbeds = () => useSelector(disableEmbedsSelector);
+
 export const useConvertAsciiEmoji = () =>
   useSelector(convertAsciiEmojiSelector);
+
+export const useStartOnChannelList = () =>
+  useSelector(startOnChannelListSelector);
 
 export const usePauseNewStreamsByDefault = () =>
   useSelector(pauseNewStreamsByDefaultSelector);

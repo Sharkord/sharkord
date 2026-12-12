@@ -28,7 +28,7 @@ const confirmAndResetApp = async (
   win: BrowserWindow,
   controller: TServerController
 ) => {
-  const isConfirmed = await showConfirmDialog(win, {
+  const { isConfirmed } = await showConfirmDialog(win, {
     type: 'warning',
     message: i18n.t('resetDialog.title'),
     detail: i18n.t('resetDialog.message'),

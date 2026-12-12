@@ -29,7 +29,10 @@ export interface TAppState {
   closeVoiceChatOnLeave: boolean;
   freezeAnimatedAvatars: boolean;
   autoLoadYoutubeEmbeds: boolean;
+  alwaysShowAllEmbeds: boolean;
+  disableEmbeds: boolean;
   convertAsciiEmoji: boolean;
+  startOnChannelList: boolean;
   pauseNewStreamsByDefault: boolean;
   muteStreamAudioByDefault: boolean;
   micMode: MicMode;
@@ -81,9 +84,18 @@ const initialState: TAppState = {
     LocalStorageKey.AUTO_LOAD_YOUTUBE_EMBEDS,
     false
   ),
+  alwaysShowAllEmbeds: getLocalStorageItemBool(
+    LocalStorageKey.ALWAYS_SHOW_ALL_EMBEDS,
+    false
+  ),
+  disableEmbeds: getLocalStorageItemBool(LocalStorageKey.DISABLE_EMBEDS, false),
   convertAsciiEmoji: getLocalStorageItemBool(
     LocalStorageKey.CONVERT_ASCII_EMOJI,
     true
+  ),
+  startOnChannelList: getLocalStorageItemBool(
+    LocalStorageKey.START_ON_CHANNEL_LIST,
+    false
   ),
   pauseNewStreamsByDefault: getLocalStorageItemBool(
     LocalStorageKey.PAUSE_NEW_STREAMS_BY_DEFAULT,
@@ -198,8 +210,17 @@ export const appSlice = createSlice({
     setAutoLoadYoutubeEmbeds: (state, action: PayloadAction<boolean>) => {
       state.autoLoadYoutubeEmbeds = action.payload;
     },
+    setAlwaysShowAllEmbeds: (state, action: PayloadAction<boolean>) => {
+      state.alwaysShowAllEmbeds = action.payload;
+    },
+    setDisableEmbeds: (state, action: PayloadAction<boolean>) => {
+      state.disableEmbeds = action.payload;
+    },
     setConvertAsciiEmoji: (state, action: PayloadAction<boolean>) => {
       state.convertAsciiEmoji = action.payload;
+    },
+    setStartOnChannelList: (state, action: PayloadAction<boolean>) => {
+      state.startOnChannelList = action.payload;
     },
     setPauseNewStreamsByDefault: (state, action: PayloadAction<boolean>) => {
       state.pauseNewStreamsByDefault = action.payload;

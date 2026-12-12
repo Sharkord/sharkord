@@ -30,7 +30,7 @@ type TUnitNumberInputProps = {
 
 const UnitNumberInput = memo(
   ({ value, min, max, unit, disabled, onChange }: TUnitNumberInputProps) => (
-    <div className="flex items-center gap-2">
+    <div className="flex w-fit items-center gap-2">
       <NumberInput
         className="w-28"
         min={min}

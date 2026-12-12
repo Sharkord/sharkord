@@ -1,5 +1,5 @@
 import { extractUrls, type TMessageMetadata } from '@sharkord/shared';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import { getLinkPreview } from 'link-preview-js';
 import { isIP } from 'net';
 import { db } from '../../db';
@@ -130,7 +130,17 @@ export const processMessageMetadata = async (
 
   const hasMetadata = metadata && metadata.length > 0;
 
-  if (!hasMetadata) return;
+  if (!hasMetadata) {
+    return db
+      .update(messages)
+      .set({
+        metadata: null,
+        updatedAt: Date.now()
+      })
+      .where(and(eq(messages.id, messageId), isNotNull(messages.metadata)))
+      .returning()
+      .get();
+  }
 
   return db
     .update(messages)

@@ -6,7 +6,8 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogTitle
+  AlertDialogTitle,
+  buttonVariants
 } from '@sharkord/ui';
 import { memo, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,7 +20,7 @@ type TConfirmActionDialogProps = TDialogBaseProps & {
   message?: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  variant?: 'destructive' | 'default';
+  variant?: 'danger' | 'info';
 };
 
 const ConfirmActionDialog = memo(
@@ -30,7 +31,8 @@ const ConfirmActionDialog = memo(
     title,
     message,
     confirmLabel,
-    cancelLabel
+    cancelLabel,
+    variant
   }: TConfirmActionDialogProps) => {
     const { t } = useTranslation('dialogs');
     const confirmRef = useRef<HTMLButtonElement>(null);
@@ -57,7 +59,15 @@ const ConfirmActionDialog = memo(
             <AlertDialogCancel onClick={onCancel}>
               {cancelLabel ?? t('cancel')}
             </AlertDialogCancel>
-            <AlertDialogAction ref={confirmRef} onClick={onConfirm}>
+            <AlertDialogAction
+              ref={confirmRef}
+              onClick={onConfirm}
+              className={
+                variant === 'danger'
+                  ? buttonVariants({ variant: 'destructive' })
+                  : undefined
+              }
+            >
               {confirmLabel ?? t('confirm')}
             </AlertDialogAction>
           </AlertDialogFooter>

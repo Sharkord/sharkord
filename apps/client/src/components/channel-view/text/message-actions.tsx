@@ -12,6 +12,7 @@ import { useIsShiftHeld } from '@/features/app/hooks';
 import { requestConfirmation } from '@/features/dialogs/actions';
 import { useCustomEmojis } from '@/features/server/emojis/hooks';
 import { getTRPCClient } from '@/lib/trpc';
+import { cn } from '@/lib/utils';
 import { Permission, PluginSlot, TestId } from '@sharkord/shared';
 import { IconButton } from '@sharkord/ui';
 import {
@@ -31,10 +32,12 @@ import { toast } from 'sonner';
 const MAX_QUICK_EMOJIS = 4;
 
 type TMessageActionsProps = {
+  isTouchOpen?: boolean;
   messageId: number;
   channelId: number;
   onEdit: () => void;
   onReply?: () => void;
+  onActionDone: () => void;
   canManage: boolean;
   editable: boolean;
   isThreadReply?: boolean;
@@ -76,6 +79,7 @@ const QuickReactionButton = memo(
 
 const MessageActions = memo(
   ({
+    isTouchOpen,
     onEdit,
     messageId,
     channelId,
@@ -84,7 +88,8 @@ const MessageActions = memo(
     isThreadReply,
     isPinned,
     disablePin,
-    onReply
+    onReply,
+    onActionDone
   }: TMessageActionsProps) => {
     const { t } = useTranslation();
     const { recentEmojis } = useRecentEmojis();
@@ -106,12 +111,15 @@ const MessageActions = memo(
     );
 
     const onDeleteClick = useCallback(async () => {
+      onActionDone();
+
       if (!isShiftHeld) {
         const choice = await requestConfirmation({
           title: t('deleteMessageTitle'),
           message: t('deleteMessageConfirm'),
           confirmLabel: t('deleteLabel'),
-          cancelLabel: t('cancel')
+          cancelLabel: t('cancel'),
+          variant: 'danger'
         });
 
         if (!choice) return;
@@ -124,10 +132,12 @@ const MessageActions = memo(
       } catch {
         toast.error(t('failedDeleteMessage'));
       }
-    }, [isShiftHeld, messageId, t]);
+    }, [onActionDone, isShiftHeld, messageId, t]);
 
     const onEmojiSelect = useCallback(
       async (emoji: TEmojiItem) => {
+        onActionDone();
+
         const trpc = getTRPCClient();
 
         try {
@@ -141,14 +151,17 @@ const MessageActions = memo(
           console.error('Error adding reaction:', error);
         }
       },
-      [messageId, t]
+      [onActionDone, messageId, t]
     );
 
     const onReplyClick = useCallback(() => {
+      onActionDone();
       openThreadSidebar(messageId, channelId);
-    }, [messageId, channelId]);
+    }, [onActionDone, messageId, channelId]);
 
     const onPinClick = useCallback(async () => {
+      onActionDone();
+
       const trpc = getTRPCClient();
 
       try {
@@ -160,10 +173,15 @@ const MessageActions = memo(
 
         console.error('Error toggling pin status:', error);
       }
-    }, [messageId, t]);
+    }, [onActionDone, messageId, t]);
 
     return (
-      <div className="gap-1 absolute right-0 -top-6 z-10 hidden group-hover:flex [&:has([data-state=open])]:flex items-center space-x-1 rounded-lg shadow-lg border border-border p-2 transition-all bg-background">
+      <div
+        className={cn(
+          'gap-1 absolute right-0 -top-6 z-10 hidden group-hover:flex [&:has([data-state=open])]:flex items-center space-x-1 rounded-lg shadow-lg border border-border p-2 transition-all bg-background pointer-coarse:-top-9 pointer-coarse:gap-2',
+          isTouchOpen && 'flex'
+        )}
+      >
         {onReply && (
           <IconButton
             size="sm"
@@ -234,6 +252,7 @@ const MessageActions = memo(
 
             <EmojiPicker onEmojiSelect={onEmojiSelect}>
               <IconButton
+                size="sm"
                 variant="ghost"
                 icon={Smile}
                 title={t('addReaction')}

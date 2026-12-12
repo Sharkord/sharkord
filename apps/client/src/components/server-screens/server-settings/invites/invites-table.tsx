@@ -42,7 +42,7 @@ const InvitesTable = memo(({ invites, refetch }: TInvitesTableProps) => {
           <div>{t('invitesActionsCol')}</div>
         </>
       }
-      gridCols="grid-cols-[1fr_80px_50px_70px_90px_110px_70px_60px]"
+      gridCols="grid-cols-[minmax(6rem,1fr)_80px_50px_70px_90px_110px_70px_60px]"
       itemsPerPage={8}
       searchPlaceholder={t('searchInvitesPlaceholder')}
       emptyMessage={t('noInvitesFound')}

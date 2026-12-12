@@ -15,18 +15,16 @@ const saveReplacementImage = async (
   saveType: FileSaveType,
   fileId?: string
 ): Promise<number | null> => {
-  invariant(!fileId || fileManager.temporaryFileHasMimeType(fileId, 'image/'), {
-    code: 'BAD_REQUEST',
-    message: 'Invalid file type. Please try again.'
-  });
-
   if (!fileId) return null;
 
-  const tempFile = await fileManager.getTemporaryFile(fileId);
-
-  invariant(tempFile, {
+  invariant(fileManager.temporaryFileExists(fileId), {
     code: 'NOT_FOUND',
-    message: 'Temporary file not found'
+    message: 'The image upload expired. Please select the image again.'
+  });
+
+  invariant(fileManager.temporaryFileHasMimeType(fileId, 'image/'), {
+    code: 'BAD_REQUEST',
+    message: 'Invalid file type. Please try again.'
   });
 
   const newFile = await fileManager.saveFile(fileId, userId, saveType);

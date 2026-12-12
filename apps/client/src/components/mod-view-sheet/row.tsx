@@ -30,7 +30,7 @@ const Row = memo(
     let valContent = (
       <span
         className={cn(
-          'text-sm text-muted-foreground truncate',
+          'ml-auto min-w-0 text-sm text-muted-foreground truncate',
           wide ? 'max-w-[70%]' : 'max-w-[160px]'
         )}
       >
@@ -43,10 +43,10 @@ const Row = memo(
     }
 
     return (
-      <div className="flex items-center justify-between py-1.5 px-1 gap-4">
-        <div className="flex items-center gap-3 min-w-0 flex-1">
+      <div className="flex items-center justify-between py-1.5 px-1 gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className="text-sm truncate">{label}</span>
+          <span className="text-sm">{label}</span>
         </div>
         {valContent}
         {hidden && (

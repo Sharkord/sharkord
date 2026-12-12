@@ -57,7 +57,7 @@ const MessagesGroup = memo(
           showUserPopover
         />
         <div className="flex min-w-0 flex-col w-full">
-          <div className="flex gap-2 items-baseline pl-1 select-none">
+          <div className="flex flex-wrap gap-x-2 items-baseline pl-1 select-none">
             <span
               className={cn(
                 isOwnUser && 'font-bold',
@@ -68,14 +68,14 @@ const MessagesGroup = memo(
               {authorName}
             </span>
             {isPluginMessage && (
-              <span className="inline-flex items-center rounded-sm bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary/60 uppercase tracking-wide">
+              <span className="inline-flex items-center rounded-sm bg-primary/10 px-1.5 py-0.5 text-3xs font-medium text-primary/60 uppercase tracking-wide">
                 bot
               </span>
             )}
             <RelativeTime date={date}>
               {(relativeTime) => (
                 <span
-                  className="text-primary/60 text-xs"
+                  className="text-primary/60 text-xs whitespace-nowrap"
                   title={format(date, 'PPpp')}
                 >
                   {relativeTime}
