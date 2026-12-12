@@ -2,10 +2,14 @@ import type { IRootState } from '@/features/store';
 import {
   OWNER_ROLE_ID,
   PluginCapabilityType,
+  PluginSlot,
   type TPluginCapabilityAccessRule
 } from '@sharkord/shared';
 import { describe, expect, test } from 'bun:test';
-import { canUsePluginCapabilitySelector } from '../selectors';
+import {
+  canUsePluginCapabilitySelector,
+  hiddenPluginComponentsSelector
+} from '../selectors';
 
 const MEMBER_ROLE = 2;
 const MODERATOR_ROLE = 9;
@@ -64,7 +68,24 @@ describe('canUsePluginCapabilitySelector', () => {
     expect(canUsePlayMusic(stateWith([restrictedTo([])]))).toBe(false);
   });
 
-  test('should never refuse the owner', () => {
+  test('should hide a disabled channel component even from the owner', () => {
+    const rule = {
+      pluginId: 'plugin-a',
+      type: PluginCapabilityType.COMPONENT,
+      name: PluginSlot.CHANNEL_LIST_ITEM,
+      roleIds: []
+    };
+    const state = stateWith([rule], [OWNER_ROLE_ID]);
+
+    expect(hiddenPluginComponentsSelector(state)).toEqual([
+      'plugin-a:channel_list_item'
+    ]);
+    expect(
+      canUsePluginCapabilitySelector(state, rule.pluginId, rule.type, rule.name)
+    ).toBe(false);
+  });
+
+  test('should allow the owner to use a disabled action', () => {
     expect(
       canUsePlayMusic(stateWith([restrictedTo([])], [OWNER_ROLE_ID]))
     ).toBe(true);

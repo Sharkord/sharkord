@@ -12,6 +12,7 @@ export enum PluginSlot {
   MESSAGE_FOOTER = 'message_footer',
   MEMBER_LIST_ITEM = 'member_list_item',
   USER_POPOVER = 'user_popover',
+  CHANNEL_LIST_ITEM = 'channel_list_item',
   CHANNEL_HEADER = 'channel_header',
   TOPBAR_RIGHT = 'topbar_right',
   FULL_SCREEN = 'full_screen',
@@ -43,6 +44,8 @@ export type TPluginSlotProps = {
   [PluginSlot.MEMBER_LIST_ITEM]: { userId: number };
   /** the user whose card is open */
   [PluginSlot.USER_POPOVER]: { userId: number };
+  /** beside each text or voice channel name in the left sidebar */
+  [PluginSlot.CHANNEL_LIST_ITEM]: { channelId: number };
   /** the channel being read */
   [PluginSlot.CHANNEL_HEADER]: { channelId: number };
   [PluginSlot.TOPBAR_RIGHT]: EmptyProps;
