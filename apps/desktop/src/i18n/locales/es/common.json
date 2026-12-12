@@ -71,6 +71,13 @@
     "allow": "Permitir",
     "deny": "Denegar"
   },
+  "externalLinkDialog": {
+    "title": "¿Abrir una aplicación externa?",
+    "message": "Este enlace abrirá una aplicación en tu equipo:\n\n{{url}}\n\nContinúa solo si confías en el origen de este enlace.",
+    "open": "Abrir",
+    "cancel": "Cancelar",
+    "alwaysAllow": "Permitir siempre que {{name}} abra enlaces {{scheme}}"
+  },
   "sourcePicker": {
     "title": "Elige qué compartir",
     "screens": "Pantallas",
@@ -163,7 +170,11 @@
     "openAppFolder": "Abrir carpeta de la app",
     "logsFolder": "Carpeta de registros",
     "logsFolderDescription": "Los archivos de registro de la app. Adjunta main.log cuando informes de un problema.",
-    "openLogsFolder": "Abrir carpeta de registros"
+    "openLogsFolder": "Abrir carpeta de registros",
+    "trustedLinks": "Enlaces de confianza",
+    "trustedLinksDescription": "Enlaces que estos servidores pueden abrir en otras aplicaciones sin preguntar.",
+    "noTrustedLinks": "Aún no hay enlaces de confianza. Marca «Permitir siempre» cuando un servidor abra un enlace de aplicación para añadir uno.",
+    "revokeTrustedLink": "Dejar de confiar"
   },
   "updateDialog": {
     "title": "Actualización lista",
