@@ -1,9 +1,10 @@
-import type { Page } from '@playwright/test';
+import type { Page, WebSocketRoute } from '@playwright/test';
 import type { TPluginStore } from '@sharkord/shared';
-import { TestId } from '@sharkord/shared';
+import { DisconnectCode, TestId } from '@sharkord/shared';
 import { expect, loginAs, test } from './fixtures';
 import { openChannel } from './helpers/channels';
 import { withSecondClient } from './helpers/clients';
+import { confirmDialog } from './helpers/dialogs';
 import { dmItem } from './helpers/dms';
 import { messageByText, sendMessage } from './helpers/messages';
 
@@ -15,6 +16,7 @@ const OWNER = { identity: 'testowner', password: 'password123' };
 const MODERATOR = { identity: 'testmoderator', password: 'password123' };
 const PLAIN_USER = { identity: 'testuser', password: 'password123' };
 
+const background = (page: Page) => page.locator('html[data-background-id]');
 const topbarSlot = (page: Page) => page.getByTestId('e2e-plugin-topbar');
 const chatActionSlot = (page: Page) =>
   page.getByTestId('e2e-plugin-chat-action');
@@ -192,6 +194,7 @@ test('a user not allowed to use plugins sees nothing and stays connected', async
 
   await expect(page.getByTestId(TestId.SERVER_VIEW)).toBeVisible();
   await expect(topbarSlot(page)).toBeHidden();
+  await expect(background(page)).toHaveCount(0);
 
   // opening a channel proves the socket is alive rather than the page merely
   // rendered: a dropped connection never gets this far
@@ -221,16 +224,20 @@ test('disabling and enabling a plugin removes and restores its components', asyn
   await settingsEntry(page, 'Plugins').click();
 
   const toggle = pluginToggle(page, 'E2E Plugin');
+  const instance = background(page);
+  await expect(instance).toHaveCount(1);
 
   await toggle.click();
 
   await expect(topbarSlot(page)).toBeHidden();
+  await expect(background(page)).toHaveCount(0);
   await expect(settingsEntry(page, 'E2E Plugin')).toBeHidden();
 
   await toggle.click();
 
   await expect(topbarSlot(page)).toBeVisible();
   await expect(settingsEntry(page, 'E2E Plugin')).toBeVisible();
+  await expect(instance).toHaveCount(1);
 });
 
 // the whole per-user storage loop through a browser: the hook reads, the button
@@ -402,4 +409,90 @@ test('plugin navigation opens voice chat and recovers from a missing message', a
     });
   }, Number(id));
   await expect(message).toHaveClass(/animate-pulse/);
+});
+
+test('background keeps its hooks across navigation and cleans up on disconnect', async ({
+  page
+}) => {
+  await page.goto('/');
+  const instance = background(page);
+  const connect = page.getByTestId(TestId.CONNECT_BUTTON);
+  await expect(connect).toBeVisible();
+  await expect(instance).toHaveCount(0);
+
+  await loginAs(page, MODERATOR.identity, MODERATOR.password);
+  await expect(instance).toHaveCount(1);
+  const id = await instance.getAttribute('data-background-id');
+
+  await openChannel(page, 'General');
+  await page.evaluate(() => {
+    const { actions } = window.__SHARKORD_STORE__;
+    actions.openPluginPage('e2e-plugin', 'navigation');
+  });
+  const pluginPage = page.getByTestId('e2e-plugin-page');
+  await expect(pluginPage).toBeVisible();
+  await expect(instance).toHaveAttribute('data-background-id', id!);
+
+  await page.evaluate(() =>
+    window.__SHARKORD_STORE__.actions.executePluginAction(
+      'e2e-plugin',
+      'e2e-open'
+    )
+  );
+  await expect(instance).toHaveAttribute('data-background-push', 'received');
+
+  const menu = page.getByTestId(TestId.SERVER_MENU_TRIGGER);
+  const disconnect = page.getByTestId(TestId.SERVER_MENU_DISCONNECT);
+  await menu.click();
+  await disconnect.click();
+  await confirmDialog(page);
+  await expect(connect).toBeVisible();
+  await expect(instance).toHaveCount(0);
+});
+
+test('background follows component access independently of visible slots', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  const instance = background(page);
+  await expect(instance).toHaveCount(1);
+
+  await openServerSettings(page);
+  const plugin = settingsEntry(page, 'E2E Plugin');
+  await plugin.click();
+  const permissions = pluginTab(page, 'permissions');
+  await permissions.click();
+
+  const label = page.getByText('background', { exact: true });
+  const row = label.locator('../..');
+  const toggle = row.getByRole('switch');
+  const save = page.getByRole('button', { name: 'Save Changes', exact: true });
+
+  await toggle.click();
+  await save.click();
+  await expect(instance).toHaveCount(0);
+  await expect(topbarSlot(page)).toBeVisible();
+
+  await toggle.click();
+  await save.click();
+  await expect(instance).toHaveCount(1);
+});
+
+test('background stops during reconnect and mounts again after joining', async ({
+  page
+}) => {
+  let socket: WebSocketRoute | undefined;
+
+  await page.routeWebSocket(/:4991\//, (route) => {
+    socket = route;
+    route.connectToServer();
+  });
+
+  await loginAs(page, MODERATOR.identity, MODERATOR.password);
+  const instance = background(page);
+  await expect(instance).toHaveCount(1);
+
+  await socket!.close({ code: DisconnectCode.SERVER_SHUTDOWN });
+  await expect(instance).toHaveCount(0);
+  await expect(instance).toHaveCount(1);
 });

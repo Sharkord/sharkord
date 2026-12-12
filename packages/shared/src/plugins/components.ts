@@ -5,6 +5,8 @@ import type { Permission } from '../statics/permissions';
  * the host's own layout, and a slot can hold components from several plugins.
  */
 export enum PluginSlot {
+  /** controls access to the named Background export while connected. */
+  BACKGROUND = 'background',
   CONNECT_SCREEN = 'connect_screen',
   HOME_SCREEN = 'home_screen',
   CHAT_ACTIONS = 'chat_actions',
@@ -32,6 +34,7 @@ export enum PluginSlot {
  * the server where it has the whole row.
  */
 export type TPluginSlotProps = {
+  [PluginSlot.BACKGROUND]: EmptyProps;
   [PluginSlot.CONNECT_SCREEN]: EmptyProps;
   [PluginSlot.HOME_SCREEN]: EmptyProps;
   /** the composer the button sits in */
@@ -74,6 +77,13 @@ type EmptyProps = Record<string, never>;
 export type TPluginReactComponent<TProps = EmptyProps> =
   React.ComponentType<TProps>;
 
+type TPluginSlots = {
+  [S in PluginSlot]?: TPluginReactComponent<TPluginSlotProps[S]>[];
+};
+
+/** runs hooks while connected. Export it as Background and return null. */
+export type TPluginBackground = () => null;
+
 export type TPluginSlotRequirements = Partial<Record<PluginSlot, Permission>>;
 
 /**
@@ -95,12 +105,13 @@ export type TPluginSlotRequirements = Partial<Record<PluginSlot, Permission>>;
  * server. `@sharkord/ui` is a normal dependency and copies what you use into
  * your bundle; the sdk's own enums and types cost only what you use.
  */
-export type TPluginComponentsMapBySlotId = {
-  [S in PluginSlot]?: TPluginReactComponent<TPluginSlotProps[S]>[];
-};
+export type TPluginComponentsMapBySlotId = Omit<
+  TPluginSlots,
+  PluginSlot.BACKGROUND
+>;
 
 export type TPluginComponentsMap = {
-  [pluginId: string]: TPluginComponentsMapBySlotId;
+  [pluginId: string]: TPluginSlots;
 };
 
 /**
@@ -204,6 +215,9 @@ export const RESERVED_PLUGIN_TAB_IDS = ['settings', 'commands', 'logs'];
 const isRenderableComponent = (value: unknown) =>
   typeof value === 'function' ||
   (typeof value === 'object' && value !== null && '$$typeof' in value);
+
+export const parsePluginBackground = (value: unknown) =>
+  isRenderableComponent(value) ? (value as TPluginReactComponent) : undefined;
 
 const isValidLabeledComponent = (entry: unknown): entry is TPluginTab => {
   if (!entry || typeof entry !== 'object') return false;

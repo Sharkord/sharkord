@@ -133,3 +133,24 @@ export const pages = [
     component: testable('e2e-plugin-page', 'navigation page')
   }
 ];
+
+// a fresh id on every mount catches remounts even when cleanup worked
+export const Background = () => {
+  const { dataset } = document.documentElement;
+  const { usePush } = window.__SHARKORD_STORE__.hooks;
+
+  usePush(({ value }) => {
+    dataset.backgroundPush = value;
+  });
+
+  React.useEffect(() => {
+    dataset.backgroundId = crypto.randomUUID();
+
+    return () => {
+      delete dataset.backgroundId;
+      delete dataset.backgroundPush;
+    };
+  }, [dataset]);
+
+  return null;
+};

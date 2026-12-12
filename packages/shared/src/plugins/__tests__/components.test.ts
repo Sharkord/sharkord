@@ -1,11 +1,28 @@
 import { describe, expect, test } from 'bun:test';
-import { parsePluginPages, parsePluginTabs } from '../components';
+import {
+  parsePluginBackground,
+  parsePluginPages,
+  parsePluginTabs
+} from '../components';
 
 const Component = () => null;
 
 // memo, forwardRef and lazy all return objects rather than functions, and this
 // codebase writes every component as memo(...), so they have to be accepted
 const MEMO_LIKE = { $$typeof: Symbol.for('react.memo'), type: Component };
+
+describe('parsePluginBackground', () => {
+  test('accepts a single component including memo wrappers', () => {
+    expect(parsePluginBackground(Component)).toBe(Component);
+    expect<unknown>(parsePluginBackground(MEMO_LIKE)).toBe(MEMO_LIKE);
+  });
+
+  test('ignores a missing or invalid export', () => {
+    for (const value of [undefined, null, {}, 'invalid', [Component]]) {
+      expect(parsePluginBackground(value)).toBeUndefined();
+    }
+  });
+});
 
 describe('parsePluginTabs', () => {
   test('should keep well formed tabs in the order given', () => {

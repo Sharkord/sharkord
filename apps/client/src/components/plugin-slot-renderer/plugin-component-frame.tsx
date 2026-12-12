@@ -1,5 +1,6 @@
 import { usePluginSlotDebug } from '@/features/app/hooks';
 import { PluginIdContext } from '@/features/server/plugins/plugin-id-context';
+import { PluginSlot } from '@sharkord/shared';
 import { memo, type ReactNode } from 'react';
 import { ErrorBoundary } from './error-boundary';
 import { PlugSlotDebugWrapper } from './plugin-slot-debug-wrapper';
@@ -22,7 +23,7 @@ const PluginComponentFrame = memo(
 
     return (
       <ErrorBoundary pluginId={pluginId} slotId={slotId}>
-        {debug ? (
+        {debug && slotId !== PluginSlot.BACKGROUND ? (
           <PlugSlotDebugWrapper pluginId={pluginId} slotId={slotId}>
             {content}
           </PlugSlotDebugWrapper>

@@ -1,12 +1,16 @@
+import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
 import { setPluginsLoading } from '@/features/app/actions';
-import {
-  processPluginComponents,
-  setPluginComponents
-} from '@/features/server/plugins/actions';
+import { useIsConnected } from '@/features/server/hooks';
+import { processPluginComponents } from '@/features/server/plugins/actions';
+import { connectedSelector } from '@/features/server/selectors';
+import { store } from '@/features/store';
 import { getServerUrl } from '@/helpers/get-file-url';
+import { PluginSlot } from '@sharkord/shared';
 import { memo, useCallback, useEffect } from 'react';
 
 const PluginsController = memo(() => {
+  const connected = useIsConnected();
+
   const fetchPlugins = useCallback(async () => {
     try {
       const response = await fetch(`${getServerUrl()}/plugin-components`);
@@ -16,9 +20,11 @@ const PluginsController = memo(() => {
       }
 
       const pluginIds = (await response.json()) as string[];
-      const components = await processPluginComponents(pluginIds);
+      const state = store.getState();
 
-      setPluginComponents(components);
+      if (!connectedSelector(state)) {
+        await processPluginComponents(pluginIds);
+      }
     } catch (error) {
       console.error('Error fetching plugins:', error);
     } finally {
@@ -33,7 +39,13 @@ const PluginsController = memo(() => {
     fetchPlugins();
   }, [fetchPlugins]);
 
-  return null;
+  if (!connected) return null;
+
+  return (
+    <div hidden>
+      <PluginSlotRenderer slotId={PluginSlot.BACKGROUND} />
+    </div>
+  );
 });
 
 export { PluginsController };

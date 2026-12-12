@@ -26,8 +26,7 @@ import { startFileTokenRefresh, stopFileTokenRefresh } from './files/actions';
 import {
   processPluginComponents,
   setPluginCapabilityAccess,
-  setPluginCommands,
-  setPluginComponents
+  setPluginCommands
 } from './plugins/actions';
 import { connectedSelector, infoSelector } from './selectors';
 import { serverSliceActions } from './slice';
@@ -133,11 +132,7 @@ export const joinServer = async (handshakeHash: string, password?: string) => {
   setPluginCommands(data.commands);
   setPluginCapabilityAccess(data.pluginCapabilityAccess);
 
-  const components = await processPluginComponents(
-    data.pluginIdsWithComponents
-  );
-
-  setPluginComponents(components);
+  await processPluginComponents(data.pluginIdsWithComponents);
 
   return {
     showWelcomeDialog: data.showWelcomeDialog

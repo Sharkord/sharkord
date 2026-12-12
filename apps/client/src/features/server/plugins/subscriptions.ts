@@ -5,7 +5,6 @@ import {
   processPluginComponents,
   setPluginCapabilityAccess,
   setPluginCommands,
-  setPluginComponents,
   setPluginsMetadata,
   showPluginEphemeralResponse
 } from './actions';
@@ -29,10 +28,9 @@ const subscribeToPlugins = () => {
     undefined,
     {
       onData: async (data) => {
-        const components = await processPluginComponents(data);
+        logDebug('[EVENTS] plugins.onComponentsChange', { data });
 
-        logDebug('[EVENTS] plugins.onComponentsChange', { data, components });
-        setPluginComponents(components);
+        await processPluginComponents(data);
       },
       onError: handleSubscriptionError('onComponentsChange')
     }

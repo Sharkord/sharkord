@@ -15,7 +15,9 @@ const onLoad = (ctx) => {
 
   ctx.actions.register({
     name: 'e2e-open',
-    async executes() {
+    async executes({ userId }) {
+      ctx.push.toUser(userId, { value: 'received' });
+
       return { ok: true };
     }
   });
