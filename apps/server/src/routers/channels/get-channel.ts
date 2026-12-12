@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db';
 import { channels } from '../../db/schema';
+import { assertCanManageChannel } from '../../helpers/channels';
 import { invariant } from '../../utils/invariant';
 import { protectedProcedure } from '../../utils/trpc';
 
@@ -14,6 +15,7 @@ const getChannelRoute = protectedProcedure
   )
   .query(async ({ input, ctx }) => {
     await ctx.needsPermission(Permission.MANAGE_CHANNELS);
+    await assertCanManageChannel(ctx, input.channelId, 'view');
 
     const channel = await db
       .select()

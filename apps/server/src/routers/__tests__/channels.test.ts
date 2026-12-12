@@ -1338,6 +1338,77 @@ describe('channels router', () => {
     ).rejects.toThrow('Cannot delete DM channel permissions');
   });
 
+  // the moderator is given MANAGE_CHANNELS but has no access to the private voice channel,
+  // which nobody but the owner can see
+  describe('channel management scope', () => {
+    const MODERATOR_ROLE_ID = 4;
+    const MODERATOR_USER_ID = 5;
+    const PRIVATE_VOICE_ID = 4;
+    const DM_CHANNEL_ID = 3;
+
+    const initModerator = async () => {
+      await tdb.insert(rolePermissions).values({
+        roleId: MODERATOR_ROLE_ID,
+        permission: Permission.MANAGE_CHANNELS,
+        createdAt: Date.now()
+      });
+
+      return initTest(MODERATOR_USER_ID);
+    };
+
+    test('should not get a channel the caller cannot see', async () => {
+      const { caller } = await initModerator();
+
+      await expect(
+        caller.channels.get({ channelId: PRIVATE_VOICE_ID })
+      ).rejects.toThrow('Insufficient channel permissions');
+    });
+
+    test('should not get a DM channel', async () => {
+      const { caller } = await initModerator();
+
+      await expect(
+        caller.channels.get({ channelId: DM_CHANNEL_ID })
+      ).rejects.toThrow('Cannot view DM channels');
+    });
+
+    test('should not make a channel the caller cannot see public', async () => {
+      const { caller } = await initModerator();
+
+      await expect(
+        caller.channels.update({ channelId: PRIVATE_VOICE_ID, private: false })
+      ).rejects.toThrow('Insufficient channel permissions');
+
+      const { caller: owner } = await initTest();
+      const channel = await owner.channels.get({ channelId: PRIVATE_VOICE_ID });
+
+      expect(channel.private).toBe(true);
+    });
+
+    test('should not delete a channel the caller cannot see', async () => {
+      const { caller } = await initModerator();
+
+      await expect(
+        caller.channels.delete({ channelId: PRIVATE_VOICE_ID })
+      ).rejects.toThrow('Insufficient channel permissions');
+
+      const { caller: owner } = await initTest();
+      const channel = await owner.channels.get({ channelId: PRIVATE_VOICE_ID });
+
+      expect(channel.id).toBe(PRIVATE_VOICE_ID);
+    });
+
+    test('should let the caller manage a channel they can see', async () => {
+      const { caller } = await initModerator();
+
+      await caller.channels.update({ channelId: 1, topic: 'moderated' });
+
+      const channel = await caller.channels.get({ channelId: 1 });
+
+      expect(channel.topic).toBe('moderated');
+    });
+  });
+
   // the moderator is given MANAGE_CHANNEL_PERMISSIONS but has no access to the private voice
   // channel, which nobody but the owner can see
   describe('channel permission management scope', () => {
