@@ -17,11 +17,13 @@ import { ServerUpdatedDialog } from './server-updated';
 import { ServerWizardDialog } from './server-wizard';
 import { SoundsDialog } from './sounds';
 import { TextInputDialog } from './text-input';
+import { UserProfileDialog } from './user-profile';
 import { VoiceDebugDialog } from './voice-debug';
 import { WelcomeProfileSetupDialog } from './welcome-profile-setup';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const DialogsMap: any = {
+  [Dialog.USER_PROFILE]: UserProfileDialog,
   [Dialog.CONFIRM_ACTION]: ConfirmActionDialog,
   [Dialog.CREATE_CHANNEL]: CreateChannelDialog,
   [Dialog.TEXT_INPUT]: TextInputDialog,

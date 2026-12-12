@@ -42,17 +42,37 @@ export type TPluginStoreState = {
   publicSettings: TPublicServerSettings | undefined;
 };
 
+/** navigation available to plugins in the signed-in client. */
+export type TPluginNavigationActions = {
+  /** opens and highlights a message. Include `parentMessageId` for a thread reply. */
+  jumpToMessage: (target: {
+    channelId: number;
+    messageId: number;
+    parentMessageId?: number;
+  }) => void;
+  /** opens the thread for the given parent message. */
+  openThread: (target: { channelId: number; parentMessageId: number }) => void;
+  /** opens the user's profile in a dialog. Unknown user IDs are ignored. */
+  openUserProfile: (userId: number) => void;
+  /** opens a plugin page visible in the sidebar. */
+  openPluginPage: (pluginId: string, pageId: string) => void;
+  /** opens the signed-in user's settings. */
+  openUserSettings: () => void;
+  /** opens a direct conversation and returns its channel ID. */
+  openDirectMessage: (userId: number) => Promise<number>;
+};
+
 /**
  * What a plugin's client code can ask the app to do, through
  * `window.__SHARKORD_STORE__.actions`.
  *
- * Every call takes the plugin id because a bundle has no identity of its own in
- * the page. Inside a rendered component prefer the hooks, which know which
- * plugin they belong to.
+ * Some host actions require a plugin ID. Inside a rendered component, prefer
+ * the SDK hooks when available. They know which plugin they belong to.
  */
-export type TPluginActions = {
+export type TPluginActions = TPluginNavigationActions & {
   /** sends as the signed-in user, not as the plugin */
   sendMessage: (channelId: number, content: string) => Promise<void>;
+  /** selects a channel in the main view. Selecting a voice channel does not join the call. */
   selectChannel: (channelId: number) => void;
   /** calls one of the plugin's own `ctx.actions.register` functions */
   executePluginAction: <TResponse = unknown, TPayload = unknown>(

@@ -72,7 +72,7 @@ const Conversation = memo(
       returnToPresent
     } = useConversationMessages(channelId, parentMessageId);
 
-    useScrollToJumpTarget(channelId, parentMessageId, scrollToMessage);
+    useScrollToJumpTarget(channelId, parentMessageId, loading, scrollToMessage);
 
     const isThread = !!parentMessageId;
     const conversationKey = getConversationKey({ channelId, parentMessageId });

@@ -125,3 +125,11 @@ export const tabs = [
     component: testable('e2e-plugin-tab', 'tab content')
   }
 ];
+
+export const pages = [
+  {
+    id: 'navigation',
+    label: 'Navigation',
+    component: testable('e2e-plugin-page', 'navigation page')
+  }
+];

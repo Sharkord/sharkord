@@ -1,6 +1,7 @@
 import { UserAvatar } from '@/components/user-avatar';
 import { setSelectedDmChannelId } from '@/features/app/actions';
 import { useSelectedDmChannelId } from '@/features/app/hooks';
+import { openDirectMessage } from '@/features/server/dms/actions';
 import { useVisibleDirectMessages } from '@/features/server/dms/hooks';
 import { useUnreadMessagesCount } from '@/features/server/hooks';
 import {
@@ -118,12 +119,8 @@ const DirectMessages = memo(() => {
 
   const onStartDm = useCallback(
     async (userId: number) => {
-      const trpc = getTRPCClient();
-
       try {
-        const result = await trpc.dms.open.mutate({ userId });
-
-        setSelectedDmChannelId(result.channelId);
+        await openDirectMessage(userId);
       } catch {
         toast.error(t('couldNotOpenDM'));
       }

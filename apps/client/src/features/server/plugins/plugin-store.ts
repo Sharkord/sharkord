@@ -9,6 +9,7 @@ import { setSelectedChannelId } from '../channels/actions';
 import { selectedChannelIdSelector } from '../channels/selectors';
 import { mapStateToPluginState } from '../selectors';
 import { sendPluginNotification } from './actions';
+import { navigationActions } from './navigation';
 import { onPluginNotificationClick } from './notification-click-registry';
 import { onPluginPush } from './push-registry';
 import { usePluginCanUse } from './use-plugin-can-use';
@@ -19,6 +20,7 @@ import { usePluginPush } from './use-plugin-push';
 import { usePluginUserData } from './use-plugin-user-data';
 
 const pluginActions: TPluginActions = {
+  ...navigationActions,
   sendMessage: async (channelId: number, content: string) => {
     const trpc = getTRPCClient();
 

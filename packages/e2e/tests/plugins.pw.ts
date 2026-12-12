@@ -1,8 +1,13 @@
 import type { Page } from '@playwright/test';
+import type { TPluginStore } from '@sharkord/shared';
 import { TestId } from '@sharkord/shared';
 import { expect, loginAs, test } from './fixtures';
 import { openChannel } from './helpers/channels';
 import { withSecondClient } from './helpers/clients';
+import { dmItem } from './helpers/dms';
+import { messageByText, sendMessage } from './helpers/messages';
+
+declare const window: { __SHARKORD_STORE__: TPluginStore };
 
 // the seed grants USE_PLUGINS to the moderator role alone, so testmoderator sees
 // plugin UI and testuser does not. the owner sees everything either way
@@ -194,6 +199,13 @@ test('a user not allowed to use plugins sees nothing and stays connected', async
 
   await expect(page.getByTestId(TestId.MESSAGE_COMPOSE_EDITOR)).toBeVisible();
   await expect(chatActionSlot(page)).toBeHidden();
+  await page.evaluate(() => {
+    const { actions } = window.__SHARKORD_STORE__;
+    actions.openPluginPage('e2e-plugin', 'navigation');
+    actions.openThread({ channelId: 5, parentMessageId: 1 });
+  });
+  await expect(page.getByTestId(TestId.MESSAGE_COMPOSE_EDITOR)).toBeVisible();
+  await expect(page.getByTestId(TestId.THREAD_VIEW)).toBeHidden();
 });
 
 // the components come and go over the socket, so nothing here reloads the page:
@@ -255,4 +267,139 @@ test('a plugin stores and reloads data for the user viewing it', async ({
       await expect(storedNote(moderatorPage)).toHaveText('empty');
     }
   );
+});
+
+test('plugin navigation opens visible pages, messages and threads', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await expect(topbarSlot(page)).toBeVisible();
+
+  await page.evaluate(() => {
+    const { actions } = window.__SHARKORD_STORE__;
+    actions.openPluginPage('e2e-plugin', 'navigation');
+  });
+  const pluginPage = page.getByTestId('e2e-plugin-page');
+  await expect(pluginPage).toBeVisible();
+
+  await page.evaluate(() => {
+    const { actions } = window.__SHARKORD_STORE__;
+    actions.openPluginPage('e2e-plugin', 'missing');
+    actions.jumpToMessage({ channelId: 99999, messageId: 1 });
+    actions.openThread({ channelId: 99999, parentMessageId: 1 });
+  });
+  await expect(pluginPage).toBeVisible();
+
+  await page.evaluate(() => {
+    window.__SHARKORD_STORE__.actions.openThread({
+      channelId: 1,
+      parentMessageId: 1
+    });
+  });
+  const thread = page.getByTestId(TestId.THREAD_VIEW);
+  await expect(thread).toBeVisible();
+  const replyText = `navigation reply ${Date.now()}`;
+  await sendMessage(thread, replyText);
+  const reply = messageByText(thread, replyText);
+  const replyId = await reply.getAttribute('data-message-id');
+
+  await page.evaluate(() => {
+    window.__SHARKORD_STORE__.actions.jumpToMessage({
+      channelId: 1,
+      messageId: 1
+    });
+  });
+  await expect(thread).toBeHidden();
+  const parent = page.locator('[data-message-id="1"]');
+  await expect(parent).toHaveClass(/animate-pulse/);
+  await page.evaluate((messageId) => {
+    window.__SHARKORD_STORE__.actions.jumpToMessage({
+      channelId: 1,
+      parentMessageId: 1,
+      messageId
+    });
+  }, Number(replyId));
+  await expect(reply).toHaveClass(/animate-pulse/);
+});
+
+test('plugin navigation opens profiles, settings and direct messages', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await expect(topbarSlot(page)).toBeVisible();
+
+  await page.evaluate(() => {
+    const { actions } = window.__SHARKORD_STORE__;
+    actions.openUserProfile(99999);
+  });
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeHidden();
+  await page.evaluate(() =>
+    window.__SHARKORD_STORE__.actions.openUserProfile(2)
+  );
+  await expect(dialog).toContainText('Test User');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  await page.evaluate(() =>
+    window.__SHARKORD_STORE__.actions.openUserSettings()
+  );
+  const entry = settingsEntry(page, 'E2E Plugin');
+  await expect(entry).toBeVisible();
+  const self = page.evaluate(() =>
+    window.__SHARKORD_STORE__.actions.openDirectMessage(1)
+  );
+  await expect(self).rejects.toThrow(
+    'Cannot create a direct message with yourself'
+  );
+  await expect(entry).toBeVisible();
+  const channelId = await page.evaluate(() =>
+    window.__SHARKORD_STORE__.actions.openDirectMessage(2)
+  );
+  await expect(entry).toBeHidden();
+  const dm = dmItem(page, 'Test User');
+  await expect(dm).toBeVisible();
+
+  const content = `navigation dm ${Date.now()}`;
+  await sendMessage(page, content);
+  const message = messageByText(page, content);
+  const id = await message.getAttribute('data-message-id');
+  await page.evaluate(() => window.__SHARKORD_STORE__.actions.selectChannel(1));
+  await expect(dm).toBeHidden();
+  await page.evaluate(
+    (target) => window.__SHARKORD_STORE__.actions.jumpToMessage(target),
+    { channelId, messageId: Number(id) }
+  );
+  await expect(dm).toBeVisible();
+  await expect(message).toHaveClass(/animate-pulse/);
+});
+
+test('plugin navigation opens voice chat and recovers from a missing message', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await expect(topbarSlot(page)).toBeVisible();
+
+  const content = `voice chat jump ${Date.now()}`;
+  await page.evaluate(async (text) => {
+    const { actions } = window.__SHARKORD_STORE__;
+
+    await actions.sendMessage(2, text);
+    // message 1 belongs to General, not this voice channel
+    actions.jumpToMessage({ channelId: 2, messageId: 1 });
+  }, content);
+
+  const missing = page.getByText('Target message not found');
+  await expect(missing).toBeVisible();
+  const voiceChat = page.locator('[data-messages-container="channel:2"]');
+  const message = messageByText(voiceChat, content);
+  const id = await message.getAttribute('data-message-id');
+
+  await page.evaluate((messageId) => {
+    window.__SHARKORD_STORE__.actions.jumpToMessage({
+      channelId: 2,
+      messageId
+    });
+  }, Number(id));
+  await expect(message).toHaveClass(/animate-pulse/);
 });

@@ -334,6 +334,11 @@ export const visibleChannelsSelector = createSelector(
     )
 );
 
+export const visibleChannelByIdSelector = createCachedSelector(
+  [visibleChannelsSelector, (_: IRootState, channelId: number) => channelId],
+  (channels, channelId) => channels.find((channel) => channel.id === channelId)
+)((_, channelId: number) => channelId);
+
 export const totalUnreadCountSelector = createSelector(
   [visibleChannelsSelector, channelsReadStatesSelector],
   (channels, readStates) =>

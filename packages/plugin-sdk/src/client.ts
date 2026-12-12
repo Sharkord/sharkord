@@ -3,7 +3,6 @@ import type {
   TContractCommands,
   TContractPush,
   TContractUserData,
-  TPluginActions,
   TPluginComponentsMapBySlotId,
   TPluginContract,
   TPluginHotkeyAction,
@@ -22,7 +21,7 @@ import type {
 // itself side effect free, and this does not rely on the bundler honouring it
 import { PluginCapabilityType } from '@sharkord/shared/src/plugins/capabilities';
 import { useSyncExternalStore } from 'react';
-import { createCallAction as bindCallAction } from './actions';
+import { createCallAction as bindCallAction, getOwnPluginId } from './actions';
 
 declare global {
   interface Window {
@@ -37,7 +36,13 @@ const store = window.__SHARKORD_STORE__;
  * Sharkord's own actions: sending a message, selecting a channel, fetching one
  * of your HTTP routes. To call your own server actions use `createCallAction`.
  */
-const actions: TPluginActions = store.actions;
+const actions = {
+  ...store.actions,
+  /** opens one of your plugin's visible pages by its ID in the `pages` export. */
+  openPluginPage: (pageId: string) => {
+    store.actions.openPluginPage(getOwnPluginId(), pageId);
+  }
+};
 
 /**
  * Calls your own server actions, typed by the `TPluginContract` both halves of
@@ -50,7 +55,7 @@ const actions: TPluginActions = store.actions;
  * Call it once at module scope, not inside a component.
  */
 const createCallAction = <C extends TPluginContract>() =>
-  bindCallAction<C>(actions);
+  bindCallAction<C>(store.actions);
 
 /**
  * Receives whatever your server sent through `ctx.push`. Pass the contract to

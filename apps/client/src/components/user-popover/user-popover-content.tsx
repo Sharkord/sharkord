@@ -1,12 +1,11 @@
 import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
-import { setModViewOpen, setSelectedDmChannelId } from '@/features/app/actions';
-import { setDmsOpen } from '@/features/server/actions';
+import { setModViewOpen } from '@/features/app/actions';
+import { openDirectMessage } from '@/features/server/dms/actions';
 import { usePublicServerSettings, useUserRoles } from '@/features/server/hooks';
 import { useIsOwnUser, useUserById } from '@/features/server/users/hooks';
 import { getFileUrl } from '@/helpers/get-file-url';
 import { getRenderedUsername } from '@/helpers/get-rendered-username';
 import { useDateLocale } from '@/hooks/use-date-locale';
-import { getTRPCClient } from '@/lib/trpc';
 import {
   DELETED_USER_IDENTITY_AND_NAME,
   Permission,
@@ -29,9 +28,11 @@ import { UserStatusBadge } from '../user-status';
 
 type TUserPopoverContentProps = {
   userId: number;
+  Close?: typeof PopoverClose;
 };
 
-const UserPopoverContent = memo(({ userId }: TUserPopoverContentProps) => {
+const UserPopoverContent = memo((props: TUserPopoverContentProps) => {
+  const { userId, Close = PopoverClose } = props;
   const { t } = useTranslation();
   const dateLocale = useDateLocale();
   const user = useUserById(userId);
@@ -42,13 +43,8 @@ const UserPopoverContent = memo(({ userId }: TUserPopoverContentProps) => {
   const pluginProps = useMemo(() => ({ userId }), [userId]);
 
   const onDirectMessageClick = useCallback(async () => {
-    const trpc = getTRPCClient();
-
     try {
-      const result = await trpc.dms.open.mutate({ userId });
-
-      setDmsOpen(true);
-      setSelectedDmChannelId(result.channelId);
+      await openDirectMessage(userId);
     } catch (error) {
       toast.error(getTrpcError(error, t('couldNotOpenDM')));
     }
@@ -151,7 +147,7 @@ const UserPopoverContent = memo(({ userId }: TUserPopoverContentProps) => {
             />
 
             {showDmButton && (
-              <PopoverClose asChild>
+              <Close asChild>
                 <IconButton
                   data-testid={TestId.USER_POPOVER_DM}
                   icon={MessageSquare}
@@ -160,12 +156,12 @@ const UserPopoverContent = memo(({ userId }: TUserPopoverContentProps) => {
                   title={t('directMessage')}
                   onClick={onDirectMessageClick}
                 />
-              </PopoverClose>
+              </Close>
             )}
 
             {
               <Protect permission={Permission.MANAGE_USERS}>
-                <PopoverClose asChild>
+                <Close asChild>
                   <IconButton
                     data-testid={TestId.USER_POPOVER_MODERATE}
                     icon={UserCog}
@@ -174,7 +170,7 @@ const UserPopoverContent = memo(({ userId }: TUserPopoverContentProps) => {
                     title={t('moderationView')}
                     onClick={onModerateClick}
                   />
-                </PopoverClose>
+                </Close>
               </Protect>
             }
           </div>
