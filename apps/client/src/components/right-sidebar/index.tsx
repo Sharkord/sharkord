@@ -85,10 +85,11 @@ const RightSidebar = memo(
         isOpen={isOpen}
         className={cn('h-full', className)}
       >
-        <div className="flex h-12 items-center border-b border-border px-4">
+        <div className="flex h-12 items-center gap-2 border-b border-border px-4">
           <h3 className="text-sm font-semibold text-foreground">
             {t('membersHeader', { count: usersCount })}
           </h3>
+          <PluginSlotRenderer slotId={PluginSlot.MEMBER_LIST_HEADER} />
         </div>
         <div className="flex-1 overflow-y-auto p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
           <div className="space-y-1">

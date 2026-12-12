@@ -496,3 +496,105 @@ test('background stops during reconnect and mounts again after joining', async (
   await expect(instance).toHaveCount(0);
   await expect(instance).toHaveCount(1);
 });
+
+test('chat slots receive the displayed message, author and conversation IDs', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openChannel(page, 'General');
+
+  const author = page.getByTestId('slot-message_author');
+  const message = page.locator('[data-message-id="1"]');
+  const before = message.getByTestId('slot-message_before_content');
+  const banner = page.getByTestId('slot-channel_banner');
+  const empty = page.getByTestId('slot-channel_empty_state');
+  const composer = page.getByTestId('slot-composer_above');
+  const channelProps = JSON.stringify({ channelId: 1 });
+
+  await expect(author.first()).toHaveAttribute(
+    'data-props',
+    JSON.stringify({
+      messageId: 1,
+      channelId: 1,
+      userId: 1,
+      pluginId: null
+    })
+  );
+  await expect(before).toHaveAttribute(
+    'data-props',
+    JSON.stringify({ messageId: 1, channelId: 1 })
+  );
+  await expect(banner).toHaveAttribute('data-props', channelProps);
+  await expect(composer).toHaveAttribute('data-props', channelProps);
+  await expect(empty).toHaveCount(0);
+
+  await page.evaluate(() =>
+    window.__SHARKORD_STORE__.actions.openThread({
+      channelId: 1,
+      parentMessageId: 1
+    })
+  );
+  await expect(composer).toHaveAttribute(
+    'data-props',
+    JSON.stringify({ channelId: 1, parentMessageId: 1 })
+  );
+  await expect(banner).toHaveCount(0);
+  await expect(empty).toHaveCount(0);
+
+  await page.evaluate(() => window.__SHARKORD_STORE__.actions.selectChannel(5));
+  await expect(empty).toHaveAttribute(
+    'data-props',
+    JSON.stringify({ channelId: 5 })
+  );
+});
+
+test('sidebar and profile slots distinguish the viewer from the displayed user', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openChannel(page, 'General');
+
+  const category = page.locator('[data-category-id="1"]');
+  const header = category.getByTestId('slot-category_header');
+  const controls = page.getByTestId('slot-user_controls');
+  const members = page.getByTestId('slot-member_list_header');
+  const dropdown = page.getByTestId('slot-server_dropdown');
+  const menu = page.getByTestId(TestId.SERVER_MENU_TRIGGER);
+  const profile = page.getByTestId('slot-user_profile');
+
+  await expect(header).toHaveAttribute(
+    'data-props',
+    JSON.stringify({ categoryId: 1 })
+  );
+  await expect(controls).toHaveAttribute(
+    'data-props',
+    JSON.stringify({ userId: 1 })
+  );
+  await expect(members).toHaveCount(1);
+  await expect(dropdown).toHaveCount(0);
+  await menu.click();
+  await expect(dropdown).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() =>
+    window.__SHARKORD_STORE__.actions.openUserProfile(2)
+  );
+  await expect(profile).toHaveAttribute(
+    'data-props',
+    JSON.stringify({ userId: 2 })
+  );
+});
+
+test('voice header and overlay follow the selected stage without joining the call', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await page.evaluate(() => window.__SHARKORD_STORE__.actions.selectChannel(2));
+  const header = page.getByTestId('slot-voice_channel_header');
+  const overlay = page.getByTestId('slot-voice_overlay');
+  const props = JSON.stringify({ channelId: 2 });
+  await expect(header).toHaveAttribute('data-props', props);
+  await expect(overlay).toHaveAttribute('data-props', props);
+  await openChannel(page, 'General');
+  await expect(header).toHaveCount(0);
+  await expect(overlay).toHaveCount(0);
+});

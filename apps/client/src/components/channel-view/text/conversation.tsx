@@ -1,4 +1,5 @@
 import { MessageCompose } from '@/components/message-compose';
+import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
 import { useThreadSidebar } from '@/features/app/hooks';
 import { getConversationKey } from '@/features/server/helpers';
 import { useChannelCan, useTypingUsers } from '@/features/server/hooks';
@@ -12,6 +13,7 @@ import type { TReplyTarget } from '@/types';
 import {
   ChannelPermission,
   getTrpcError,
+  PluginSlot,
   prepareMessageHtml,
   TestId,
   type TJoinedMessage
@@ -74,6 +76,11 @@ const Conversation = memo(
 
     useScrollToJumpTarget(channelId, parentMessageId, loading, scrollToMessage);
 
+    const channelProps = useMemo(() => ({ channelId }), [channelId]);
+    const composerProps = useMemo(
+      () => ({ channelId, parentMessageId }),
+      [channelId, parentMessageId]
+    );
     const isThread = !!parentMessageId;
     const conversationKey = getConversationKey({ channelId, parentMessageId });
     const draftKey = getConversationDraftKey({ channelId, parentMessageId });
@@ -211,6 +218,12 @@ const Conversation = memo(
         )}
 
         {renderHeader(scrollToMessage)}
+        {!isThread && (
+          <PluginSlotRenderer
+            slotId={PluginSlot.CHANNEL_BANNER}
+            props={channelProps}
+          />
+        )}
 
         <div
           ref={containerRef}
@@ -219,6 +232,12 @@ const Conversation = memo(
           className="flex-1 overflow-y-auto overflow-x-hidden px-2 pt-2 pb-7 animate-in fade-in duration-500"
         >
           {isEmpty && emptyState}
+          {isEmpty && !isThread && (
+            <PluginSlotRenderer
+              slotId={PluginSlot.CHANNEL_EMPTY_STATE}
+              props={channelProps}
+            />
+          )}
           <div className="space-y-4">
             {groupedMessages.map((group) => (
               <MessagesGroup
@@ -246,6 +265,10 @@ const Conversation = memo(
           </button>
         )}
 
+        <PluginSlotRenderer
+          slotId={PluginSlot.COMPOSER_ABOVE}
+          props={composerProps}
+        />
         <ChatInputDivider
           composeContainerRef={composeContainerRef}
           scrollToBottom={scrollToBottom}

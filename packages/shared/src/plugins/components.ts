@@ -7,20 +7,59 @@ import type { Permission } from '../statics/permissions';
 export enum PluginSlot {
   /** controls access to the named Background export while connected. */
   BACKGROUND = 'background',
+  /** beside the author of the first message in a group. */
+  MESSAGE_AUTHOR = 'message_author',
+  /** above each message body. */
+  MESSAGE_BEFORE_CONTENT = 'message_before_content',
+  /** beside the category name in the channel list. */
+  CATEGORY_HEADER = 'category_header',
+  /** below the chat header, outside the scrolling message list. */
+  CHANNEL_BANNER = 'channel_banner',
+  /** inside a chat with no messages. */
+  CHANNEL_EMPTY_STATE = 'channel_empty_state',
+  /** below the bio in the profile dialog and user popover. */
+  USER_PROFILE = 'user_profile',
+  /** beside the signed-in user's microphone and sound controls. */
+  USER_CONTROLS = 'user_controls',
+  /** beside the voice channel title. */
+  VOICE_CHANNEL_HEADER = 'voice_channel_header',
+  /** over the voice stage, including when the channel is empty. */
+  VOICE_OVERLAY = 'voice_overlay',
+  /** above the composer, including in threads. */
+  COMPOSER_ABOVE = 'composer_above',
+  /** beside the member count in the right sidebar. */
+  MEMBER_LIST_HEADER = 'member_list_header',
+  /** in the server menu above the server list entry. */
+  SERVER_DROPDOWN = 'server_dropdown',
+  /** below the server name on the connect screen, before sign-in. */
   CONNECT_SCREEN = 'connect_screen',
+  /** on the home screen when no channel is selected. */
   HOME_SCREEN = 'home_screen',
+  /** beside the main chat composer controls, outside threads. */
   CHAT_ACTIONS = 'chat_actions',
+  /** in the toolbar shown when hovering over a message. */
   MESSAGE_ACTIONS = 'message_actions',
+  /** below the message body and above attachments and reactions. */
   MESSAGE_FOOTER = 'message_footer',
+  /** beside each member in the right sidebar. */
   MEMBER_LIST_ITEM = 'member_list_item',
+  /** in the action row of the user popover and profile dialog. */
   USER_POPOVER = 'user_popover',
+  /** beside each text or voice channel name in the left sidebar. */
   CHANNEL_LIST_ITEM = 'channel_list_item',
+  /** in the chat header before the pinned messages button. */
   CHANNEL_HEADER = 'channel_header',
+  /** on the right side of the main toolbar. */
   TOPBAR_RIGHT = 'topbar_right',
+  /** opens a full-screen view from the sidebar. Deprecated in favor of plugin pages. */
   FULL_SCREEN = 'full_screen',
+  /** in the plugin's own section of user settings. */
   USER_SETTINGS = 'user_settings',
+  /** beside the camera and screen sharing controls while connected to voice. */
   VOICE_CONTROLS = 'voice_controls',
+  /** in the top left corner of each participant card on the voice stage. */
   VOICE_USER_CARD = 'voice_user_card',
+  /** after each participant's name under a voice channel in the sidebar. */
   VOICE_USER_ROW = 'voice_user_row'
 }
 
@@ -35,6 +74,23 @@ export enum PluginSlot {
  */
 export type TPluginSlotProps = {
   [PluginSlot.BACKGROUND]: EmptyProps;
+  [PluginSlot.MESSAGE_AUTHOR]: {
+    messageId: number;
+    channelId: number;
+    userId: number | null;
+    pluginId: string | null;
+  };
+  [PluginSlot.MESSAGE_BEFORE_CONTENT]: { messageId: number; channelId: number };
+  [PluginSlot.CATEGORY_HEADER]: { categoryId: number };
+  [PluginSlot.CHANNEL_BANNER]: { channelId: number };
+  [PluginSlot.CHANNEL_EMPTY_STATE]: { channelId: number };
+  [PluginSlot.USER_PROFILE]: { userId: number };
+  [PluginSlot.USER_CONTROLS]: { userId: number };
+  [PluginSlot.VOICE_CHANNEL_HEADER]: { channelId: number };
+  [PluginSlot.VOICE_OVERLAY]: { channelId: number };
+  [PluginSlot.COMPOSER_ABOVE]: { channelId: number; parentMessageId?: number };
+  [PluginSlot.MEMBER_LIST_HEADER]: EmptyProps;
+  [PluginSlot.SERVER_DROPDOWN]: EmptyProps;
   [PluginSlot.CONNECT_SCREEN]: EmptyProps;
   [PluginSlot.HOME_SCREEN]: EmptyProps;
   /** the composer the button sits in */

@@ -1,7 +1,8 @@
+import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
 import { openDialog, requestConfirmation } from '@/features/dialogs/actions';
 import { openServerScreen } from '@/features/server-screens/actions';
 import { disconnectFromServer } from '@/features/server/actions';
-import { Permission, TestId } from '@sharkord/shared';
+import { Permission, PluginSlot, TestId } from '@sharkord/shared';
 import {
   Button,
   DropdownMenu,
@@ -79,6 +80,7 @@ const ServerDropdownMenu = memo(() => {
           </DropdownMenuItem>
           <DropdownMenuSeparator />
         </Protect>
+        <PluginSlotRenderer slotId={PluginSlot.SERVER_DROPDOWN} />
         <ServerListMenuItem />
         <DropdownMenuItem
           data-testid={TestId.SERVER_MENU_DISCONNECT}

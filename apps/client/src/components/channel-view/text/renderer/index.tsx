@@ -106,6 +106,10 @@ const MessageRenderer = memo(
 
     return (
       <div className="flex flex-col gap-1">
+        <PluginSlotRenderer
+          slotId={PluginSlot.MESSAGE_BEFORE_CONTENT}
+          props={pluginProps}
+        />
         <div
           className={cn(
             'prose max-w-full wrap-break-word msg-content',

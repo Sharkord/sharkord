@@ -105,7 +105,26 @@ const UserSettings = () => {
   );
 };
 
+const slotProps = (slot) => (props) =>
+  React.createElement('span', {
+    'data-testid': `slot-${slot}`,
+    'data-props': JSON.stringify(props),
+    hidden: true
+  });
+
 export const components = {
+  message_author: [slotProps('message_author')],
+  message_before_content: [slotProps('message_before_content')],
+  category_header: [slotProps('category_header')],
+  channel_banner: [slotProps('channel_banner')],
+  channel_empty_state: [slotProps('channel_empty_state')],
+  user_profile: [slotProps('user_profile')],
+  user_controls: [slotProps('user_controls')],
+  voice_channel_header: [slotProps('voice_channel_header')],
+  voice_overlay: [slotProps('voice_overlay')],
+  composer_above: [slotProps('composer_above')],
+  member_list_header: [slotProps('member_list_header')],
+  server_dropdown: [slotProps('server_dropdown')],
   // the topbar is on screen for the whole session, unlike chat_actions which
   // needs a channel open first
   topbar_right: [testable('e2e-plugin-topbar', 'topbar'), ActionButtons],

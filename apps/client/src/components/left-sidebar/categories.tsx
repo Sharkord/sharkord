@@ -1,3 +1,4 @@
+import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
 import { openDialog } from '@/features/dialogs/actions';
 import {
   useCategories,
@@ -10,10 +11,10 @@ import {
 } from '@/features/server/hooks';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Permission, TestId } from '@sharkord/shared';
+import { Permission, PluginSlot, TestId } from '@sharkord/shared';
 import { IconButton, UnreadCount } from '@sharkord/ui';
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CategoryContextMenu } from '../context-menus/category';
 import { Dialog } from '../dialogs/dialogs';
@@ -38,6 +39,7 @@ const Category = memo(({ categoryId }: TCategoryProps) => {
   useCategoryAutoExpand(categoryId, expanded, expand);
 
   const category = useCategoryById(categoryId);
+  const pluginProps = useMemo(() => ({ categoryId }), [categoryId]);
   const { unreadCount, hasUnreadMentions } = useCategoryUnreadData(categoryId);
 
   const {
@@ -103,6 +105,10 @@ const Category = memo(({ categoryId }: TCategoryProps) => {
               )}
             </span>
           </CategoryContextMenu>
+          <PluginSlotRenderer
+            slotId={PluginSlot.CATEGORY_HEADER}
+            props={pluginProps}
+          />
         </div>
 
         <Protect permission={Permission.MANAGE_CHANNELS}>
