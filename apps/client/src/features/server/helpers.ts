@@ -4,13 +4,15 @@ import {
   DisconnectCode,
   hasMention,
   type Permission,
+  PluginCapabilityType,
   type TDirectMessageConversation,
   type TFile,
   type TFollowedThread,
   type TJoinedEmoji,
   type TJoinedMessage,
   type TJoinedPublicUser,
-  type TJoinedRole
+  type TJoinedRole,
+  type TPluginCapabilityAccessRule
 } from '@sharkord/shared';
 import type { channelPermissionsSelector } from './channels/selectors';
 import type { TDisconnectInfo } from './types';
@@ -185,6 +187,21 @@ const upsertDirectMessage = (
   ];
 };
 
+const canUsePluginRule = (
+  rule: TPluginCapabilityAccessRule,
+  roles: TJoinedRole[],
+  isOwner: boolean
+) => {
+  if (isOwner) {
+    // a component with no grants is switched off for everyone
+    return (
+      rule.type !== PluginCapabilityType.COMPONENT || rule.roleIds.length > 0
+    );
+  }
+
+  return roles.some((role) => rule.roleIds.includes(role.id));
+};
+
 const rolesCan = (
   roles: TJoinedRole[],
   isOwner: boolean,
@@ -244,6 +261,7 @@ const forEachSignedFile = (
 };
 
 export {
+  canUsePluginRule,
   canViewChannel,
   forEachSignedFile,
   getConversationKey,

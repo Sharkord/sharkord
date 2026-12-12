@@ -35,6 +35,7 @@ import {
 } from './channels/selectors';
 import { emojisSelector } from './emojis/selectors';
 import {
+  canUsePluginRule,
   canViewChannel,
   getConversationKey,
   hasUnreadMentionInMessages,
@@ -460,15 +461,13 @@ export const hiddenPluginComponentsSelector = createSelector(
     isOwnUserOwnerSelector
   ],
   (rules, ownUserRoles, isOwner) => {
-    if (isOwner || rules.length === 0) return DEFAULT_HIDDEN_COMPONENTS;
-
-    const ownRoleIds = ownUserRoles.map((role) => role.id);
+    if (rules.length === 0) return DEFAULT_HIDDEN_COMPONENTS;
 
     const hidden = rules
       .filter(
         (rule) =>
           rule.type === PluginCapabilityType.COMPONENT &&
-          !rule.roleIds.some((id) => ownRoleIds.includes(id))
+          !canUsePluginRule(rule, ownUserRoles, isOwner)
       )
       .map((rule) => `${rule.pluginId}:${rule.name}`);
 
@@ -570,8 +569,6 @@ export const canUsePluginCapabilitySelector = createCachedSelector(
     ) => name
   ],
   (rules, ownUserRoles, isOwner, pluginId, type, name) => {
-    if (isOwner) return true;
-
     const rule = rules.find(
       (candidate) =>
         candidate.pluginId === pluginId &&
@@ -581,9 +578,7 @@ export const canUsePluginCapabilitySelector = createCachedSelector(
 
     if (!rule) return true;
 
-    return rule.roleIds.some((roleId) =>
-      ownUserRoles.some((role) => role.id === roleId)
-    );
+    return canUsePluginRule(rule, ownUserRoles, isOwner);
   }
 )(
   (_: IRootState, pluginId: string, type: PluginCapabilityType, name: string) =>
