@@ -1,4 +1,4 @@
-import { ActivityLogType, Permission } from '@sharkord/shared';
+import { ActivityLogType, OWNER_ROLE_ID, Permission } from '@sharkord/shared';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db';
@@ -18,6 +18,11 @@ const setDefaultRoleRoute = protectedProcedure
   .mutation(async ({ ctx, input }) => {
     await ctx.needsPermission(Permission.MANAGE_ROLES);
 
+    invariant(input.roleId !== OWNER_ROLE_ID, {
+      code: 'FORBIDDEN',
+      message: 'The owner role cannot be the default role'
+    });
+
     const defaultRole = await getDefaultRole();
 
     invariant(defaultRole, {
@@ -32,6 +37,12 @@ const setDefaultRoleRoute = protectedProcedure
     invariant(newDefaultRole, {
       code: 'NOT_FOUND',
       message: 'Role not found'
+    });
+
+    invariant(await ctx.hasPermission(newDefaultRole.permissions), {
+      code: 'FORBIDDEN',
+      message:
+        'You cannot make a role default with permissions that you do not have.'
     });
 
     db.transaction((tx) => {
