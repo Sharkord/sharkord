@@ -1,6 +1,7 @@
 import {
   ActivityLogType,
   DELETED_USER_IDENTITY_AND_NAME,
+  DisconnectCode,
   MAX_USER_NAME_LENGTH,
   OidcError,
   type TJoinedUser
@@ -12,6 +13,7 @@ import { isInviteValid } from '../../db/queries/invites';
 import { getSettings } from '../../db/queries/server';
 import { getUserByIdentity, getUserByOidcSub } from '../../db/queries/users';
 import { enqueueActivityLog } from '../../queues/activity-log';
+import { disconnectUser } from '../../utils/wss';
 import { importOidcAvatar } from './avatar';
 import { OidcCallbackError } from './error';
 
@@ -131,7 +133,20 @@ const resolveOidcUser = async (
       );
     }
 
-    await linkOidcSub(existingByIdentity.id, sub, issuer);
+    await linkOidcSub(
+      existingByIdentity.id,
+      sub,
+      issuer,
+      (await createUnusablePasswordHash()).toString()
+    );
+
+    // the token version bump only stops new connections, a socket that is already open
+    // was authenticated before it and stays up until closed here
+    disconnectUser(
+      existingByIdentity.id,
+      DisconnectCode.KICKED,
+      'This account was linked to single sign on'
+    );
 
     const linked = await getUserByOidcSub(sub);
 
