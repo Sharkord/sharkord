@@ -32,6 +32,10 @@ const deleteRoleRoute = protectedProcedure
       code: 'FORBIDDEN',
       message: 'Cannot delete the default role'
     });
+    invariant(await ctx.hasPermission(role.permissions), {
+      code: 'FORBIDDEN',
+      message: 'You cannot delete a role with permissions that you do not have.'
+    });
 
     const defaultRole = await getDefaultRole();
 

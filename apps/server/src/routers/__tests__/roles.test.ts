@@ -1,6 +1,35 @@
-import { Permission } from '@sharkord/shared';
+import { OWNER_ROLE_ID, Permission } from '@sharkord/shared';
 import { describe, expect, test } from 'bun:test';
 import { initTest } from '../../__tests__/helpers';
+import { getUserRoleIds } from '../../db/queries/roles';
+
+// user 5 is the moderator, a role manager (MANAGE_USERS + MANAGE_ROLES) without the owner role
+const MODERATOR_USER_ID = 5;
+const MODERATOR_ROLE_ID = 4;
+const MEMBER_ROLE_ID = 2;
+
+const createRoleWith = async (permissions: Permission[]) => {
+  const { caller: owner } = await initTest();
+  const roleId = await owner.roles.add();
+
+  await owner.roles.update({
+    roleId,
+    name: 'Higher Role',
+    color: '#00ff00',
+    permissions,
+    storageQuotaOverrideEnabled: false,
+    storageSpaceQuota: 0
+  });
+
+  return roleId;
+};
+
+const getDefaultRoleId = async () => {
+  const { caller: owner } = await initTest();
+  const roles = await owner.roles.getAll();
+
+  return roles.find((r) => r.isDefault)!.id;
+};
 
 describe('roles router', () => {
   test('should throw when user lacks permissions (getAll)', async () => {
@@ -445,5 +474,75 @@ describe('roles router', () => {
         storageSpaceQuota: 0
       })
     ).rejects.toThrow('Role not found');
+  });
+  test('should never make the owner role the default role', async () => {
+    const { caller } = await initTest();
+
+    await expect(
+      caller.roles.setDefault({ roleId: OWNER_ROLE_ID })
+    ).rejects.toThrow('The owner role cannot be the default role');
+
+    expect(await getDefaultRoleId()).toBe(MEMBER_ROLE_ID);
+  });
+
+  test('should not let a role manager become owner through the default role', async () => {
+    const { caller } = await initTest(MODERATOR_USER_ID);
+
+    await expect(
+      caller.roles.setDefault({ roleId: OWNER_ROLE_ID })
+    ).rejects.toThrow('The owner role cannot be the default role');
+
+    await caller.roles.delete({ roleId: MODERATOR_ROLE_ID });
+
+    const roleIds = await getUserRoleIds(MODERATOR_USER_ID);
+
+    expect(roleIds).not.toContain(OWNER_ROLE_ID);
+    expect(roleIds).toContain(MEMBER_ROLE_ID);
+  });
+
+  test('should not let a role manager make a role with permissions they lack the default', async () => {
+    const roleId = await createRoleWith([Permission.MANAGE_SETTINGS]);
+    const { caller } = await initTest(MODERATOR_USER_ID);
+
+    await expect(caller.roles.setDefault({ roleId })).rejects.toThrow(
+      'You cannot make a role default with permissions that you do not have'
+    );
+
+    expect(await getDefaultRoleId()).toBe(MEMBER_ROLE_ID);
+  });
+
+  test('should let a role manager make a role within their permissions the default', async () => {
+    const roleId = await createRoleWith([Permission.MANAGE_ROLES]);
+    const { caller } = await initTest(MODERATOR_USER_ID);
+
+    await caller.roles.setDefault({ roleId });
+
+    expect(await getDefaultRoleId()).toBe(roleId);
+  });
+
+  test('should not let a role manager delete a role with permissions they lack', async () => {
+    const roleId = await createRoleWith([Permission.MANAGE_SETTINGS]);
+    const { caller } = await initTest(MODERATOR_USER_ID);
+
+    await expect(caller.roles.delete({ roleId })).rejects.toThrow(
+      'You cannot delete a role with permissions that you do not have'
+    );
+
+    const { caller: owner } = await initTest();
+    const roles = await owner.roles.getAll();
+
+    expect(roles.find((r) => r.id === roleId)).toBeDefined();
+  });
+
+  test('should let a role manager delete a role within their permissions', async () => {
+    const roleId = await createRoleWith([Permission.MANAGE_ROLES]);
+    const { caller } = await initTest(MODERATOR_USER_ID);
+
+    await caller.roles.delete({ roleId });
+
+    const { caller: owner } = await initTest();
+    const roles = await owner.roles.getAll();
+
+    expect(roles.find((r) => r.id === roleId)).toBeUndefined();
   });
 });
