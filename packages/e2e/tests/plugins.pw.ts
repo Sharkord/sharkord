@@ -6,7 +6,11 @@ import { openChannel } from './helpers/channels';
 import { withSecondClient } from './helpers/clients';
 import { confirmDialog } from './helpers/dialogs';
 import { dmItem } from './helpers/dms';
-import { messageByText, sendMessage } from './helpers/messages';
+import {
+  clickMessageAction,
+  messageByText,
+  sendMessage
+} from './helpers/messages';
 
 declare const window: { __SHARKORD_STORE__: TPluginStore };
 
@@ -774,4 +778,44 @@ test('plugin store follows the server layout and locale', async ({ page }) => {
     leftSidebarOpen: false,
     rightSidebarOpen: false
   });
+});
+
+test('chat actions target their own composer in the sidebar and full thread view', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openChannel(page, 'General');
+
+  const parent = page.locator('[data-message-id="1"]');
+
+  await clickMessageAction(parent, TestId.MESSAGE_REPLY_IN_THREAD);
+
+  const thread = page.getByTestId(TestId.THREAD_VIEW);
+  const reply = thread.getByTestId('e2e-plugin-chat-action-props');
+  const main = page.getByRole('button', { name: 'channel:1', exact: true });
+
+  await expect(reply).toHaveText('thread:1');
+  await reply.click();
+
+  const posted = messageByText(thread, 'Plugin reply to thread:1');
+
+  await expect(posted).toBeVisible();
+  await main.click();
+
+  const post = messageByText(page, 'Plugin post to channel:1');
+
+  await expect(post).toBeVisible();
+  await expect(messageByText(thread, 'Plugin post to channel:1')).toHaveCount(
+    0
+  );
+
+  await page.evaluate(() => {
+    const { actions } = window.__SHARKORD_STORE__;
+
+    actions.openThread({ channelId: 1, parentMessageId: 1 });
+  });
+
+  await expect(main).toHaveCount(0);
+  await expect(reply).toHaveText('thread:1');
+  await expect(posted).toBeVisible();
 });

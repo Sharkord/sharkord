@@ -117,8 +117,12 @@ export type TPluginNavigationActions = {
  * the SDK hooks when available. They know which plugin they belong to.
  */
 export type TPluginActions = TPluginNavigationActions & {
-  /** sends as the signed-in user, not as the plugin */
-  sendMessage: (channelId: number, content: string) => Promise<void>;
+  /** sends as the signed-in user. pass the thread root ID to post a reply. */
+  sendMessage: (
+    channelId: number,
+    content: string,
+    parentMessageId?: number
+  ) => Promise<void>;
   /** selects a channel in the main view. Selecting a voice channel does not join the call. */
   selectChannel: (channelId: number) => void;
   /** calls one of the plugin's own `ctx.actions.register` functions */

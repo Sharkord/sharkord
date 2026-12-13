@@ -34,12 +34,25 @@ const ActionButtons = () => {
 
 // renders what the slot passed in, so a test can prove the props arrive and
 // not merely that the component mounted
-const ChatAction = ({ channelId }) =>
-  React.createElement(
-    'div',
-    { 'data-testid': 'e2e-plugin-chat-action-props' },
-    `channel:${channelId}`
+const ChatAction = ({ channelId, parentMessageId }) => {
+  const target = parentMessageId ? `thread:${parentMessageId}` : `channel:${channelId}`;
+
+  const send = () => {
+    const { actions } = window.__SHARKORD_STORE__;
+
+    if (parentMessageId) {
+      return actions.sendMessage(channelId, `Plugin reply to ${target}`, parentMessageId);
+    }
+
+    return actions.sendMessage(channelId, `Plugin post to ${target}`);
+  };
+
+  return React.createElement(
+    'button',
+    { type: 'button', 'data-testid': 'e2e-plugin-chat-action-props', onClick: send },
+    target
   );
+};
 
 const MessageAction = ({ messageId, channelId }) =>
   React.createElement(

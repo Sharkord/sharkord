@@ -21,11 +21,12 @@ import { usePluginUserData } from './use-plugin-user-data';
 
 const pluginActions: TPluginActions = {
   ...navigationActions,
-  sendMessage: async (channelId: number, content: string) => {
+  sendMessage: async (channelId, content, parentMessageId) => {
     const trpc = getTRPCClient();
 
     await trpc.messages.send.mutate({
       channelId,
+      parentMessageId,
       content: prepareMessageHtml(`<p>${content}</p>`),
       files: []
     });

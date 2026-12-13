@@ -16,7 +16,7 @@ import {
 import { useFlatPluginCommands } from '@/features/server/plugins/hooks';
 import { useUploadFiles } from '@/hooks/use-upload-files';
 import { getTRPCClient } from '@/lib/trpc';
-import type { TReplyTarget } from '@/types';
+import type { TConversation, TReplyTarget } from '@/types';
 import type { TJoinedPublicUser, TTempFile } from '@sharkord/shared';
 import {
   ChannelPermission,
@@ -48,13 +48,12 @@ import { UsersTypingIndicator } from '../channel-view/text/users-typing';
 import { useFileAwareHeight } from './hooks';
 
 type TMessageComposeProps = {
-  channelId: number;
+  conversation: TConversation;
   message: string;
   onMessageChange: (value: string) => void;
   onSend: (message: string, files: TTempFile[]) => Promise<boolean>;
   onTyping: () => void;
   typingUsers: TJoinedPublicUser[];
-  showPluginSlot?: boolean;
   composeContainerRef?: RefObject<HTMLDivElement | null>;
   inputStorageKey?: LocalStorageKey;
   inputDefaultMaxHeightVh?: number;
@@ -62,7 +61,6 @@ type TMessageComposeProps = {
   onCancelReply?: () => void;
   onArrowUp?: () => void;
   onResize?: () => void;
-  isThread?: boolean;
   ref?: Ref<TMessageComposeHandle>;
 };
 
@@ -73,13 +71,12 @@ type TMessageComposeHandle = {
 
 const MessageCompose = memo(
   ({
-    channelId,
+    conversation,
     message,
     onMessageChange,
     onSend,
     onTyping,
     typingUsers,
-    showPluginSlot = false,
     composeContainerRef,
     inputStorageKey = LocalStorageKey.CHAT_INPUT_HEIGHT_VH,
     inputDefaultMaxHeightVh = DEFAULT_MAX_HEIGHT_VH,
@@ -87,9 +84,11 @@ const MessageCompose = memo(
     onCancelReply,
     onArrowUp,
     onResize,
-    isThread = false,
     ref
   }: TMessageComposeProps) => {
+    const { channelId, parentMessageId } = conversation;
+    const isThread = !!parentMessageId;
+
     const { t } = useTranslation('common');
     const sendingRef = useRef(false);
     const internalContainerRef = useRef<HTMLDivElement | null>(null);
@@ -227,8 +226,6 @@ const MessageCompose = memo(
       []
     );
 
-    const chatActionsProps = useMemo(() => ({ channelId }), [channelId]);
-
     const insertEmoji = useCallback((emoji: TEmojiItem) => {
       tiptapRef.current?.insertEmoji(emoji);
     }, []);
@@ -348,12 +345,10 @@ const MessageCompose = memo(
 
           <input {...fileInputProps} />
           <div className="flex items-start pr-4 pt-2 shrink-0 sticky top-0">
-            {showPluginSlot && (
-              <PluginSlotRenderer
-                slotId={PluginSlot.CHAT_ACTIONS}
-                props={chatActionsProps}
-              />
-            )}
+            <PluginSlotRenderer
+              slotId={PluginSlot.CHAT_ACTIONS}
+              props={conversation}
+            />
 
             <EmojiPicker onEmojiSelect={insertEmoji}>
               <Button

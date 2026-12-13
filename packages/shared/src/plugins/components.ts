@@ -47,7 +47,7 @@ export enum PluginSlot {
   CONNECT_SCREEN = 'connect_screen',
   /** on the home screen when no channel is selected. */
   HOME_SCREEN = 'home_screen',
-  /** beside the main chat composer controls, outside threads. */
+  /** beside the composer controls in channels, DMs and threads. */
   CHAT_ACTIONS = 'chat_actions',
   /** in the toolbar shown when hovering over a message. */
   MESSAGE_ACTIONS = 'message_actions',
@@ -118,8 +118,8 @@ export type TPluginSlotProps = {
   [PluginSlot.SERVER_DROPDOWN]: EmptyProps;
   [PluginSlot.CONNECT_SCREEN]: EmptyProps;
   [PluginSlot.HOME_SCREEN]: EmptyProps;
-  /** the composer the button sits in */
-  [PluginSlot.CHAT_ACTIONS]: { channelId: number };
+  /** pass the thread root ID to sendMessage to reply in this composer. */
+  [PluginSlot.CHAT_ACTIONS]: TPluginSlotProps[PluginSlot.COMPOSER_ABOVE];
   /** the message the row belongs to */
   [PluginSlot.MESSAGE_ACTIONS]: { messageId: number; channelId: number };
   /** the message rendered above it */

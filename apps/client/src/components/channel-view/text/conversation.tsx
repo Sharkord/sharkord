@@ -77,13 +77,16 @@ const Conversation = memo(
     useScrollToJumpTarget(channelId, parentMessageId, loading, scrollToMessage);
 
     const channelProps = useMemo(() => ({ channelId }), [channelId]);
-    const composerProps = useMemo(
+
+    const conversation = useMemo(
       () => ({ channelId, parentMessageId }),
       [channelId, parentMessageId]
     );
+
     const isThread = !!parentMessageId;
-    const conversationKey = getConversationKey({ channelId, parentMessageId });
-    const draftKey = getConversationDraftKey({ channelId, parentMessageId });
+    const conversationKey = getConversationKey(conversation);
+    const draftKey = getConversationDraftKey(conversation);
+
     // a thread usually sits in the narrow side panel, so its composer height is kept apart
     const inputStorageKey = isThread
       ? LocalStorageKey.THREAD_INPUT_HEIGHT_VH
@@ -93,7 +96,7 @@ const Conversation = memo(
     const [replyingToMessage, setReplyingToMessage] = useState<
       TJoinedMessage | undefined
     >();
-    const typingUsers = useTypingUsers({ channelId, parentMessageId });
+    const typingUsers = useTypingUsers(conversation);
     const composeContainerRef = useRef<HTMLDivElement>(null);
     const { activeThreadMessageId } = useThreadSidebar();
     const {
@@ -267,7 +270,7 @@ const Conversation = memo(
 
         <PluginSlotRenderer
           slotId={PluginSlot.COMPOSER_ABOVE}
-          props={composerProps}
+          props={conversation}
         />
         <ChatInputDivider
           composeContainerRef={composeContainerRef}
@@ -280,14 +283,12 @@ const Conversation = memo(
         <MessageCompose
           ref={composeRef}
           composeContainerRef={composeContainerRef}
-          channelId={channelId}
+          conversation={conversation}
           message={newMessage}
           onMessageChange={setNewMessageHandler}
           onSend={onSend}
           onTyping={sendTypingSignal}
           typingUsers={typingUsers}
-          showPluginSlot={!isThread}
-          isThread={isThread}
           inputStorageKey={inputStorageKey}
           onCancelReply={handleCancelReply}
           replyTarget={replyTarget}
