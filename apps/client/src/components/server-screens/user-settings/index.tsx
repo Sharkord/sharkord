@@ -1,7 +1,7 @@
 import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
 import { useCan, useUserSettingsPlugins } from '@/features/server/hooks';
 import { Permission, PluginSlot } from '@sharkord/shared';
-import { type TSettingsEntry } from '@sharkord/ui';
+import { MEDIA_QUERY, useMediaQuery, type TSettingsEntry } from '@sharkord/ui';
 import {
   Bell,
   Headphones,
@@ -32,59 +32,61 @@ const UserSettings = memo(({ close }: TUserSettingsProps) => {
   const { t } = useTranslation('settings');
   const can = useCan();
   const userSettingsPlugins = useUserSettingsPlugins();
+  const hasFinePointer = useMediaQuery(MEDIA_QUERY.finePointer);
 
   const entries = useMemo<TSettingsEntry[]>(
-    () => [
-      {
-        id: 'profile',
-        label: t('profileTab'),
-        icon: User,
-        content: <Profile />
-      },
-      {
-        id: 'devices',
-        label: t('devicesTab'),
-        icon: Headphones,
-        content: <Devices />
-      },
-      {
-        id: 'hotkeys',
-        label: t('hotkeysTab'),
-        icon: Keyboard,
-        content: <Hotkeys />
-      },
-      {
-        id: 'password',
-        label: t('passwordTab'),
-        icon: KeyRound,
-        content: <Password />
-      },
-      {
-        id: 'sessions',
-        label: t('userSessionsTab'),
-        icon: MonitorSmartphone,
-        content: <Sessions />
-      },
-      {
-        id: 'notifications',
-        label: t('notificationsTab'),
-        icon: Bell,
-        content: <Notifications />
-      },
-      {
-        id: 'others',
-        label: t('othersTab'),
-        icon: SlidersHorizontal,
-        content: <Others />
-      },
-      {
-        id: 'delete-account',
-        label: t('deleteAccountTab'),
-        icon: Trash2,
-        content: <DeleteAccount />
-      }
-    ],
-    [t]
+    () =>
+      [
+        {
+          id: 'profile',
+          label: t('profileTab'),
+          icon: User,
+          content: <Profile />
+        },
+        {
+          id: 'devices',
+          label: t('devicesTab'),
+          icon: Headphones,
+          content: <Devices />
+        },
+        {
+          id: 'hotkeys',
+          label: t('hotkeysTab'),
+          icon: Keyboard,
+          content: <Hotkeys />
+        },
+        {
+          id: 'password',
+          label: t('passwordTab'),
+          icon: KeyRound,
+          content: <Password />
+        },
+        {
+          id: 'sessions',
+          label: t('userSessionsTab'),
+          icon: MonitorSmartphone,
+          content: <Sessions />
+        },
+        {
+          id: 'notifications',
+          label: t('notificationsTab'),
+          icon: Bell,
+          content: <Notifications />
+        },
+        {
+          id: 'others',
+          label: t('othersTab'),
+          icon: SlidersHorizontal,
+          content: <Others />
+        },
+        {
+          id: 'delete-account',
+          label: t('deleteAccountTab'),
+          icon: Trash2,
+          content: <DeleteAccount />
+        }
+      ].filter(({ id }) => hasFinePointer || id !== 'hotkeys'),
+    [t, hasFinePointer]
   );
 
   // the plugin owns everything inside its entry, so this renders its slot and

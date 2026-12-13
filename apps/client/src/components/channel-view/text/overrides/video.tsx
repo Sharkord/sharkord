@@ -11,7 +11,7 @@ const VideoOverride = memo(({ src }: TVideoOverrideProps) => {
   return (
     <OverrideLayout>
       <VideoPlayer url={src} className="max-h-75" />
-      <LinkOverride link={src} label="Open in new tab" />
+      <LinkOverride link={src} />
     </OverrideLayout>
   );
 });

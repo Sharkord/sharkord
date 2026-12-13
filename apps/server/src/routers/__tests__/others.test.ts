@@ -31,6 +31,7 @@ import { sampleMetrics } from '../../crons/sample-metrics';
 import { insertMetricsSample } from '../../db/mutations/metrics';
 import { getSettings } from '../../db/queries/server';
 import { activityLog, rolePermissions } from '../../db/schema';
+import { fileManager } from '../../helpers/file-manager';
 import { getRateLimit, getRateLimits } from '../../helpers/rate-limits';
 import { pluginManager } from '../../plugins';
 import { drainActivityLogQueue } from '../../queues/activity-log';
@@ -810,6 +811,26 @@ describe('others router', () => {
     const after = await caller.others.getSettings();
 
     expect(after.logo?.originalName).toBe('keep-me.png');
+  });
+
+  test('should tell the user an expired logo upload has to be picked again', async () => {
+    const { caller, mockedToken: token } = await initTest();
+
+    const logoFile = new File(['a logo'], 'late.png', { type: 'image/png' });
+    const uploadResponse = await uploadFile(logoFile, token);
+    const tempFile = (await uploadResponse.json()) as TTempFile;
+
+    await fileManager.removeTemporaryFile(tempFile.id);
+
+    await expect(
+      caller.others.changeLogo({ fileId: tempFile.id })
+    ).rejects.toThrow(
+      'The image upload expired. Please select the image again.'
+    );
+
+    const settings = await caller.others.getSettings();
+
+    expect(settings.logo).toBeNull();
   });
 
   test('should rate limit excessive join attempts', async () => {

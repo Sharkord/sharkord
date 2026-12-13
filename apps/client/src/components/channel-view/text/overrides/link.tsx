@@ -1,14 +1,16 @@
 import { cn } from '@/lib/utils';
 import { ExternalLink } from 'lucide-react';
 import { memo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 type TLinkOverrideProps = {
   link: string;
-  label?: string;
   className?: string;
 };
 
-const LinkOverride = memo(({ link, label, className }: TLinkOverrideProps) => {
+const LinkOverride = memo(({ link, className }: TLinkOverrideProps) => {
+  const { t } = useTranslation();
+
   return (
     <div className={cn('flex items-center gap-1', className)}>
       <a
@@ -17,7 +19,7 @@ const LinkOverride = memo(({ link, label, className }: TLinkOverrideProps) => {
         rel="noreferrer"
         className="text-xs hover:underline text-primary/60"
       >
-        {label || link}
+        {t('openInNewTab')}
       </a>
       <ExternalLink size="0.8rem" />
     </div>

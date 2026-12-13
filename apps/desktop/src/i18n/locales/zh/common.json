@@ -71,6 +71,13 @@
     "allow": "允许",
     "deny": "拒绝"
   },
+  "externalLinkDialog": {
+    "title": "要打开外部应用程序吗？",
+    "message": "此链接将在你的电脑上打开一个应用程序：\n\n{{url}}\n\n请仅在信任此链接来源时继续。",
+    "open": "打开",
+    "cancel": "取消",
+    "alwaysAllow": "始终允许 {{name}} 打开 {{scheme}} 链接"
+  },
   "sourcePicker": {
     "title": "选择要共享的内容",
     "screens": "屏幕",
@@ -163,7 +170,11 @@
     "openAppFolder": "打开应用文件夹",
     "logsFolder": "日志文件夹",
     "logsFolderDescription": "应用的日志文件。报告问题时请附上 main.log。",
-    "openLogsFolder": "打开日志文件夹"
+    "openLogsFolder": "打开日志文件夹",
+    "trustedLinks": "受信任的链接",
+    "trustedLinksDescription": "这些服务器无需询问即可在其他应用中打开的链接。",
+    "noTrustedLinks": "暂无受信任的链接。当服务器打开应用链接时，勾选“始终允许”即可添加。",
+    "revokeTrustedLink": "取消信任"
   },
   "updateDialog": {
     "title": "更新已就绪",

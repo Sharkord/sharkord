@@ -9,7 +9,7 @@ const confirmRemoveServer = async (
   controller: TServerController,
   server: TServer
 ) => {
-  const isConfirmed = await showConfirmDialog(win, {
+  const { isConfirmed } = await showConfirmDialog(win, {
     type: 'warning',
     message: i18n.t('removeDialog.title'),
     detail: i18n.t('removeDialog.message', { name: server.name }),

@@ -134,7 +134,8 @@ describe('server controller', () => {
       railVisible: false,
       railLocked: false,
       unread: {},
-      statuses: {}
+      statuses: {},
+      allowedLinkSchemes: []
     });
   });
 
@@ -869,6 +870,82 @@ describe('server controller', () => {
     controller.allowMedia('unknown');
 
     expect(controller.isMediaAllowed('unknown')).toBe(false);
+  });
+
+  test('a link scheme allowed for a server stays allowed after a restart, only for that server and scheme', async () => {
+    const first = create();
+
+    await first.controller.add(startServer('one', 'One'));
+    await first.controller.add(startServer('two', 'Two'));
+
+    expect(first.controller.isLinkSchemeAllowed('one', 'syncplay:')).toBe(
+      false
+    );
+
+    first.controller.allowLinkScheme('one', 'syncplay:');
+
+    const second = create();
+
+    expect(second.controller.isLinkSchemeAllowed('one', 'syncplay:')).toBe(
+      true
+    );
+    expect(second.controller.isLinkSchemeAllowed('one', 'steam:')).toBe(false);
+    expect(second.controller.isLinkSchemeAllowed('two', 'syncplay:')).toBe(
+      false
+    );
+  });
+
+  test('removing a server forgets the link schemes it was allowed to open', async () => {
+    const first = create();
+
+    await first.controller.add(startServer('one', 'One'));
+    first.controller.allowLinkScheme('one', 'syncplay:');
+    first.controller.remove('one');
+
+    const second = create();
+
+    expect(second.controller.isLinkSchemeAllowed('one', 'syncplay:')).toBe(
+      false
+    );
+  });
+
+  test('revoking a link scheme asks again for that scheme only, also after a restart', async () => {
+    const first = create();
+
+    await first.controller.add(startServer('one', 'One'));
+    first.controller.allowLinkScheme('one', 'syncplay:');
+    first.controller.allowLinkScheme('one', 'steam:');
+    first.controller.revokeLinkScheme('one', 'syncplay:');
+
+    expect(states.at(-1)?.allowedLinkSchemes).toEqual([
+      { serverId: 'one', protocol: 'steam:' }
+    ]);
+
+    const second = create();
+
+    expect(second.controller.isLinkSchemeAllowed('one', 'syncplay:')).toBe(
+      false
+    );
+    expect(second.controller.isLinkSchemeAllowed('one', 'steam:')).toBe(true);
+  });
+
+  test('allowing a link scheme announces it in the state', async () => {
+    const { controller } = create();
+
+    await controller.add(startServer('one', 'One'));
+    controller.allowLinkScheme('one', 'syncplay:');
+
+    expect(states.at(-1)?.allowedLinkSchemes).toEqual([
+      { serverId: 'one', protocol: 'syncplay:' }
+    ]);
+  });
+
+  test('a link scheme is never allowed for a server that was not added', () => {
+    const { controller } = create();
+
+    controller.allowLinkScheme('unknown', 'syncplay:');
+
+    expect(controller.isLinkSchemeAllowed('unknown', 'syncplay:')).toBe(false);
   });
 
   test('every change is announced with the new state', async () => {

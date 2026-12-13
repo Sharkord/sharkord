@@ -1,4 +1,4 @@
-import { SettingsSection, ShortcutRow } from '@sharkord/ui';
+import { formatAccelerator, SettingsSection, ShortcutRow } from '@sharkord/ui';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -6,10 +6,10 @@ import {
   MAX_SHORTCUT_SERVERS,
   SHORTCUTS
 } from '../../shared/shortcuts';
-import { canToggleMenuBar, isMac } from '../platform';
+import { canToggleMenuBar } from '../platform';
 
 const formatShortcut = (accelerator: string | undefined) =>
-  (accelerator ?? '').replace('CmdOrCtrl', isMac ? '⌘' : 'Ctrl');
+  formatAccelerator(accelerator ?? '');
 
 const SERVER_RANGE = `${formatShortcut(getServerShortcut(0))} … ${formatShortcut(
   getServerShortcut(MAX_SHORTCUT_SERVERS - 1)

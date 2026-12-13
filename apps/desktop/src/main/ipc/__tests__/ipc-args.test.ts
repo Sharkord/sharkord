@@ -14,6 +14,7 @@ import { openLogsFolderCall } from '../open-logs-folder';
 import { openSettingsCall } from '../open-settings';
 import { removeServerCall } from '../remove-server';
 import { retryServerCall } from '../retry-server';
+import { revokeLinkSchemeCall } from '../revoke-link-scheme';
 import { selectServerCall } from '../select-server';
 import { setAddingCall } from '../set-adding';
 import { setOverlayCall } from '../set-overlay';
@@ -98,6 +99,15 @@ describe('ipc request arguments', () => {
     expect(args.safeParse([1, 'a'.repeat(501)]).success).toBe(false);
     expect(args.safeParse([1]).success).toBe(false);
     expect(args.safeParse(['1', null]).success).toBe(false);
+  });
+
+  test('revoking a link scheme takes a server id and a scheme of reasonable length', () => {
+    const { args } = revokeLinkSchemeCall;
+
+    expect(args.safeParse(['abc', 'syncplay:']).success).toBe(true);
+    expect(args.safeParse(['abc', 'a'.repeat(201)]).success).toBe(false);
+    expect(args.safeParse(['abc']).success).toBe(false);
+    expect(args.safeParse(['abc', 1]).success).toBe(false);
   });
 
   test('add server takes an address of reasonable length', () => {

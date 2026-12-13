@@ -29,6 +29,7 @@ const createServerController = (
   let selectedId: string | null = null;
   let settings = stored.settings;
   let mediaAllowedIds = stored.mediaAllowedIds;
+  let allowedLinkSchemes = stored.allowedLinkSchemes;
   let adding = false;
   let pendingAddress: string | null = null;
   let settingsOpen = false;
@@ -45,7 +46,8 @@ const createServerController = (
       railHidden,
       selectedId,
       settings,
-      mediaAllowedIds
+      mediaAllowedIds,
+      allowedLinkSchemes
     });
   };
 
@@ -74,7 +76,8 @@ const createServerController = (
     unread: views.getUnread(),
     statuses: Object.fromEntries(
       servers.map(({ id }) => [id, views.getStatus(id)])
-    )
+    ),
+    allowedLinkSchemes
   });
 
   const isSelectedUnloaded = () => {
@@ -318,9 +321,44 @@ const createServerController = (
     save();
   };
 
+  const isLinkSchemeAllowed = (id: string, protocol: string) =>
+    allowedLinkSchemes.some(
+      (allowed) => allowed.serverId === id && allowed.protocol === protocol
+    );
+
+  const allowLinkScheme = (id: string, protocol: string) => {
+    if (
+      isLinkSchemeAllowed(id, protocol) ||
+      !servers.some((server) => server.id === id)
+    ) {
+      return;
+    }
+
+    allowedLinkSchemes = [...allowedLinkSchemes, { serverId: id, protocol }];
+
+    save();
+    notify();
+  };
+
+  const revokeLinkScheme = (id: string, protocol: string) => {
+    if (!isLinkSchemeAllowed(id, protocol)) {
+      return;
+    }
+
+    allowedLinkSchemes = allowedLinkSchemes.filter(
+      (allowed) => allowed.serverId !== id || allowed.protocol !== protocol
+    );
+
+    save();
+    notify();
+  };
+
   const remove = (id: string) => {
     servers = servers.filter((candidate) => candidate.id !== id);
     mediaAllowedIds = mediaAllowedIds.filter((allowedId) => allowedId !== id);
+    allowedLinkSchemes = allowedLinkSchemes.filter(
+      ({ serverId }) => serverId !== id
+    );
 
     views.remove(id);
 
@@ -355,7 +393,10 @@ const createServerController = (
     add,
     remove,
     isMediaAllowed,
-    allowMedia
+    allowMedia,
+    isLinkSchemeAllowed,
+    allowLinkScheme,
+    revokeLinkScheme
   };
 };
 

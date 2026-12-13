@@ -46,7 +46,7 @@ const TableUser = memo(({ user, refetch }: TTableUserProps) => {
     <>
       <div
         key={user.id}
-        className="grid grid-cols-[60px_1fr_120px_120px_120px_80px_50px] gap-4 px-4 py-3 text-sm hover:bg-muted/30 transition-colors"
+        className="grid grid-cols-[60px_minmax(6rem,1fr)_120px_120px_120px_80px_50px] gap-4 px-4 py-3 text-sm hover:bg-muted/30 transition-colors"
       >
         <div className="flex items-center justify-center">
           <UserAvatar

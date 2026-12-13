@@ -32,7 +32,7 @@ const UsersTable = memo(({ users, refetch }: TUsersTableProps) => {
           <div>{t('usersActionsCol')}</div>
         </>
       }
-      gridCols="grid-cols-[60px_1fr_120px_120px_120px_80px_50px]"
+      gridCols="grid-cols-[60px_minmax(6rem,1fr)_120px_120px_120px_80px_50px]"
       itemsPerPage={8}
       searchPlaceholder={t('searchUsersPlaceholder')}
       emptyMessage={t('noUsersFound')}

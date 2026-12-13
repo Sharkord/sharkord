@@ -1,5 +1,6 @@
 import {
   ActivityLogType,
+  DisconnectCode,
   MAX_USER_NAME_LENGTH,
   OidcError,
   sha256
@@ -10,10 +11,12 @@ import {
   beforeEach,
   describe,
   expect,
+  mock,
   test
 } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import jwt from 'jsonwebtoken';
+import type { WebSocket } from 'ws';
 import { createMockContext } from '../../../__tests__/context';
 import {
   startFakeOidcProvider,
@@ -23,6 +26,7 @@ import {
 import { TEST_SECRET_TOKEN } from '../../../__tests__/seed';
 import { findTestLog, tdb, testsBaseUrl } from '../../../__tests__/setup';
 import { config } from '../../../config';
+import { getUserByToken } from '../../../db/queries/users';
 import {
   activityLog,
   channelReadStates,
@@ -37,6 +41,7 @@ import {
 import { oidcManager } from '../../../helpers/oidc/manager';
 import { getRateLimit } from '../../../helpers/rate-limits';
 import { appRouter } from '../../../routers';
+import { trackUserSocket } from '../../../utils/wss';
 
 /**
  * Driven against a real provider (see fake-oidc-provider.ts) rather than a mocked
@@ -990,6 +995,113 @@ describe('using the issued token', () => {
     expect(
       initialData.users.find((user) => user.id === created!.id)?.name
     ).toBe('oidcuser');
+  });
+});
+
+// open registration lets anyone claim an email as a local identity before its owner ever
+// signs in through the provider, so linking must leave that first registrant nothing
+describe('linking an account someone registered first', () => {
+  const VICTIM = 'victim@example.com';
+
+  const passwordLogin = (identity: string, password: string) =>
+    fetch(`${testsBaseUrl}/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identity, password })
+    });
+
+  const preRegister = async () => {
+    const response = await passwordLogin(VICTIM, 'attackerpw');
+
+    expect(response.status).toBe(200);
+
+    const { token } = (await response.json()) as { token: string };
+    const user = await tdb
+      .select()
+      .from(users)
+      .where(eq(users.identity, VICTIM))
+      .get();
+
+    return { token, userId: user!.id };
+  };
+
+  beforeEach(() => {
+    provider.setClaims({ ...DEFAULT_CLAIMS, email: VICTIM });
+  });
+
+  test('should place the provider user in the existing account', async () => {
+    const { userId } = await preRegister();
+
+    await signIn();
+
+    const linked = await tdb
+      .select()
+      .from(users)
+      .where(eq(users.oidcSub, 'oidc-subject-1'))
+      .get();
+
+    expect(linked!.id).toBe(userId);
+  });
+
+  test('should stop the old password from signing in', async () => {
+    await preRegister();
+    await signIn();
+
+    const response = await passwordLogin(VICTIM, 'attackerpw');
+
+    expect(response.status).toBe(400);
+  });
+
+  test('should refuse a token issued before the link', async () => {
+    const { token } = await preRegister();
+
+    await signIn();
+
+    expect(await getUserByToken(token)).toBeUndefined();
+  });
+
+  test('should close sockets that were already open', async () => {
+    const { userId } = await preRegister();
+    const close = mock();
+
+    trackUserSocket(userId, { close } as unknown as WebSocket);
+
+    await signIn();
+
+    expect(close).toHaveBeenCalledWith(
+      DisconnectCode.KICKED,
+      'This account was linked to single sign on'
+    );
+  });
+
+  test('should issue the provider user a token that still works', async () => {
+    const { userId } = await preRegister();
+    const token = await signIn();
+
+    const user = await getUserByToken(token);
+
+    expect(user!.id).toBe(userId);
+  });
+
+  test('should leave the password alone when the subject is already linked', async () => {
+    await preRegister();
+    await signIn();
+
+    const { password } = (await tdb
+      .select({ password: users.password })
+      .from(users)
+      .where(eq(users.identity, VICTIM))
+      .get())!;
+
+    await signIn();
+
+    const after = await tdb
+      .select({ password: users.password })
+      .from(users)
+      .where(eq(users.identity, VICTIM))
+      .get();
+
+    expect(after!.password).toBe(password);
   });
 });
 

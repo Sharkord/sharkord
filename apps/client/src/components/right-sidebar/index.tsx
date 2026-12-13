@@ -90,7 +90,7 @@ const RightSidebar = memo(
             {t('membersHeader', { count: usersCount })}
           </h3>
         </div>
-        <div className="flex-1 overflow-y-auto p-2">
+        <div className="flex-1 overflow-y-auto p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
           <div className="space-y-1">
             {usersToShow.map((user) => (
               <User

@@ -5,7 +5,7 @@ import {
   DEFAULT_SETTINGS,
   type TDesktopSettings
 } from '../../shared/desktop-settings';
-import type { TServer } from '../../shared/types';
+import type { TAllowedLinkScheme, TServer } from '../../shared/types';
 
 const STORE_FILE_NAME = 'servers.json';
 
@@ -15,6 +15,7 @@ type TStore = {
   selectedId: string | null;
   settings: TDesktopSettings;
   mediaAllowedIds: string[];
+  allowedLinkSchemes: TAllowedLinkScheme[];
 };
 
 const serverSchema: z.ZodType<TServer> = z.object({
@@ -24,12 +25,18 @@ const serverSchema: z.ZodType<TServer> = z.object({
   iconUrl: z.string().nullable()
 });
 
+const allowedLinkSchemeSchema: z.ZodType<TAllowedLinkScheme> = z.object({
+  serverId: z.string(),
+  protocol: z.string()
+});
+
 const createEmptyStore = (): TStore => ({
   servers: [],
   railHidden: false,
   selectedId: null,
   settings: DEFAULT_SETTINGS,
-  mediaAllowedIds: []
+  mediaAllowedIds: [],
+  allowedLinkSchemes: []
 });
 
 // one invalid value only resets that setting, not every other one with it
@@ -73,15 +80,22 @@ const readStore = (filePath: string): TStore => {
       return createEmptyStore();
     }
 
-    const { servers, railHidden, selectedId, settings, mediaAllowedIds } =
-      parsed as Record<string, unknown>;
+    const {
+      servers,
+      railHidden,
+      selectedId,
+      settings,
+      mediaAllowedIds,
+      allowedLinkSchemes
+    } = parsed as Record<string, unknown>;
 
     return {
       servers: keepValid(servers, serverSchema),
       railHidden: railHidden === true,
       selectedId: typeof selectedId === 'string' ? selectedId : null,
       settings: parseSettings(settings),
-      mediaAllowedIds: keepValid(mediaAllowedIds, z.string())
+      mediaAllowedIds: keepValid(mediaAllowedIds, z.string()),
+      allowedLinkSchemes: keepValid(allowedLinkSchemes, allowedLinkSchemeSchema)
     };
   } catch {
     // a missing or corrupt file just means a fresh start

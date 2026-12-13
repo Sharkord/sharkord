@@ -1,7 +1,7 @@
 import { RoleBadge } from '@/components/role-badge';
 import { UserAvatar } from '@/components/user-avatar';
 import { requestConfirmation } from '@/features/dialogs/actions';
-import { getUrlFromServer } from '@/helpers/get-file-url';
+import { getServerUrl } from '@/helpers/get-file-url';
 import { useDateLocale } from '@/hooks/use-date-locale';
 import { getTRPCClient } from '@/lib/trpc';
 import { cn } from '@/lib/utils';
@@ -33,7 +33,7 @@ const TableInvite = memo(({ invite, refetch }: TTableInviteProps) => {
   const isMaxUsesReached = invite.maxUses && invite.uses >= invite.maxUses;
 
   const handleCopyCode = useCallback(() => {
-    const inviteUrl = `${getUrlFromServer()}/?invite=${invite.code}`;
+    const inviteUrl = `${getServerUrl()}/?invite=${invite.code}`;
     navigator.clipboard.writeText(inviteUrl);
     toast.success(t('inviteCopied'));
   }, [invite.code, t]);
@@ -42,7 +42,8 @@ const TableInvite = memo(({ invite, refetch }: TTableInviteProps) => {
     const answer = await requestConfirmation({
       title: t('deleteInviteTitle'),
       message: t('deleteInviteMsg'),
-      confirmLabel: t('deleteBtn')
+      confirmLabel: t('deleteBtn'),
+      variant: 'danger'
     });
 
     if (!answer) return;
@@ -103,7 +104,7 @@ const TableInvite = memo(({ invite, refetch }: TTableInviteProps) => {
   return (
     <div
       key={invite.id}
-      className="grid grid-cols-[1fr_80px_50px_70px_90px_110px_70px_60px] gap-4 px-4 py-3 text-sm hover:bg-muted/30 transition-colors"
+      className="grid grid-cols-[minmax(6rem,1fr)_80px_50px_70px_90px_110px_70px_60px] gap-4 px-4 py-3 text-sm hover:bg-muted/30 transition-colors"
     >
       <div className="flex items-center min-w-0">
         <div className="flex items-center gap-2 min-w-0">

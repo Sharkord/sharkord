@@ -69,7 +69,8 @@ const App = memo(() => {
     settings,
     railVisible,
     unread,
-    statuses
+    statuses,
+    allowedLinkSchemes
   } = state;
   const hasServers = servers.length > 0;
   const showForm = !settingsOpen && (adding || !hasServers);
@@ -104,6 +105,8 @@ const App = memo(() => {
         <main className="min-w-0 flex-1">
           <SettingsPage
             settings={settings}
+            servers={servers}
+            allowedLinkSchemes={allowedLinkSchemes}
             tab={settingsTab}
             onClose={handleCloseSettings}
           />

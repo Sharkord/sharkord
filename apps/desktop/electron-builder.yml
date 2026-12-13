@@ -1,5 +1,8 @@
 appId: com.sharkord.Sharkord
 productName: Sharkord
+# static appimage runtime, works with fuse3 and does not need libfuse.so.2
+toolsets:
+  appimage: "1.0.3"
 extraMetadata:
   name: sharkord-app
 artifactName: ${productName}-${version}-${os}-${arch}.${ext}

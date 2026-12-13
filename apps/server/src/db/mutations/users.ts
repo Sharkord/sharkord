@@ -163,12 +163,21 @@ const invalidateUserSessions = async (userId: number) => {
 const linkOidcSub = async (
   userId: number,
   oidcSub: string,
-  oidcIssuer: string
+  oidcIssuer: string,
+  replacementPasswordHash?: string
 ) => {
+  const takeover = replacementPasswordHash
+    ? {
+        password: replacementPasswordHash,
+        tokenVersion: sql`${users.tokenVersion} + 1`
+      }
+    : {};
+
   await db
     .update(users)
-    .set({ oidcSub, oidcIssuer, updatedAt: Date.now() })
-    .where(eq(users.id, userId));
+    .set({ oidcSub, oidcIssuer, ...takeover, updatedAt: Date.now() })
+    .where(eq(users.id, userId))
+    .run();
 };
 
 export { createUser, invalidateUserSessions, linkOidcSub };

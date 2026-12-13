@@ -238,7 +238,7 @@ class PluginSettingsManager {
       pluginId,
       'debug',
       `Setting '${key}' updated to:`,
-      value
+      isSecretSetting(definition) ? '****' : value
     );
   };
 

@@ -71,6 +71,13 @@
     "allow": "Consenti",
     "deny": "Nega"
   },
+  "externalLinkDialog": {
+    "title": "Aprire un'applicazione esterna?",
+    "message": "Questo link aprirà un'applicazione sul tuo computer:\n\n{{url}}\n\nContinua solo se ti fidi della provenienza di questo link.",
+    "open": "Apri",
+    "cancel": "Annulla",
+    "alwaysAllow": "Consenti sempre a {{name}} di aprire i link {{scheme}}"
+  },
   "sourcePicker": {
     "title": "Scegli cosa condividere",
     "screens": "Schermi",
@@ -163,7 +170,11 @@
     "openAppFolder": "Apri la cartella dell'app",
     "logsFolder": "Cartella dei log",
     "logsFolderDescription": "I file di log dell'app. Allega main.log quando segnali un problema.",
-    "openLogsFolder": "Apri la cartella dei log"
+    "openLogsFolder": "Apri la cartella dei log",
+    "trustedLinks": "Link attendibili",
+    "trustedLinksDescription": "Link che questi server possono aprire in altre app senza chiedere.",
+    "noTrustedLinks": "Nessun link attendibile. Spunta \"Consenti sempre\" quando un server apre un link di un'app per aggiungerne uno.",
+    "revokeTrustedLink": "Non fidarti più"
   },
   "updateDialog": {
     "title": "Aggiornamento pronto",

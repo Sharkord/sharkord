@@ -552,6 +552,7 @@ const seedTestDb = async (
       insertedUser!,
       insertedUserA!,
       insertedUserB!,
+      insertedModerator!,
       ...insertedExtraMembers
     ];
 

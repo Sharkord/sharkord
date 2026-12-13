@@ -32,6 +32,7 @@ import {
   stopSystemAudio
 } from '../screen-share/system-audio';
 import { checkForUpdatesIfStale } from '../updater/auto-updater';
+import { classifyLink } from './classify-link';
 
 type TPageState = 'loading' | 'loaded' | 'error';
 
@@ -92,22 +93,12 @@ const isSameOrigin = (first: string, second: string) => {
   }
 };
 
-const openExternal = (url: string) => {
-  // anything but http(s) could launch arbitrary local handlers
-  if (!/^https?:\/\//i.test(url)) {
-    return;
-  }
-
-  shell.openExternal(url).catch((error) => {
-    serversLogger.error('failed to open an external link', error);
-  });
-};
-
 type TServerViewsOptions = {
   onChange: () => void;
   onNotificationClick: (serverId: string) => void;
   isMediaAllowed: (serverId: string) => boolean;
   requestMediaAccess: (server: TServer) => Promise<boolean>;
+  requestExternalLink: (server: TServer, url: string) => Promise<boolean>;
   pickSource: (sources: DesktopCapturerSource[]) => Promise<string | null>;
   shouldCaptureAllAudioOutputs: () => boolean;
 };
@@ -121,6 +112,7 @@ const createServerViews = (
     onNotificationClick,
     isMediaAllowed,
     requestMediaAccess,
+    requestExternalLink,
     pickSource,
     shouldCaptureAllAudioOutputs
   }: TServerViewsOptions
@@ -128,6 +120,44 @@ const createServerViews = (
   const views = new Map<string, WebContentsView>();
   const unread = new Map<string, TDesktopUnreadState>();
   const pageStates = new Map<string, TPageState>();
+
+  const openLink = async (server: TServer, url: string) => {
+    const kind = classifyLink(url);
+
+    let scheme = 'invalid';
+
+    if (URL.canParse(url)) {
+      ({ protocol: scheme } = new URL(url));
+    }
+
+    const details = { serverId: server.id, scheme };
+
+    if (kind === 'blocked') {
+      serversLogger.warn('external link blocked', details);
+
+      return;
+    }
+
+    if (kind === 'app') {
+      const isConfirmed = await requestExternalLink(server, url);
+
+      if (!isConfirmed) {
+        serversLogger.info('external link declined', details);
+
+        return;
+      }
+    }
+
+    serversLogger.info('opening external link', details);
+
+    await shell.openExternal(url);
+  };
+
+  const openExternal = (server: TServer, url: string) => {
+    openLink(server, url).catch((error) => {
+      serversLogger.error('failed to open an external link', error);
+    });
+  };
   const connectionStates = new Map<string, TDesktopConnectionState>();
   const connectedClients = new Set<string>();
   const mismatches = new Map<string, TDesktopMismatch>();
@@ -186,6 +216,16 @@ const createServerViews = (
     // a server may redirect elsewhere, as the dev server does to its web client
     serverSession.setPermissionRequestHandler(
       (contents, permission, callback, details) => {
+        if (permission === 'openExternal') {
+          callback(false);
+
+          if ('externalURL' in details && details.externalURL) {
+            openExternal(server, details.externalURL);
+          }
+
+          return;
+        }
+
         const isAllowed =
           ALLOWED_PERMISSIONS.has(permission) &&
           isSameOrigin(details.requestingUrl, contents.getURL());
@@ -366,8 +406,12 @@ const createServerViews = (
 
     view.webContents.on(
       'did-start-navigation',
-      ({ isMainFrame, isSameDocument }) => {
+      ({ url, isMainFrame, isSameDocument, initiator }) => {
         if (!isMainFrame || isSameDocument) {
+          return;
+        }
+
+        if (initiator && !isSameOrigin(url, view.webContents.getURL())) {
           return;
         }
 
@@ -552,7 +596,7 @@ const createServerViews = (
     );
 
     view.webContents.setWindowOpenHandler(({ url }) => {
-      openExternal(url);
+      openExternal(server, url);
 
       return { action: 'deny' };
     });
@@ -563,7 +607,7 @@ const createServerViews = (
       }
 
       event.preventDefault();
-      openExternal(url);
+      openExternal(server, url);
     });
 
     view.setBackgroundColor(VIEW_BACKGROUND);

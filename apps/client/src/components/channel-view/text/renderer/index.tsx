@@ -2,6 +2,7 @@ import { ErrorBoundary } from '@/components/error-boundary';
 import { PluginMessageComponents } from '@/components/plugin-message-components';
 import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
 import { RelativeTime } from '@/components/relative-time';
+import { useDisableEmbeds } from '@/features/app/hooks';
 import { requestConfirmation } from '@/features/dialogs/actions';
 import { useOwnUserId, useUserById } from '@/features/server/users/hooks';
 import { getFileUrl } from '@/helpers/get-file-url';
@@ -15,17 +16,16 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FileCard } from '../file-card';
 import { MessageReactions } from '../message-reactions';
-import { YoutubeOverride } from '../overrides/youtube';
 import {
   getIsEmojiOnly,
-  getParsedMessageHtml,
-  getYoutubeVideoIds
+  getMessageLinkHrefs,
+  getParsedMessageHtml
 } from './content-cache';
-import { extractMessageOpenGraph } from './helpers';
+import { buildMessageEmbeds, extractMessageOpenGraph } from './helpers';
 import { Media } from './media';
 import { extractMessageMedia } from './media-cache';
+import { MessageEmbeds } from './message-embeds';
 import { MessageRenderFallback } from './message-render-fallback';
-import { OpenGraph } from './open-graph';
 
 type TMessageRendererProps = {
   message: TJoinedMessage;
@@ -44,6 +44,7 @@ const MessageRenderer = memo(
     const { t } = useTranslation();
     const ownUserId = useOwnUserId();
     const editedByUser = useUserById(message.editedBy ?? -1);
+    const disableEmbeds = useDisableEmbeds();
     const isOwnMessage = useMemo(
       () => message.userId === ownUserId,
       [message.userId, ownUserId]
@@ -65,7 +66,8 @@ const MessageRenderer = memo(
         const choice = await requestConfirmation({
           title: t('deleteFileTitle'),
           message: t('deleteFileMsg'),
-          confirmLabel: t('deleteLabel')
+          confirmLabel: t('deleteLabel'),
+          variant: 'danger'
         });
 
         if (!choice) return;
@@ -87,13 +89,18 @@ const MessageRenderer = memo(
 
     const allMedia = useMemo(() => extractMessageMedia(message), [message]);
 
-    const youtubeVideoIds = useMemo(
-      () => getYoutubeVideoIds(message),
-      [message]
+    const shownMedia = useMemo(
+      () =>
+        disableEmbeds ? allMedia.filter(({ fromLink }) => !fromLink) : allMedia,
+      [allMedia, disableEmbeds]
     );
 
-    const openGraphPreviews = useMemo(
-      () => extractMessageOpenGraph(message, allMedia),
+    const embeds = useMemo(
+      () =>
+        buildMessageEmbeds(
+          getMessageLinkHrefs(message),
+          extractMessageOpenGraph(message, allMedia)
+        ),
       [message, allMedia]
     );
 
@@ -148,11 +155,10 @@ const MessageRenderer = memo(
             />
           )}
 
-        {youtubeVideoIds.map((videoId) => (
-          <YoutubeOverride key={videoId} videoId={videoId} />
-        ))}
-        <Media media={allMedia} />
-        <OpenGraph previews={openGraphPreviews} />
+        <Media media={shownMedia} />
+        {!disableEmbeds && embeds.length > 0 && (
+          <MessageEmbeds messageId={message.id} embeds={embeds} />
+        )}
 
         {!disableReactions && (
           <MessageReactions

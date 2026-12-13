@@ -178,6 +178,7 @@ const PluginCommands = memo(({ pluginId }: TPluginCommandsProps) => {
         editor={
           selectedCommandInfo && (
             <SettingsSection
+              key={selectedCommandInfo.name}
               className="flex-1"
               title={selectedCommandInfo.name}
               description={selectedCommandInfo.description}

@@ -1,5 +1,5 @@
 import { assertNotificationsPermission } from '@/helpers/assert-notifications-permission';
-import { getFileUrl, getUrlFromServer } from '@/helpers/get-file-url';
+import { getFileUrl, getServerUrl } from '@/helpers/get-file-url';
 import {
   LocalStorageKey,
   setLocalStorageItem,
@@ -61,18 +61,26 @@ const setOrCreateLink = (rel: string, href: string) => {
 const applyServerBranding = (info: TServerInfo) => {
   document.title = info.name;
 
-  const logoUrl = info.logo
-    ? getFileUrl(info.logo)
-    : `${getUrlFromServer()}/favicon.ico`;
+  const serverUrl = getServerUrl();
+  let logoUrl = `${serverUrl}/favicon.ico`;
+  let touchIconUrl = `${serverUrl}/icon-192.png`;
+
+  if (info.logo) {
+    logoUrl = getFileUrl(info.logo);
+
+    if (info.logo.mimeType !== 'image/svg+xml') {
+      touchIconUrl = logoUrl;
+    }
+  }
 
   setOrCreateLink('icon', logoUrl);
-  setOrCreateLink('apple-touch-icon', logoUrl);
+  setOrCreateLink('apple-touch-icon', touchIconUrl);
   setOrCreateMeta('apple-mobile-web-app-title', info.name);
 };
 
 export const fetchServerInfo = async (): Promise<TServerInfo | undefined> => {
   try {
-    const url = getUrlFromServer();
+    const url = getServerUrl();
     const response = await fetch(`${url}/info`);
 
     if (!response.ok) {
@@ -174,10 +182,28 @@ export const setAutoLoadYoutubeEmbeds = (autoLoad: boolean) => {
   setLocalStorageItemBool(LocalStorageKey.AUTO_LOAD_YOUTUBE_EMBEDS, autoLoad);
 };
 
+export const setAlwaysShowAllEmbeds = (showAll: boolean) => {
+  store.dispatch(appSliceActions.setAlwaysShowAllEmbeds(showAll));
+
+  setLocalStorageItemBool(LocalStorageKey.ALWAYS_SHOW_ALL_EMBEDS, showAll);
+};
+
+export const setDisableEmbeds = (disable: boolean) => {
+  store.dispatch(appSliceActions.setDisableEmbeds(disable));
+
+  setLocalStorageItemBool(LocalStorageKey.DISABLE_EMBEDS, disable);
+};
+
 export const setConvertAsciiEmoji = (convert: boolean) => {
   store.dispatch(appSliceActions.setConvertAsciiEmoji(convert));
 
   setLocalStorageItemBool(LocalStorageKey.CONVERT_ASCII_EMOJI, convert);
+};
+
+export const setStartOnChannelList = (start: boolean) => {
+  store.dispatch(appSliceActions.setStartOnChannelList(start));
+
+  setLocalStorageItemBool(LocalStorageKey.START_ON_CHANNEL_LIST, start);
 };
 
 export const setPauseNewStreamsByDefault = (pause: boolean) => {

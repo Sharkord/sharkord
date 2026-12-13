@@ -17,6 +17,7 @@ import {
   hotkeysEnabledSelector,
   isAutoConnectingSelector,
   loadingPluginsSelector,
+  selectedDmChannelIdSelector,
   selectedThreadSelector,
   threadSidebarDataSelector
 } from '../app/selectors';
@@ -34,6 +35,7 @@ import {
 } from './channels/selectors';
 import { emojisSelector } from './emojis/selectors';
 import {
+  canUsePluginRule,
   canViewChannel,
   getConversationKey,
   hasUnreadMentionInMessages,
@@ -101,6 +103,32 @@ export const activePluginPageIdSelector = (state: IRootState) =>
   state.server.activePluginPageId;
 
 export const dmsOpenSelector = (state: IRootState) => state.server.dmsOpen;
+
+// mirrors what the content area renders: true when it has no channel, dm or thread to show
+export const isNothingOpenSelector = createSelector(
+  [
+    activeFullscreenPluginIdSelector,
+    threadsOpenSelector,
+    selectedThreadSelector,
+    dmsOpenSelector,
+    selectedDmChannelIdSelector,
+    selectedChannelIdSelector
+  ],
+  (
+    activeFullscreenPluginId,
+    threadsOpen,
+    selectedThread,
+    dmsOpen,
+    selectedDmChannelId,
+    selectedChannelId
+  ) => {
+    if (activeFullscreenPluginId) return false;
+    if (threadsOpen) return !selectedThread;
+    if (dmsOpen) return !selectedDmChannelId;
+
+    return !selectedChannelId;
+  }
+);
 
 export const ownUserRolesSelector = createSelector(
   [ownUserSelector, rolesSelector],
@@ -433,15 +461,13 @@ export const hiddenPluginComponentsSelector = createSelector(
     isOwnUserOwnerSelector
   ],
   (rules, ownUserRoles, isOwner) => {
-    if (isOwner || rules.length === 0) return DEFAULT_HIDDEN_COMPONENTS;
-
-    const ownRoleIds = ownUserRoles.map((role) => role.id);
+    if (rules.length === 0) return DEFAULT_HIDDEN_COMPONENTS;
 
     const hidden = rules
       .filter(
         (rule) =>
           rule.type === PluginCapabilityType.COMPONENT &&
-          !rule.roleIds.some((id) => ownRoleIds.includes(id))
+          !canUsePluginRule(rule, ownUserRoles, isOwner)
       )
       .map((rule) => `${rule.pluginId}:${rule.name}`);
 
@@ -499,6 +525,19 @@ export const sidebarPluginPagesSelector = createSelector(
   }
 );
 
+export const activePluginPageSelector = createSelector(
+  [
+    activeFullscreenPluginIdSelector,
+    activePluginPageIdSelector,
+    sidebarPluginPagesSelector
+  ],
+  (activeFullscreenPluginId, activePluginPageId, sidebarPluginPages) =>
+    sidebarPluginPages.find(
+      ({ pluginId, pageId }) =>
+        pluginId === activeFullscreenPluginId && pageId === activePluginPageId
+    )
+);
+
 export const canReceivePluginNotificationsSelector = createCachedSelector(
   [
     ownUserRolesSelector,
@@ -530,8 +569,6 @@ export const canUsePluginCapabilitySelector = createCachedSelector(
     ) => name
   ],
   (rules, ownUserRoles, isOwner, pluginId, type, name) => {
-    if (isOwner) return true;
-
     const rule = rules.find(
       (candidate) =>
         candidate.pluginId === pluginId &&
@@ -541,9 +578,7 @@ export const canUsePluginCapabilitySelector = createCachedSelector(
 
     if (!rule) return true;
 
-    return rule.roleIds.some((roleId) =>
-      ownUserRoles.some((role) => role.id === roleId)
-    );
+    return canUsePluginRule(rule, ownUserRoles, isOwner);
   }
 )(
   (_: IRootState, pluginId: string, type: PluginCapabilityType, name: string) =>

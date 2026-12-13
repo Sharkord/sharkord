@@ -20,6 +20,10 @@ import { openLogsFolderCall, registerOpenLogsFolder } from './open-logs-folder';
 import { openSettingsCall, registerOpenSettings } from './open-settings';
 import { registerRemoveServer, removeServerCall } from './remove-server';
 import { registerRetryServer, retryServerCall } from './retry-server';
+import {
+  registerRevokeLinkScheme,
+  revokeLinkSchemeCall
+} from './revoke-link-scheme';
 import { registerSelectServer, selectServerCall } from './select-server';
 import { registerSetAdding, setAddingCall } from './set-adding';
 import { registerSetOverlay, setOverlayCall } from './set-overlay';
@@ -44,6 +48,7 @@ const IPC_ROUTES = [
   [selectServerCall, registerSelectServer],
   [retryServerCall, registerRetryServer],
   [removeServerCall, registerRemoveServer],
+  [revokeLinkSchemeCall, registerRevokeLinkScheme],
   [setAddingCall, registerSetAdding],
   [setOverlayCall, registerSetOverlay],
   [setRailHiddenCall, registerSetRailHidden],

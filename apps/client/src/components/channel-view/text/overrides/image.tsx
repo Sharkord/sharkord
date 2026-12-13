@@ -55,7 +55,7 @@ const ImageOverride = memo(({ src, alt }: TImageOverrideProps) => {
         />
       )}
 
-      <LinkOverride link={src} label="Open in new tab" />
+      <LinkOverride link={src} />
     </OverrideLayout>
   );
 });

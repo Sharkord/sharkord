@@ -60,6 +60,30 @@ describe('/manifest.json', () => {
     expect(hasDefaultIcon512).toBe(true);
   });
 
+  test('should include maskable icons when no custom logo', async () => {
+    const response = await fetch(`${testsBaseUrl}/manifest.json`);
+    const manifest = (await response.json()) as TWebAppManifest;
+
+    const maskableIcons = manifest.icons.filter(
+      (icon) => icon.purpose === 'maskable'
+    );
+
+    expect(maskableIcons).toEqual([
+      {
+        src: '/icon-maskable-192.png',
+        sizes: '192x192',
+        type: 'image/png',
+        purpose: 'maskable'
+      },
+      {
+        src: '/icon-maskable-512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable'
+      }
+    ]);
+  });
+
   test('should percent-encode the logo name in the icon url', async () => {
     const [logo] = await tdb
       .insert(files)

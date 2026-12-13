@@ -70,6 +70,13 @@
     "allow": "İzin Ver",
     "deny": "Reddet"
   },
+  "externalLinkDialog": {
+    "title": "Harici bir uygulama açılsın mı?",
+    "message": "Bu bağlantı bilgisayarınızda bir uygulama açacak:\n\n{{url}}\n\nYalnızca bu bağlantının kaynağına güveniyorsanız devam edin.",
+    "open": "Aç",
+    "cancel": "İptal",
+    "alwaysAllow": "{{name}} sunucusunun {{scheme}} bağlantılarını açmasına her zaman izin ver"
+  },
   "sourcePicker": {
     "title": "Paylaşılacak içeriği seçin",
     "screens": "Ekranlar",
@@ -154,7 +161,11 @@
     "unknownVersion": "Bilinmiyor",
     "appFolder": "Uygulama klasörü",
     "appFolderDescription": "Uygulamanın sunucularınızı, oturumlarınızı ve ayarlarınızı sakladığı yer.",
-    "openAppFolder": "Uygulama klasörünü aç"
+    "openAppFolder": "Uygulama klasörünü aç",
+    "trustedLinks": "Güvenilen bağlantılar",
+    "trustedLinksDescription": "Bu sunucuların sormadan başka uygulamalarda açabileceği bağlantılar.",
+    "noTrustedLinks": "Henüz güvenilen bağlantı yok. Bir sunucu uygulama bağlantısı açtığında \"Her zaman izin ver\" seçeneğini işaretleyerek ekleyin.",
+    "revokeTrustedLink": "Güvenmeyi bırak"
   },
   "updateDialog": {
     "title": "Güncelleme hazır",

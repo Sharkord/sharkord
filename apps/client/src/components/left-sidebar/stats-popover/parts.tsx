@@ -41,8 +41,14 @@ type TStatsRowProps = {
 export const StatsRow = memo(
   ({ label, value, tone = 'default' }: TStatsRowProps) => (
     <div className="flex items-baseline justify-between gap-3 text-xs">
-      <span className="truncate text-muted-foreground">{label}</span>
-      <span className={cn('shrink-0 tabular-nums', TONE_CLASSES[tone])}>
+      <span className="shrink-0 text-muted-foreground">{label}</span>
+      <span
+        className={cn(
+          'min-w-0 truncate text-right tabular-nums',
+          TONE_CLASSES[tone]
+        )}
+        title={typeof value === 'string' ? value : undefined}
+      >
         {value}
       </span>
     </div>

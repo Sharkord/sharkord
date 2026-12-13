@@ -131,7 +131,7 @@ const promptUpdate = async (
   promptedVersion = version;
 
   // no parent window, it may be hidden in the tray and the prompt would not show
-  const isConfirmed = await showConfirmDialog(undefined, {
+  const { isConfirmed } = await showConfirmDialog(undefined, {
     type: 'info',
     message: title,
     detail: message,

@@ -71,6 +71,13 @@
     "allow": "Permitir",
     "deny": "Negar"
   },
+  "externalLinkDialog": {
+    "title": "Abrir um aplicativo externo?",
+    "message": "Este link vai abrir um aplicativo no seu computador:\n\n{{url}}\n\nSó continue se você confia na origem deste link.",
+    "open": "Abrir",
+    "cancel": "Cancelar",
+    "alwaysAllow": "Sempre permitir que {{name}} abra links {{scheme}}"
+  },
   "sourcePicker": {
     "title": "Escolha o que compartilhar",
     "screens": "Telas",
@@ -163,7 +170,11 @@
     "openAppFolder": "Abrir pasta do app",
     "logsFolder": "Pasta de logs",
     "logsFolderDescription": "Os arquivos de log do app. Anexe o main.log ao relatar um problema.",
-    "openLogsFolder": "Abrir pasta de logs"
+    "openLogsFolder": "Abrir pasta de logs",
+    "trustedLinks": "Links confiáveis",
+    "trustedLinksDescription": "Links que estes servidores podem abrir em outros aplicativos sem perguntar.",
+    "noTrustedLinks": "Nenhum link confiável ainda. Marque \"Sempre permitir\" quando um servidor abrir um link de aplicativo para adicionar um.",
+    "revokeTrustedLink": "Deixar de confiar"
   },
   "updateDialog": {
     "title": "Atualização pronta",

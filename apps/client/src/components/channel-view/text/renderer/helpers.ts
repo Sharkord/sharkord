@@ -2,6 +2,7 @@ import { resolveServerUrl } from '@/helpers/get-file-url';
 import type { TJoinedMessage } from '@sharkord/shared';
 import { htmlToDOM, type DOMNode, type Element } from 'html-react-parser';
 import type {
+  TFoundEmbed,
   TFoundMedia,
   TFoundOpenGraph,
   TMessageMetadataLike
@@ -86,18 +87,53 @@ const collectLinkHrefs = (nodes: DOMNode[]): string[] =>
     return childHrefs;
   });
 
-const extractYoutubeVideoIds = (html: string): string[] => {
-  const videoIds = new Set<string>();
+const extractLinkHrefs = (html: string): string[] =>
+  collectLinkHrefs(htmlToDOM(html));
 
-  for (const href of collectLinkHrefs(htmlToDOM(html))) {
+const buildMessageEmbeds = (
+  hrefs: string[],
+  previews: TFoundOpenGraph[]
+): TFoundEmbed[] => {
+  const previewByUrl = new Map(
+    previews.map((preview) => [normalizeComparableUrl(preview.url), preview])
+  );
+  const embeds = new Map<string, TFoundEmbed>();
+
+  for (const href of hrefs) {
     const { videoId } = getYoutubeInfo(href);
 
     if (videoId) {
-      videoIds.add(videoId);
+      const key = `youtube:${videoId}`;
+
+      if (!embeds.has(key)) {
+        embeds.set(key, { key, type: 'youtube', videoId });
+      }
+
+      continue;
+    }
+
+    const preview = previewByUrl.get(normalizeComparableUrl(href));
+
+    if (preview && !embeds.has(preview.key)) {
+      embeds.set(preview.key, {
+        key: preview.key,
+        type: 'open_graph',
+        preview
+      });
     }
   }
 
-  return [...videoIds];
+  for (const preview of previews) {
+    if (!embeds.has(preview.key)) {
+      embeds.set(preview.key, {
+        key: preview.key,
+        type: 'open_graph',
+        preview
+      });
+    }
+  }
+
+  return [...embeds.values()];
 };
 
 const hasSpecializedLinkOverride = (href: string): boolean => {
@@ -122,7 +158,7 @@ const extractMessageOpenGraph = (
   const seenPreviewUrls = new Set<string>();
 
   return (message.metadata ?? [])
-    .map((metadata, index) => {
+    .map((metadata) => {
       const metadataEntry = metadata as TMessageMetadataLike;
 
       if (
@@ -153,7 +189,7 @@ const extractMessageOpenGraph = (
       });
 
       const preview: TFoundOpenGraph = {
-        key: `open-graph:${normalizedUrl}:${index}`,
+        key: `open-graph:${normalizedUrl}`,
         url: metadataEntry.url,
         hostname: getDisplayHostname(metadataEntry.url),
         title: metadataEntry.title,
@@ -176,8 +212,9 @@ const extractMessageOpenGraph = (
 };
 
 export {
+  buildMessageEmbeds,
+  extractLinkHrefs,
   extractMessageOpenGraph,
-  extractYoutubeVideoIds,
   getDisplayHostname,
   getYoutubeInfo,
   getYoutubeVideoId,

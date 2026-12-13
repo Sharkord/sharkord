@@ -7,6 +7,7 @@ enum IpcChannel {
   STATE_CHANGED = 'servers:state-changed',
   ADD_SERVER = 'servers:add',
   REMOVE_SERVER = 'servers:remove',
+  REVOKE_LINK_SCHEME = 'servers:revoke-link-scheme',
   SET_OVERLAY = 'servers:set-overlay',
   SELECT_SERVER = 'servers:select',
   RETRY_SERVER = 'servers:retry',

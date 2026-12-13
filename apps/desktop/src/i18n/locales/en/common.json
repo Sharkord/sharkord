@@ -71,6 +71,13 @@
     "allow": "Allow",
     "deny": "Deny"
   },
+  "externalLinkDialog": {
+    "title": "Open an external application?",
+    "message": "This link will open an application on your computer:\n\n{{url}}\n\nOnly continue if you trust where this link came from.",
+    "open": "Open",
+    "cancel": "Cancel",
+    "alwaysAllow": "Always allow {{name}} to open {{scheme}} links"
+  },
   "sourcePicker": {
     "title": "Choose what to share",
     "screens": "Screens",
@@ -163,7 +170,11 @@
     "openAppFolder": "Open app folder",
     "logsFolder": "Logs folder",
     "logsFolderDescription": "The app's log files. Attach main.log when you report a problem.",
-    "openLogsFolder": "Open logs folder"
+    "openLogsFolder": "Open logs folder",
+    "trustedLinks": "Trusted links",
+    "trustedLinksDescription": "Links these servers can open in other apps without asking first.",
+    "noTrustedLinks": "No trusted links yet. Tick \"Always allow\" when a server opens an app link to add one.",
+    "revokeTrustedLink": "Stop trusting"
   },
   "updateDialog": {
     "title": "Update ready",

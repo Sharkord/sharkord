@@ -85,7 +85,8 @@ const extractMessageMedia = (message: TJoinedMessage): TFoundMedia[] => {
         return {
           key: getStableMediaKey(mediaKeyCounts, `file:${file.id}`),
           type: 'image',
-          url: getFileUrl(file)
+          url: getFileUrl(file),
+          fromLink: false
         };
       }
 
@@ -93,7 +94,8 @@ const extractMessageMedia = (message: TJoinedMessage): TFoundMedia[] => {
         return {
           key: getStableMediaKey(mediaKeyCounts, `file:${file.id}`),
           type: 'video',
-          url: getFileUrl(file)
+          url: getFileUrl(file),
+          fromLink: false
         };
       }
 
@@ -101,7 +103,8 @@ const extractMessageMedia = (message: TJoinedMessage): TFoundMedia[] => {
         return {
           key: getStableMediaKey(mediaKeyCounts, `file:${file.id}`),
           type: 'audio',
-          url: getFileUrl(file)
+          url: getFileUrl(file),
+          fromLink: false
         };
       }
 
@@ -123,7 +126,8 @@ const extractMessageMedia = (message: TJoinedMessage): TFoundMedia[] => {
           `metadata:${metadataEntry.mediaType}:${metadataEntry.url}`
         ),
         type: metadataEntry.mediaType,
-        url: resolveServerUrl(metadataEntry.proxyUrl ?? metadataEntry.url)
+        url: resolveServerUrl(metadataEntry.proxyUrl ?? metadataEntry.url),
+        fromLink: true
       };
     })
     .filter((media) => !!media) as TFoundMedia[];
