@@ -216,7 +216,7 @@
   "rolesTitle": "ロール",
   "selectRoleToEdit": "編集するロールを選択するか、新しく作成してください",
   "roleCreated": "ロールを作成しました",
-  "roleCreateFailed": "ロールを作成できませんでした,
+  "roleCreateFailed": "ロールを作成できませんでした",
   "editRoleTitle": "ロールを編集",
   "setAsDefaultRoleTooltip": "デフォルトロールに設定",
   "defaultRoleInfo": "これがデフォルトロールだよ。新しいメンバーは参加時にこのロールが割り当てられる。",
