@@ -1,6 +1,7 @@
 import type { IRootState } from '@/features/store';
 import { createSelector } from '@reduxjs/toolkit';
 import {
+  isPluginMenuSlot,
   PluginSlot,
   type TPluginReactComponent,
   type TPluginTab
@@ -71,7 +72,7 @@ export const pluginComponentsBySlotSelector = createCachedSelector(
     for (const pluginId in pluginComponents) {
       const slots = pluginComponents[pluginId];
 
-      if (slots?.[slotId]) {
+      if (!isPluginMenuSlot(slotId) && slots?.[slotId]) {
         componentsBySlot[pluginId] = slots[slotId] as TPluginReactComponent[];
       }
     }

@@ -598,3 +598,125 @@ test('voice header and overlay follow the selected stage without joining the cal
   await expect(header).toHaveCount(0);
   await expect(overlay).toHaveCount(0);
 });
+
+test('plugin context menus scope actions to the clicked target', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openChannel(page, 'General');
+
+  const message = page.locator('[data-message-id="1"]');
+
+  const inspect = async (name: string, target: Record<string, number>) => {
+    await page.getByRole('menuitem', { name }).click();
+
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-menu-target',
+      JSON.stringify(target)
+    );
+  };
+
+  await message
+    .getByText('Test message', { exact: true })
+    .click({ button: 'right' });
+
+  await expect(
+    page.getByRole('menuitem', { name: 'Unavailable' })
+  ).toBeDisabled();
+  await expect(page.getByRole('menuitem', { name: 'Hidden' })).toHaveCount(0);
+
+  await inspect('Inspect message', { messageId: 1, channelId: 1 });
+
+  await message.getByText('general.txt').click({ button: 'right' });
+
+  await expect(
+    page.getByRole('menuitem', { name: 'Inspect message' })
+  ).toHaveCount(0);
+
+  await inspect('Inspect file', { fileId: 1, messageId: 1, channelId: 1 });
+
+  await page
+    .getByTestId(TestId.CHANNEL_ITEM)
+    .filter({ hasText: 'General' })
+    .first()
+    .click({ button: 'right', force: true });
+
+  await inspect('Inspect channel', { channelId: 1 });
+
+  await page
+    .getByTestId(TestId.MEMBER_ITEM)
+    .filter({ hasText: 'Test User' })
+    .first()
+    .click({ button: 'right' });
+
+  await inspect('Inspect member', { userId: 2 });
+});
+
+test('plugin context menus respect plugin and category permissions', async ({
+  page
+}) => {
+  await loginAs(page, MODERATOR.identity, MODERATOR.password);
+
+  await page
+    .locator('[data-category-id="1"] span.truncate')
+    .first()
+    .click({ button: 'right', force: true });
+
+  await expect(page.getByTestId(TestId.CATEGORY_MENU_DELETE)).toHaveCount(0);
+
+  await page.getByRole('menuitem', { name: 'Inspect category' }).click();
+
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-menu-target',
+    JSON.stringify({ categoryId: 1 })
+  );
+});
+
+test('plugin context menus stay hidden without plugin access', async ({
+  page
+}) => {
+  await loginAs(page, PLAIN_USER.identity, PLAIN_USER.password);
+
+  await page
+    .getByTestId(TestId.CHANNEL_ITEM)
+    .first()
+    .click({ button: 'right', force: true });
+
+  await expect(page.getByRole('menu')).toBeVisible();
+  await expect(
+    page.getByRole('menuitem', { name: 'Inspect channel' })
+  ).toHaveCount(0);
+});
+
+test('plugin context menus resolve current plugin state on each opening', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openChannel(page, 'General');
+
+  const message = page.locator('[data-message-id="1"]');
+  const body = message.getByText('Test message', { exact: true });
+  const saved = page.getByRole('menuitem', { name: 'Saved only' });
+  const copy = page.getByRole('menuitem', { name: 'Save copy' });
+  const icon = page.getByTestId('menu-icon');
+
+  await body.click({ button: 'right' });
+
+  await expect(icon).toHaveText('1');
+  await expect(saved).toHaveCount(0);
+  await expect(copy).toBeEnabled();
+  await expect(
+    page.getByRole('menuitem', { name: '', exact: true })
+  ).toHaveCount(0);
+
+  await page.getByRole('menuitem', { name: /Save$/ }).click();
+
+  // the file no longer offers any actions, so the parent message handles it.
+  const attachment = message.getByText('general.txt');
+
+  await attachment.click({ button: 'right' });
+
+  await expect(page.getByRole('menuitem', { name: /Unsave/ })).toBeVisible();
+  await expect(saved).toBeVisible();
+  await expect(copy).toBeDisabled();
+});

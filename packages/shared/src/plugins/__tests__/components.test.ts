@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   parsePluginBackground,
+  parsePluginMenuItems,
   parsePluginPages,
   parsePluginTabs
 } from '../components';
@@ -152,4 +153,35 @@ describe('parsePluginPages', () => {
     expect(parsePluginPages(undefined)).toEqual([]);
     expect(parsePluginPages({ id: 'nope' })).toEqual([]);
   });
+});
+
+test('menu items reject malformed entries and keep the first valid id', () => {
+  const item = {
+    id: 'save',
+    label: 'Save',
+    onSelect: () => undefined,
+    visible: () => true,
+    disabled: false,
+    icon: Component
+  };
+
+  const dynamic = { ...item, label: () => 'Remove' };
+
+  expect(parsePluginMenuItems([dynamic])).toEqual([dynamic]);
+  expect(parsePluginMenuItems(null)).toEqual([]);
+
+  expect(
+    parsePluginMenuItems([
+      null,
+      { ...item, id: ' ' },
+      { ...item, label: '' },
+      { ...item, label: 123 },
+      { ...item, onSelect: 1 },
+      { ...item, visible: true },
+      { ...item, disabled: 1 },
+      { ...item, icon: 'invalid' },
+      item,
+      { ...item, label: 'Duplicate' }
+    ])
+  ).toEqual([item]);
 });

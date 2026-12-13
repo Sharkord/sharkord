@@ -431,6 +431,9 @@ bump.
 
 ## Style
 
+- Separate logical chunks of code with a blank line. Keep related statements together
+  and leave space between steps such as setup, validation, the main operation and
+  the final return. Follow the spacing in nearby code.
 - Never use dashes (—) in code, comments, UI strings or commit messages.
 - Always start comments with lowercase.
 - Comment edge cases, non-obvious context and **why**. Never restate what the code says.

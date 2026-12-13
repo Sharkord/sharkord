@@ -5,8 +5,10 @@ import { getPluginBundleUrl } from '@/helpers/get-plugin-bundle-url';
 import { i18n } from '@/i18n';
 import { notify } from '@/lib/notifications';
 import {
+  isPluginMenuSlot,
   parseMessageComponentsExport,
   parsePluginBackground,
+  parsePluginMenuItems,
   parsePluginPages,
   parsePluginTabs,
   PLUGIN_NOTIFICATION_DATA_MAX_LENGTH,
@@ -131,6 +133,18 @@ export const processPluginComponents = async (pluginIds: string[]) => {
     logDebug('Loaded plugin module:', { pluginId, mod });
 
     for (const slotId of Object.values(PluginSlot)) {
+      if (isPluginMenuSlot(slotId)) {
+        const items = parsePluginMenuItems<typeof slotId>(
+          mod?.contextMenus?.[slotId]
+        );
+
+        if (items.length) {
+          Object.assign(slots, { [slotId]: items });
+        }
+
+        continue;
+      }
+
       if (slotId === PluginSlot.BACKGROUND) {
         const background = parsePluginBackground(mod.Background);
 

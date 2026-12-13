@@ -8,7 +8,8 @@ import {
 import { describe, expect, test } from 'bun:test';
 import {
   canUsePluginCapabilitySelector,
-  hiddenPluginComponentsSelector
+  hiddenPluginComponentsSelector,
+  pluginMenuEntriesSelector
 } from '../selectors';
 
 const MEMBER_ROLE = 2;
@@ -116,4 +117,34 @@ describe('canUsePluginCapabilitySelector', () => {
       )
     ).toBe(true);
   });
+});
+
+test('menu entries are shared across rows and refresh when access changes', () => {
+  const state = stateWith([]);
+  const slot = PluginSlot.MESSAGE_CONTEXT_MENU;
+  const action = { id: 'save', label: 'Save', onSelect: () => undefined };
+
+  state.server.pluginComponents = { 'plugin-a': { [slot]: [action] } };
+
+  const entries = pluginMenuEntriesSelector(state, slot);
+  const updated = { ...state, server: { ...state.server } };
+
+  expect(entries).toHaveLength(1);
+  expect(
+    pluginMenuEntriesSelector(updated, PluginSlot.USER_CONTEXT_MENU)
+  ).toEqual([]);
+  expect(pluginMenuEntriesSelector(updated, slot)).toBe(entries);
+
+  const restricted = stateWith([
+    {
+      pluginId: 'plugin-a',
+      type: PluginCapabilityType.COMPONENT,
+      name: slot,
+      roleIds: []
+    }
+  ]);
+
+  restricted.server.pluginComponents = state.server.pluginComponents;
+
+  expect(pluginMenuEntriesSelector(restricted, slot)).toEqual([]);
 });

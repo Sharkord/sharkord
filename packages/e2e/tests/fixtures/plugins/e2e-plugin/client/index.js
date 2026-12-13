@@ -173,3 +173,41 @@ export const Background = () => {
 
   return null;
 };
+
+const menuItem = (label) => ({
+  id: 'inspect',
+  label,
+  onSelect: (target) => {
+    document.documentElement.dataset.menuTarget = JSON.stringify(target);
+  }
+});
+
+const saved = new Set();
+
+export const contextMenus = {
+  message_context_menu: [
+    { ...menuItem('Inspect message'), visible: ({ messageId }) => messageId === 1 },
+    { ...menuItem('Unavailable'), id: 'disabled', disabled: ({ channelId }) => channelId === 1 },
+    { ...menuItem('Hidden'), id: 'hidden', visible: () => false },
+    {
+      id: 'save',
+      label: ({ messageId }) => saved.has(messageId) ? 'Unsave' : 'Save',
+      icon: ({ messageId }) => React.createElement('span', { 'data-testid': 'menu-icon' }, messageId),
+      onSelect: ({ messageId }) => {
+        if (saved.has(messageId)) {
+          saved.delete(messageId);
+        } else {
+          saved.add(messageId);
+        }
+      }
+    },
+    { ...menuItem('Saved only'), id: 'saved', visible: ({ messageId }) => saved.has(messageId) },
+    { ...menuItem('Save copy'), id: 'copy', disabled: ({ messageId }) => saved.has(messageId) },
+    { ...menuItem(() => '  '), id: 'blank' }
+  ],
+  attachment_context_menu: [{ ...menuItem('Inspect file'), visible: ({ messageId }) => !saved.has(messageId) }],
+  user_context_menu: [menuItem('Inspect member')],
+  category_context_menu: [menuItem('Inspect category')],
+  voice_participant_context_menu: [menuItem('Inspect participant')],
+  channel_context_menu: [menuItem('Inspect channel')]
+};

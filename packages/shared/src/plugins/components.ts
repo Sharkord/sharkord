@@ -5,6 +5,18 @@ import type { Permission } from '../statics/permissions';
  * the host's own layout, and a slot can hold components from several plugins.
  */
 export enum PluginSlot {
+  /** actions for a chat message. */
+  MESSAGE_CONTEXT_MENU = 'message_context_menu',
+  /** actions for a member in the right sidebar. */
+  USER_CONTEXT_MENU = 'user_context_menu',
+  /** actions for a channel in the left sidebar. */
+  CHANNEL_CONTEXT_MENU = 'channel_context_menu',
+  /** actions for a category heading. */
+  CATEGORY_CONTEXT_MENU = 'category_context_menu',
+  /** actions for a participant under a voice channel. */
+  VOICE_PARTICIPANT_CONTEXT_MENU = 'voice_participant_context_menu',
+  /** actions for a message attachment. */
+  ATTACHMENT_CONTEXT_MENU = 'attachment_context_menu',
   /** controls access to the named Background export while connected. */
   BACKGROUND = 'background',
   /** beside the author of the first message in a group. */
@@ -73,6 +85,19 @@ export enum PluginSlot {
  * the server where it has the whole row.
  */
 export type TPluginSlotProps = {
+  [PluginSlot.MESSAGE_CONTEXT_MENU]: { messageId: number; channelId: number };
+  [PluginSlot.USER_CONTEXT_MENU]: { userId: number };
+  [PluginSlot.CHANNEL_CONTEXT_MENU]: { channelId: number };
+  [PluginSlot.CATEGORY_CONTEXT_MENU]: { categoryId: number };
+  [PluginSlot.VOICE_PARTICIPANT_CONTEXT_MENU]: {
+    channelId: number;
+    userId: number;
+  };
+  [PluginSlot.ATTACHMENT_CONTEXT_MENU]: {
+    fileId: number;
+    messageId: number;
+    channelId: number;
+  };
   [PluginSlot.BACKGROUND]: EmptyProps;
   [PluginSlot.MESSAGE_AUTHOR]: {
     messageId: number;
@@ -133,8 +158,46 @@ type EmptyProps = Record<string, never>;
 export type TPluginReactComponent<TProps = EmptyProps> =
   React.ComponentType<TProps>;
 
-type TPluginSlots = {
-  [S in PluginSlot]?: TPluginReactComponent<TPluginSlotProps[S]>[];
+const menuSlots = [
+  PluginSlot.MESSAGE_CONTEXT_MENU,
+  PluginSlot.USER_CONTEXT_MENU,
+  PluginSlot.CHANNEL_CONTEXT_MENU,
+  PluginSlot.CATEGORY_CONTEXT_MENU,
+  PluginSlot.VOICE_PARTICIPANT_CONTEXT_MENU,
+  PluginSlot.ATTACHMENT_CONTEXT_MENU
+] as const;
+
+/** slots available to the contextMenus export. */
+export type TPluginMenuSlot = (typeof menuSlots)[number];
+
+/** one native menu action, scoped to the target that was clicked. */
+export type TPluginMenuItem<S extends TPluginMenuSlot> = {
+  /** unique within this plugin and menu. */
+  id: string;
+  /** text or a function that computes it for the target when the menu opens. */
+  label: string | ((target: TPluginSlotProps[S]) => string);
+  /** optional component that receives the clicked target as props. */
+  icon?: TPluginReactComponent<TPluginSlotProps[S]>;
+  /** omit the action when this returns false. */
+  visible?: (target: TPluginSlotProps[S]) => boolean;
+  /** keep the action visible but unavailable. */
+  disabled?: boolean | ((target: TPluginSlotProps[S]) => boolean);
+  /** called when the user activates the action. */
+  onSelect: (target: TPluginSlotProps[S]) => void | Promise<void>;
+};
+
+/** export as contextMenus from the client entry point. */
+export type TPluginContextMenus = {
+  [S in TPluginMenuSlot]?: TPluginMenuItem<S>[];
+};
+
+export const isPluginMenuSlot = (slot: PluginSlot): slot is TPluginMenuSlot =>
+  menuSlots.some((menu) => menu === slot);
+
+type TPluginSlots = TPluginContextMenus & {
+  [S in Exclude<PluginSlot, TPluginMenuSlot>]?: TPluginReactComponent<
+    TPluginSlotProps[S]
+  >[];
 };
 
 /** runs hooks while connected. Export it as Background and return null. */
@@ -163,7 +226,7 @@ export type TPluginSlotRequirements = Partial<Record<PluginSlot, Permission>>;
  */
 export type TPluginComponentsMapBySlotId = Omit<
   TPluginSlots,
-  PluginSlot.BACKGROUND
+  PluginSlot.BACKGROUND | TPluginMenuSlot
 >;
 
 export type TPluginComponentsMap = {
@@ -271,6 +334,40 @@ export const RESERVED_PLUGIN_TAB_IDS = ['settings', 'commands', 'logs'];
 const isRenderableComponent = (value: unknown) =>
   typeof value === 'function' ||
   (typeof value === 'object' && value !== null && '$$typeof' in value);
+
+export const parsePluginMenuItems = <S extends TPluginMenuSlot>(
+  value: unknown
+): TPluginMenuItem<S>[] => {
+  if (!Array.isArray(value)) return [];
+
+  const seen = new Set<string>();
+
+  return value.filter((entry): entry is TPluginMenuItem<S> => {
+    if (!entry || typeof entry !== 'object') return false;
+
+    const { id, label, icon, visible, disabled, onSelect } = entry;
+
+    if (
+      typeof id !== 'string' ||
+      !id.trim() ||
+      seen.has(id) ||
+      (typeof label !== 'function' &&
+        (typeof label !== 'string' || !label.trim())) ||
+      typeof onSelect !== 'function' ||
+      (icon !== undefined && !isRenderableComponent(icon)) ||
+      (visible !== undefined && typeof visible !== 'function') ||
+      (disabled !== undefined &&
+        typeof disabled !== 'boolean' &&
+        typeof disabled !== 'function')
+    ) {
+      return false;
+    }
+
+    seen.add(id);
+
+    return true;
+  });
+};
 
 export const parsePluginBackground = (value: unknown) =>
   isRenderableComponent(value) ? (value as TPluginReactComponent) : undefined;

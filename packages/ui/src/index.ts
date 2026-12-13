@@ -1,3 +1,4 @@
+export { Slot } from '@radix-ui/react-slot';
 export * from './components/alert';
 export * from './components/alert-dialog';
 export * from './components/auto-focus';

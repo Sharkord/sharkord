@@ -8,6 +8,7 @@ import {
   PluginSlot,
   type TDesktopConnectionState,
   type TJoinedRole,
+  type TPluginMenuSlot,
   type TPluginPage,
   type TPluginStoreState
 } from '@sharkord/shared';
@@ -479,6 +480,20 @@ export const hiddenPluginComponentsSelector = createSelector(
     return hidden.length > 0 ? hidden : DEFAULT_HIDDEN_COMPONENTS;
   }
 );
+
+export const pluginMenuEntriesSelector = createCachedSelector(
+  pluginComponentsSelector,
+  hiddenPluginComponentsSelector,
+  (_: IRootState, slot: TPluginMenuSlot) => slot,
+  (plugins, hidden, slot) => {
+    const entries = Object.entries(plugins);
+
+    return entries.filter(
+      ([pluginId, slots]) =>
+        slots[slot]?.length && !hidden.includes(`${pluginId}:${slot}`)
+    );
+  }
+)((_, slot) => slot);
 
 export type TSidebarPluginPage = {
   pluginId: string;

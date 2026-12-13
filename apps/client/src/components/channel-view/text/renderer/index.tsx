@@ -57,6 +57,15 @@ const MessageRenderer = memo(
       [message.id, message.channelId]
     );
 
+    const attachments = useMemo(
+      () =>
+        message.files.map((file) => ({
+          file,
+          target: { fileId: file.id, ...pluginProps }
+        })),
+      [message.files, pluginProps]
+    );
+
     const messageHtml = useMemo(() => getParsedMessageHtml(message), [message]);
 
     const onRemoveFileClick = useCallback(
@@ -176,10 +185,11 @@ const MessageRenderer = memo(
           props={pluginProps}
         />
 
-        {message.files.length > 0 && !disableFiles && (
+        {attachments.length > 0 && !disableFiles && (
           <div className="flex gap-1 flex-wrap">
-            {message.files.map((file) => (
+            {attachments.map(({ file, target }) => (
               <FileCard
+                attachment={target}
                 key={file.id}
                 name={file.originalName}
                 extension={file.extension}

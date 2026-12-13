@@ -1,5 +1,9 @@
 import type { TConversation } from '@/types';
-import { ChannelPermission, Permission } from '@sharkord/shared';
+import {
+  ChannelPermission,
+  Permission,
+  type TPluginMenuSlot
+} from '@sharkord/shared';
 import { useCallback, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import type { IRootState } from '../store';
@@ -29,6 +33,7 @@ import {
   isOwnUserOwnerSelector,
   ownUserRolesSelector,
   ownVoiceUserSelector,
+  pluginMenuEntriesSelector,
   pluginsEnabledSelector,
   publicServerSettingsSelector,
   reconnectingSelector,
@@ -73,6 +78,9 @@ export const useWebRtcSimulcastEnabled = () =>
   useSelector(webRtcSimulcastEnabledSelector);
 
 export const useOwnUserRoles = () => useSelector(ownUserRolesSelector);
+
+export const usePluginMenuEntries = (slot: TPluginMenuSlot) =>
+  useSelector((state: IRootState) => pluginMenuEntriesSelector(state, slot));
 
 export const useHiddenPluginComponents = () =>
   useSelector(hiddenPluginComponentsSelector);
