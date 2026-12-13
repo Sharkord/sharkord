@@ -19,6 +19,8 @@ import { runHook } from '../plugins/run-hook';
 import { enqueueActivityLog } from '../queues/activity-log';
 import { VoiceRuntime } from '../runtimes/voice';
 import { invariant } from '../utils/invariant';
+import type { Context } from '../utils/trpc';
+import { assertChannelAccess } from './assert-channel-access';
 import { stopRevokedVoiceStreams } from './voice-stream-permissions';
 
 const zChannelName = z.string().min(1).max(27);
@@ -146,6 +148,28 @@ const assertNotDirectMessage = async (channelId: number, action: string) => {
     code: 'FORBIDDEN',
     message: `Cannot ${action} DM channels`
   });
+};
+
+const assertCanManageChannel = async (
+  ctx: Context,
+  channelId: number,
+  action: string
+) => {
+  await assertNotDirectMessage(channelId, action);
+
+  const channel = await db
+    .select({ id: channels.id })
+    .from(channels)
+    .where(eq(channels.id, channelId))
+    .limit(1)
+    .get();
+
+  invariant(channel, {
+    code: 'NOT_FOUND',
+    message: 'Channel not found'
+  });
+
+  await assertChannelAccess(ctx, channelId);
 };
 
 const updateChannel = async (
@@ -358,6 +382,7 @@ const reorderChannels = async (
 };
 
 export {
+  assertCanManageChannel,
   createChannel,
   deleteChannel,
   MAX_REORDERED_CHANNELS,

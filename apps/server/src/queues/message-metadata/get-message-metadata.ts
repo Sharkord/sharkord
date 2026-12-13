@@ -1,17 +1,22 @@
 import { extractUrls, type TMessageMetadata } from '@sharkord/shared';
 import { and, eq, isNotNull } from 'drizzle-orm';
-import { getLinkPreview } from 'link-preview-js';
+import { getPreviewFromContent } from 'link-preview-js';
 import { isIP } from 'net';
+import { text } from 'stream/consumers';
 import { db } from '../../db';
 import { getSettings } from '../../db/queries/server';
 import { messages } from '../../db/schema';
-import { isPrivateIP, resolvePublicAddress } from '../../helpers/network';
+import { fetchPublicUrl } from '../../helpers/fetch-public-url';
+import { isPrivateIP } from '../../helpers/network';
 import {
   createDirectMediaMetadata,
   createOpenGraphMetadata,
   getDirectMediaMetaFromUrl,
   sanitizeContent
 } from './helpers';
+
+const PREVIEW_TIMEOUT_MS = 3000;
+const PREVIEW_MAX_REDIRECTS = 5;
 
 const metadataCache = new Map<string, TMessageMetadata | undefined>();
 
@@ -55,7 +60,7 @@ const urlMetadataParser = async (
         return;
       }
 
-      // if the URL has a known media extension, skip getLinkPreview entirely and use extension-based detection
+      // if the URL has a known media extension, skip fetching the page and use extension-based detection
       const { isDirectMediaLink, mediaType } =
         getDirectMediaMetaFromUrl(parsed);
 
@@ -74,28 +79,27 @@ const urlMetadataParser = async (
       let metadata;
 
       try {
-        metadata = await getLinkPreview(url, {
-          followRedirects: 'manual',
-          handleRedirects: (_, forwardedUrl) => {
-            if (!URL.canParse(forwardedUrl)) return false;
-
-            const { protocol } = new URL(forwardedUrl);
-
-            return protocol === 'http:' || protocol === 'https:';
-          },
-          resolveDNSHost: async (url: string) => {
-            const { hostname } = new URL(url);
-            const address = await resolvePublicAddress(hostname);
-
-            if (!address) {
-              throw new Error('Cannot resolve private IP addresses');
-            }
-
-            return address;
-          }
+        const fetched = await fetchPublicUrl(url, {
+          maxRedirects: PREVIEW_MAX_REDIRECTS,
+          signal: AbortSignal.timeout(PREVIEW_TIMEOUT_MS)
         });
+
+        if (fetched) {
+          const { headers, body, url: pageUrl } = fetched;
+          const headerRecord: Record<string, string> = {};
+
+          headers.forEach((value, name) => {
+            headerRecord[name] = value;
+          });
+
+          metadata = await getPreviewFromContent({
+            url: pageUrl,
+            headers: headerRecord,
+            data: await text(body)
+          });
+        }
       } catch {
-        // getLinkPreview failed (blocked, timeout, etc.)
+        // blocked, timed out or not parseable
       }
 
       if (!metadata) return;

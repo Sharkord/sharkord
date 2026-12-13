@@ -1,4 +1,12 @@
-import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  spyOn,
+  test
+} from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { tdb } from '../../../__tests__/setup';
 import { messages, settings } from '../../../db/schema';
@@ -116,64 +124,78 @@ describe('link previews setting', () => {
   });
 });
 
-const PREVIEW_HOST = 'preview.example';
+// passes the public check as the upstream address but has no real dns record, so a
+// preview can only be fetched by connecting to the address the check returned. the
+// redirect to `localhost` goes through the real check and stands in for an internal host
+const PREVIEW_HOST = 'preview.invalid';
 
-const fakePages: Record<string, () => Response> = {
-  [`https://${PREVIEW_HOST}/to-private`]: () =>
-    Response.redirect('http://127.0.0.1/page', 302),
-  [`https://${PREVIEW_HOST}/to-public`]: () =>
-    Response.redirect(`https://${PREVIEW_HOST}/page`, 302),
-  [`https://${PREVIEW_HOST}/page`]: () =>
-    new Response('<html><head><title>fetched page</title></head></html>', {
-      headers: { 'Content-Type': 'text/html' }
-    }),
-  'http://127.0.0.1/page': () =>
-    new Response('<html><head><title>internal page</title></head></html>', {
-      headers: { 'Content-Type': 'text/html' }
-    })
-};
+let upstream: ReturnType<typeof Bun.serve>;
+let previewUrl: string;
 
-// link-preview-js refuses hosts without a tld, so a local server cannot stand in for the
-// remote one. fetch is faked instead, following redirects itself unless asked not to, the
-// way the real one does, and the fake host is made to resolve public while the loopback
-// literal it redirects to goes through the real check
-describe('link preview redirects', () => {
-  beforeEach(() => {
-    const fakeFetch = async (
-      input: string | URL | Request,
-      init?: RequestInit
-    ): Promise<Response> => {
-      const page = fakePages[String(input)];
+beforeAll(() => {
+  upstream = Bun.serve({
+    port: 0,
+    hostname: '127.0.0.1',
+    fetch: (req) => {
+      const { pathname } = new URL(req.url);
 
-      if (!page) throw new Error(`unexpected fetch of ${String(input)}`);
-
-      const response = page();
-      const location = response.headers.get('location');
-
-      if (location && init?.redirect !== 'manual') {
-        return fakeFetch(location, init);
+      if (!req.headers.get('host')?.startsWith(`${PREVIEW_HOST}:`)) {
+        return new Response('wrong host', { status: 404 });
       }
 
-      // a constructed Response has an empty url, unlike one from the real fetch, and
-      // link-preview-js resolves the page against it
-      Object.defineProperty(response, 'url', { value: String(input) });
+      switch (pathname) {
+        case '/page':
+          return new Response(
+            '<html><head><title>fetched page</title></head></html>',
+            { headers: { 'Content-Type': 'text/html' } }
+          );
+        case '/to-public':
+          return Response.redirect(`${previewUrl}/page`, 302);
+        case '/to-private':
+          return Response.redirect(
+            `http://localhost:${upstream.port}/page`,
+            302
+          );
+        default:
+          return new Response('not found', { status: 404 });
+      }
+    }
+  });
 
-      return response;
-    };
+  previewUrl = `http://${PREVIEW_HOST}:${upstream.port}`;
+});
 
-    spyOn(globalThis, 'fetch').mockImplementation(fakeFetch as typeof fetch);
+afterAll(() => {
+  upstream.stop(true);
+});
 
+describe('link preview fetching', () => {
+  beforeEach(() => {
     const originalResolve = network.resolvePublicAddress;
 
     spyOn(network, 'resolvePublicAddress').mockImplementation((hostname) => {
-      if (hostname === PREVIEW_HOST) return Promise.resolve('93.184.216.34');
+      if (hostname === PREVIEW_HOST) return Promise.resolve('127.0.0.1');
 
       return originalResolve(hostname);
     });
   });
 
+  test('should connect to the checked address instead of resolving the host again', async () => {
+    const content = `look at ${previewUrl}/page`;
+    const messageId = await insertMessage(content);
+
+    await processMessageMetadata(content, messageId);
+
+    const metadata = await storedMetadata(messageId);
+
+    expect(metadata?.[0]).toMatchObject({
+      kind: 'open_graph',
+      title: 'fetched page'
+    });
+  });
+
   test('should refuse a public link that redirects to a private address', async () => {
-    const content = `look at https://${PREVIEW_HOST}/to-private`;
+    const content = `look at ${previewUrl}/to-private`;
     const messageId = await insertMessage(content);
 
     const result = await processMessageMetadata(content, messageId);
@@ -183,7 +205,7 @@ describe('link preview redirects', () => {
   });
 
   test('should follow a redirect that stays on a public address', async () => {
-    const content = `look at https://${PREVIEW_HOST}/to-public`;
+    const content = `look at ${previewUrl}/to-public`;
     const messageId = await insertMessage(content);
 
     await processMessageMetadata(content, messageId);

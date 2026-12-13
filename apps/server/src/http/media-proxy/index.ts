@@ -1,9 +1,8 @@
 import { RateLimiter } from '@sharkord/shared';
 import http from 'http';
-import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
-import type { ReadableStream } from 'stream/web';
 import { getSettings } from '../../db/queries/server';
+import { fetchPublicUrl } from '../../helpers/fetch-public-url';
 import type { getWsInfo } from '../../helpers/get-ws-info';
 import { INLINE_MIME_TYPES } from '../../helpers/inline-mime-types';
 import { MEDIA_PROXY_PATH, verifyMediaUrl } from '../../helpers/media-proxy';
@@ -11,12 +10,7 @@ import { getRateLimit } from '../../helpers/rate-limits';
 import { logger } from '../../logger';
 import { createRateLimiter } from '../../utils/rate-limiters/rate-limiter';
 import { enforceHttpRateLimit, sendJsonError } from '../helpers';
-import {
-  createSizeLimiter,
-  fetchPublicMedia,
-  getMimeType,
-  getTotalSize
-} from './helpers';
+import { createSizeLimiter, getMimeType, getTotalSize } from './helpers';
 
 const mediaProxyRateLimiter = createRateLimiter({
   getLimit: () => getRateLimit(RateLimiter.MEDIA_PROXY)
@@ -66,15 +60,15 @@ const mediaProxyRouteHandler = async (
     storageMediaProxyTimeoutSeconds * 1000
   );
 
-  let upstream: Response | undefined;
+  const { range } = req.headers;
+  let upstream: Awaited<ReturnType<typeof fetchPublicUrl>>;
 
   try {
-    upstream = await fetchPublicMedia(
-      mediaUrl,
-      req.headers.range,
-      storageMediaProxyMaxRedirects,
-      controller.signal
-    );
+    upstream = await fetchPublicUrl(mediaUrl, {
+      headers: range ? { range } : undefined,
+      maxRedirects: storageMediaProxyMaxRedirects,
+      signal: controller.signal
+    });
   } catch {
     upstream = undefined;
   } finally {
@@ -87,27 +81,19 @@ const mediaProxyRouteHandler = async (
     return;
   }
 
-  const isOk = upstream.status === 200 || upstream.status === 206;
   const mimeType = getMimeType(upstream.headers.get('content-type'));
   const totalSize = getTotalSize(upstream.headers);
   const { body } = upstream;
 
-  if (!isOk || !body) {
-    await body?.cancel();
-    sendJsonError(res, 502, 'Could not load media');
-
-    return;
-  }
-
   if (!INLINE_MIME_TYPES.includes(mimeType)) {
-    await body.cancel();
+    body.destroy();
     sendJsonError(res, 415, 'Unsupported media type');
 
     return;
   }
 
   if (totalSize !== undefined && totalSize > storageMediaProxyMaxSize) {
-    await body.cancel();
+    body.destroy();
     sendJsonError(res, 413, 'Media is too large');
 
     return;
@@ -128,11 +114,7 @@ const mediaProxyRouteHandler = async (
   res.writeHead(upstream.status, headers);
 
   try {
-    await pipeline(
-      Readable.fromWeb(body as ReadableStream),
-      createSizeLimiter(storageMediaProxyMaxSize),
-      res
-    );
+    await pipeline(body, createSizeLimiter(storageMediaProxyMaxSize), res);
   } catch (error) {
     logger.debug('Media proxy stream ended early: %s', error);
     res.destroy();
