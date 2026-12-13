@@ -1,15 +1,26 @@
 import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
-import { setPluginsLoading } from '@/features/app/actions';
+import { setPluginsLoading, updatePluginUi } from '@/features/app/actions';
 import { useIsConnected } from '@/features/server/hooks';
 import { processPluginComponents } from '@/features/server/plugins/actions';
 import { connectedSelector } from '@/features/server/selectors';
 import { store } from '@/features/store';
 import { getServerUrl } from '@/helpers/get-file-url';
 import { PluginSlot } from '@sharkord/shared';
-import { memo, useCallback, useEffect } from 'react';
+import { MEDIA_QUERY, useMediaQuery } from '@sharkord/ui';
+import { memo, useCallback, useContext, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ThemeProviderContext } from '../theme-provider/context';
 
 const PluginsController = memo(() => {
   const connected = useIsConnected();
+  const { i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? i18n.language;
+  const { resolvedTheme } = useContext(ThemeProviderContext);
+  const isMobile = !useMediaQuery(MEDIA_QUERY.md);
+
+  useEffect(() => {
+    updatePluginUi({ language, theme: resolvedTheme, isMobile });
+  }, [language, resolvedTheme, isMobile]);
 
   const fetchPlugins = useCallback(async () => {
     try {

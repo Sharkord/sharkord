@@ -13,7 +13,7 @@ import {
   useCurrentVoiceChannelId
 } from './channels/hooks';
 import { channelReadStateByIdSelector } from './channels/selectors';
-import { getConversationKey, rolesCan } from './helpers';
+import { channelAllows, getConversationKey, rolesCan } from './helpers';
 import {
   activeFullscreenPluginIdSelector,
   activePluginPageIdSelector,
@@ -108,42 +108,23 @@ export const useCan = () => {
   return can;
 };
 
-// a moderator move can put the user in a voice channel they cannot see, where the
-// server still honours these, so VIEW must not gate them there
-const VOICE_CHANNEL_PERMISSIONS = new Set([
-  ChannelPermission.SPEAK,
-  ChannelPermission.WEBCAM,
-  ChannelPermission.SHARE_SCREEN
-]);
-
 export const useChannelCan = (channelId: number | undefined) => {
-  const ownUserRoles = useChannelPermissionsById(channelId || -1);
+  const access = useChannelPermissionsById(channelId || -1);
   const isOwner = useIsOwnUserOwner();
   const channel = useChannelById(channelId || -1);
   const currentVoiceChannelId = useCurrentVoiceChannelId();
 
-  const can = useCallback(
-    (permission: ChannelPermission) => {
-      if (isOwner || !channel || !channel?.private) return true;
-
-      const isInVoiceChannel =
-        channelId !== undefined && channelId === currentVoiceChannelId;
-      const ignoreView =
-        isInVoiceChannel && VOICE_CHANNEL_PERMISSIONS.has(permission);
-
-      // if VIEW is false, no other permission matters
-      if (
-        !ignoreView &&
-        ownUserRoles.permissions[ChannelPermission.VIEW_CHANNEL] === false
-      )
-        return false;
-
-      return ownUserRoles.permissions[permission] === true;
-    },
-    [ownUserRoles, isOwner, channel, channelId, currentVoiceChannelId]
+  return useCallback(
+    (permission: ChannelPermission) =>
+      channelAllows(
+        channel,
+        access.permissions,
+        isOwner,
+        currentVoiceChannelId,
+        permission
+      ),
+    [access, isOwner, channel, currentVoiceChannelId]
   );
-
-  return can;
 };
 
 // Returns true if the user can view at least one of the channels in the category

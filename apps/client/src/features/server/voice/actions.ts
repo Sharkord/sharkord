@@ -64,6 +64,9 @@ const syncOwnServerMute = (
   updateOwnVoiceState({ serverMuted: false });
 };
 
+export const setUserSpeaking = (userId: number, speaking: boolean) =>
+  store.dispatch(serverSliceActions.setUserSpeaking({ userId, speaking }));
+
 export const addUserToVoiceChannel = (
   userId: number,
   channelId: number,

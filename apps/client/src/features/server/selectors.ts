@@ -1,6 +1,7 @@
 import type { TConversationKey } from '@/types';
 import { createSelector } from '@reduxjs/toolkit';
 import {
+  ChannelPermission,
   OWNER_ROLE_ID,
   Permission,
   PLUGIN_NOTIFICATIONS_CAPABILITY,
@@ -13,14 +14,18 @@ import {
   type TPluginStoreState
 } from '@sharkord/shared';
 import { createCachedSelector } from 're-reselect';
+import { shallowEqual } from 'react-redux';
 import {
   appLoadingSelector,
   hotkeysEnabledSelector,
   isAutoConnectingSelector,
   loadingPluginsSelector,
+  pluginUiSelector,
   selectedDmChannelIdSelector,
   selectedThreadSelector,
-  threadSidebarDataSelector
+  threadSidebarDataSelector,
+  threadSidebarOpenSelector,
+  voiceChatSidebarOpenSelector
 } from '../app/selectors';
 import type { IRootState } from '../store';
 import { categoriesSelector } from './categories/selectors';
@@ -38,6 +43,7 @@ import { emojisSelector } from './emojis/selectors';
 import {
   canUsePluginRule,
   canViewChannel,
+  channelAllows,
   getConversationKey,
   hasUnreadMentionInMessages,
   isFatalDisconnect,
@@ -67,6 +73,7 @@ import {
 } from './users/selectors';
 import {
   ownVoiceStateSelector,
+  speakingUserIdsSelector,
   voiceChannelStateSelector,
   voiceMapSelector
 } from './voice/selectors';
@@ -382,7 +389,7 @@ export const desktopConnectionStateSelector = createSelector(
   }
 );
 
-export const totalHasUnreadMentionsSelector = createSelector(
+const unreadMentionChannelIdsSelector = createSelector(
   [
     visibleChannelsSelector,
     channelsReadStatesSelector,
@@ -390,21 +397,249 @@ export const totalHasUnreadMentionsSelector = createSelector(
     ownUserIdSelector,
     ownUserRoleIdsSelector
   ],
-  (channels, readStates, messagesMap, ownUserId, ownRoleIds) =>
-    channels.some((channel) => {
-      const unreadCount = readStates[channel.id] ?? 0;
+  (channels, counts, messages, ownId, roles) => {
+    const ids: number[] = [];
 
-      if (channel.isDm) {
-        return unreadCount > 0;
+    for (const channel of channels) {
+      const count = counts[channel.id] ?? 0;
+
+      if (!count) continue;
+
+      const key = getConversationKey({ channelId: channel.id });
+
+      if (
+        channel.isDm ||
+        hasUnreadMentionInMessages(count, messages[key] ?? [], ownId, roles)
+      ) {
+        ids.push(channel.id);
       }
+    }
 
-      return hasUnreadMentionInMessages(
-        unreadCount,
-        messagesMap[getConversationKey({ channelId: channel.id })] ?? [],
-        ownUserId,
-        ownRoleIds
+    return ids;
+  },
+  { memoizeOptions: { resultEqualityCheck: shallowEqual } }
+);
+
+export const totalHasUnreadMentionsSelector = createSelector(
+  unreadMentionChannelIdsSelector,
+  (ids) => ids.length > 0
+);
+
+const pluginThreadSelector = createSelector(
+  [
+    threadSidebarDataSelector,
+    threadsOpenSelector,
+    selectedThreadSelector,
+    visibleChannelsSelector
+  ],
+  (sidebar, threadsOpen, selected, channels) => {
+    const thread = sidebar.isOpen ? sidebar : selected;
+
+    if (!sidebar.isOpen && !threadsOpen) return undefined;
+    if (!thread?.channelId || !thread.parentMessageId) return undefined;
+
+    const { channelId, parentMessageId } = thread;
+
+    if (!channels.some((channel) => channel.id === channelId)) return undefined;
+
+    return { channelId, parentMessageId };
+  }
+);
+
+const pluginDmSelector = createSelector(
+  [dmsOpenSelector, selectedDmChannelIdSelector, visibleChannelsSelector],
+  (open, id, channels) => {
+    if (!open || !id) return undefined;
+
+    return channels.some((channel) => channel.id === id && channel.isDm)
+      ? id
+      : undefined;
+  }
+);
+
+const pluginChatSelector = createSelector(
+  [
+    visibleChannelsSelector,
+    selectedChannelIdSelector,
+    dmsOpenSelector,
+    pluginDmSelector
+  ],
+  (channels, selectedId, dmsOpen, dmId) => {
+    const channelId = dmsOpen ? dmId : selectedId;
+
+    if (!channelId || !channels.some((channel) => channel.id === channelId)) {
+      return undefined;
+    }
+
+    return getConversationKey({ channelId });
+  }
+);
+
+const pluginThreadKeySelector = createSelector(
+  pluginThreadSelector,
+  (thread) => thread && getConversationKey(thread)
+);
+
+const pluginTypingSelector = (
+  keySelector: (state: IRootState) => TConversationKey | undefined
+) =>
+  createSelector(
+    (state: IRootState) => {
+      const key = keySelector(state);
+
+      if (!key) return DEFAULT_ARRAY as TPluginStoreState['users'];
+
+      return typingUsersByConversationKeySelector(state, key);
+    },
+    (users) => users.map(({ id }) => id),
+    { memoizeOptions: { resultEqualityCheck: shallowEqual } }
+  );
+
+const NO_PINS: TPluginStoreState['loadedPinnedMessages'] = [];
+
+const pluginPinsSelector = createSelector(
+  (state: IRootState) => {
+    const key = pluginChatSelector(state);
+    const messages = messagesMapSelector(state);
+
+    if (key && messages[key]) return messages[key];
+
+    return NO_PINS;
+  },
+  (messages) => {
+    const pins = messages.filter((message) => message.pinned);
+
+    return pins.length ? pins : NO_PINS;
+  },
+  { memoizeOptions: { resultEqualityCheck: shallowEqual } }
+);
+
+const pluginUnreadSelector = createSelector(
+  [visibleChannelsSelector, channelsReadStatesSelector],
+  (channels, counts) => {
+    const unreadCounts: Record<number, number> = {};
+
+    for (const { id } of channels) {
+      unreadCounts[id] = counts[id] ?? 0;
+    }
+
+    return unreadCounts;
+  }
+);
+
+const pluginVoiceSelector = createSelector(
+  [visibleChannelsSelector, voiceMapSelector],
+  (channels, voice) => {
+    const visible: TPluginStoreState['voiceMap'] = {};
+
+    for (const { id } of channels) {
+      if (voice[id]) visible[id] = voice[id];
+    }
+
+    return visible;
+  }
+);
+
+const pluginSpeakersSelector = createSelector(
+  [speakingUserIdsSelector, currentVoiceChannelIdSelector, pluginVoiceSelector],
+  (ids, channelId, voiceMap) => {
+    const users = channelId && voiceMap[channelId]?.users;
+
+    if (!users) return DEFAULT_ARRAY as number[];
+
+    return ids.filter((id) => !!users[id]);
+  },
+  { memoizeOptions: { resultEqualityCheck: shallowEqual } }
+);
+
+const pluginPermissionsSelector = createSelector(
+  [ownUserRolesSelector, isOwnUserOwnerSelector],
+  (roles, owner) => {
+    const permissions = Object.values(Permission);
+
+    return permissions.filter((permission) =>
+      rolesCan(roles, owner, permission)
+    );
+  }
+);
+
+const pluginChannelPermissionsSelector = createSelector(
+  [
+    visibleChannelsSelector,
+    channelPermissionsSelector,
+    isOwnUserOwnerSelector,
+    currentVoiceChannelIdSelector
+  ],
+  (channels, access, owner, currentId) => {
+    const result: TPluginStoreState['channelPermissions'] = {};
+    const permissions = Object.values(ChannelPermission);
+
+    for (const channel of channels) {
+      result[channel.id] = permissions.filter((permission) =>
+        channelAllows(
+          channel,
+          access[channel.id]?.permissions,
+          owner,
+          currentId,
+          permission
+        )
       );
-    })
+    }
+
+    return result;
+  }
+);
+
+const pluginNavigationSelector = createSelector(
+  [
+    pluginDmSelector,
+    pluginThreadSelector,
+    activeFullscreenPluginIdSelector,
+    activePluginPageIdSelector,
+    threadSidebarOpenSelector,
+    voiceChatSidebarOpenSelector
+  ],
+  (
+    selectedDmChannelId,
+    activeThread,
+    activeFullscreenPluginId,
+    activePluginPageId,
+    threadSidebarOpen,
+    voiceChatSidebarOpen
+  ) => ({
+    selectedDmChannelId,
+    activeThread,
+    activeFullscreenPluginId,
+    activePluginPageId,
+    threadSidebarOpen,
+    voiceChatSidebarOpen
+  })
+);
+
+const pluginMessagesSelector = createSelector(
+  [
+    pluginUnreadSelector,
+    totalUnreadCountSelector,
+    unreadMentionChannelIdsSelector,
+    pluginTypingSelector(pluginChatSelector),
+    pluginTypingSelector(pluginThreadKeySelector),
+    pluginPinsSelector
+  ],
+  (
+    unreadCounts,
+    totalUnreadCount,
+    unreadMentionChannelIds,
+    typingUserIds,
+    threadTypingUserIds,
+    loadedPinnedMessages
+  ) => ({
+    unreadCounts,
+    totalUnreadCount,
+    unreadMentionChannelIds,
+    typingUserIds,
+    threadTypingUserIds,
+    loadedPinnedMessages
+  })
 );
 
 // memoized because plugins are told to read this through the store's getState,
@@ -424,7 +659,14 @@ export const mapStateToPluginState = createSelector(
     currentVoiceChannelIdSelector,
     ownVoiceStateSelector,
     hotkeysEnabledSelector,
-    publicServerSettingsSelector
+    publicServerSettingsSelector,
+    pluginNavigationSelector,
+    pluginMessagesSelector,
+    pluginPermissionsSelector,
+    pluginChannelPermissionsSelector,
+    pluginVoiceSelector,
+    pluginSpeakersSelector,
+    pluginUiSelector
   ],
   (
     users,
@@ -438,8 +680,22 @@ export const mapStateToPluginState = createSelector(
     currentVoiceChannelId,
     ownVoiceState,
     hotkeysEnabled,
-    publicSettings
+    publicSettings,
+    navigation,
+    messages,
+    permissions,
+    channelPermissions,
+    voiceMap,
+    speakingUserIds,
+    ui
   ): TPluginStoreState => ({
+    ...navigation,
+    ...messages,
+    ...ui,
+    permissions,
+    channelPermissions,
+    voiceMap,
+    speakingUserIds,
     users,
     channels,
     categories,

@@ -36,6 +36,7 @@ import { MEDIA_QUERY, useMediaQuery } from '@sharkord/ui';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ContentWrapper } from './content-wrapper';
 import { PreventBrowser } from './prevent-browser';
+import { usePluginSidebarState } from './use-plugin-sidebar-state';
 
 const ServerView = memo(() => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -145,6 +146,12 @@ const ServerView = memo(() => {
       isMobileUsersOpen
     ]
   );
+
+  usePluginSidebarState({
+    isMobileMenuOpen,
+    isChannelListHome,
+    rightSidebarOpen: mainContent.isMembersOpen
+  });
 
   const swipeHandlers = useSwipeGestures({
     onSwipeRight: handleSwipeRight,

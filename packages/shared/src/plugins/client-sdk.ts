@@ -2,15 +2,17 @@ import type {
   TPluginNotification,
   TPluginNotificationTarget
 } from '../notifications';
+import type { ChannelPermission, Permission } from '../statics/permissions';
 import type {
   TCategory,
   TChannel,
   TJoinedEmoji,
+  TJoinedMessage,
   TJoinedPublicUser,
   TJoinedRole
 } from '../tables';
 import type { TPublicServerSettings } from '../types';
-import type { TVoiceUserState } from '../voice';
+import type { TVoiceMap, TVoiceUserState } from '../voice';
 import type { PluginCapabilityType } from './capabilities';
 import type { TPluginMetadata } from './manifest';
 
@@ -19,26 +21,71 @@ import type { TPluginMetadata } from './manifest';
  * `store.getState()`. A snapshot, not live: subscribe to be told it changed.
  */
 export type TPluginStoreState = {
+  /** public profiles known to the client. */
   users: TJoinedPublicUser[];
+  /** channel metadata known to the client. */
   channels: TChannel[];
+  /** categories in the channel list. */
   categories: TCategory[];
+  /** server roles and their global permissions. */
   roles: TJoinedRole[];
+  /** custom server emojis. */
   emojis: TJoinedEmoji[];
+  /** metadata for loaded plugins. */
   plugins: TPluginMetadata[];
+  /** signed-in user ID, absent before sign-in. */
   ownUserId: number | undefined;
+  /** channel selected in the server view. */
   selectedChannelId: number | undefined;
+  /** direct message currently open in the main view. */
+  selectedDmChannelId: number | undefined;
+  /** open sidebar thread or the thread selected in the threads view. */
+  activeThread: { channelId: number; parentMessageId: number } | undefined;
+  /** plugin showing a full-screen view, including legacy views. */
+  activeFullscreenPluginId: string | undefined;
+  /** page within the active plugin, absent for legacy views. */
+  activePluginPageId: string | undefined;
+  /** voice channel joined on this device. */
   currentVoiceChannelId: number | undefined;
-  /**
-   * the user's own mic and sound mute, camera and screen share. only
-   * meaningful while `currentVoiceChannelId` is set. `soundMuted` is deafen:
-   * audio a plugin plays for the call should stay silent while it is true
-   */
+  /** local voice controls while connected. silence plugin audio when soundMuted is true. */
   ownVoiceState: TVoiceUserState;
-  /**
-   * whether the user turned hotkeys on in their settings. hide controls for
-   * binding keys while it is false: a bound key does nothing then
-   */
+  /** participants and their voice states by visible channel ID, then user ID under users. */
+  voiceMap: TVoiceMap;
+  /** participants detected speaking locally in the current call. */
+  speakingUserIds: number[];
+  /** unread messages per visible channel, including DMs. */
+  unreadCounts: Record<number, number>;
+  /** total unread messages across visible channels and DMs. */
+  totalUnreadCount: number;
+  /** visible channels with unread mentions in loaded messages, including unread DMs. */
+  unreadMentionChannelIds: number[];
+  /** other users typing in the selected channel or DM. */
+  typingUserIds: number[];
+  /** other users typing in the active thread. */
+  threadTypingUserIds: number[];
+  /** pinned messages in the loaded history of the selected channel or DM. */
+  loadedPinnedMessages: TJoinedMessage[];
+  /** global permissions granted to the signed-in user. */
+  permissions: Permission[];
+  /** channel permissions by visible channel ID. global requirements still apply. */
+  channelPermissions: Record<number, ChannelPermission[]>;
+  /** active color scheme. */
+  theme: 'light' | 'dark';
+  /** current interface language code. */
+  language: string;
+  /** whether the channel list uses the mobile layout. */
+  isMobile: boolean;
+  /** whether the channel list is visible. */
+  leftSidebarOpen: boolean;
+  /** whether the member list is visible. */
+  rightSidebarOpen: boolean;
+  /** whether a thread is open in the sidebar. */
+  threadSidebarOpen: boolean;
+  /** whether the voice chat sidebar is open. */
+  voiceChatSidebarOpen: boolean;
+  /** whether the user enabled keyboard shortcuts. */
   hotkeysEnabled: boolean;
+  /** public settings advertised by the server. */
   publicSettings: TPublicServerSettings | undefined;
 };
 

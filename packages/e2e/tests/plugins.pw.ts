@@ -289,6 +289,15 @@ test('plugin navigation opens visible pages, messages and threads', async ({
   const pluginPage = page.getByTestId('e2e-plugin-page');
   await expect(pluginPage).toBeVisible();
 
+  const active = await page.evaluate(() => {
+    const { activeFullscreenPluginId, activePluginPageId } =
+      window.__SHARKORD_STORE__.getState();
+
+    return [activeFullscreenPluginId, activePluginPageId];
+  });
+
+  expect(active).toEqual(['e2e-plugin', 'navigation']);
+
   await page.evaluate(() => {
     const { actions } = window.__SHARKORD_STORE__;
     actions.openPluginPage('e2e-plugin', 'missing');
@@ -305,6 +314,14 @@ test('plugin navigation opens visible pages, messages and threads', async ({
   });
   const thread = page.getByTestId(TestId.THREAD_VIEW);
   await expect(thread).toBeVisible();
+  const activeThread = await page.evaluate(() => {
+    const state = window.__SHARKORD_STORE__.getState();
+
+    return state.activeThread;
+  });
+
+  expect(activeThread).toEqual({ channelId: 1, parentMessageId: 1 });
+
   const replyText = `navigation reply ${Date.now()}`;
   await sendMessage(thread, replyText);
   const reply = messageByText(thread, replyText);
@@ -366,6 +383,14 @@ test('plugin navigation opens profiles, settings and direct messages', async ({
   await expect(entry).toBeHidden();
   const dm = dmItem(page, 'Test User');
   await expect(dm).toBeVisible();
+
+  const dmId = await page.evaluate(() => {
+    const state = window.__SHARKORD_STORE__.getState();
+
+    return state.selectedDmChannelId;
+  });
+
+  expect(dmId).toBe(channelId);
 
   const content = `navigation dm ${Date.now()}`;
   await sendMessage(page, content);
@@ -719,4 +744,34 @@ test('plugin context menus resolve current plugin state on each opening', async 
   await expect(page.getByRole('menuitem', { name: /Unsave/ })).toBeVisible();
   await expect(saved).toBeVisible();
   await expect(copy).toBeDisabled();
+});
+
+test('plugin store follows the server layout and locale', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openChannel(page, 'General');
+
+  const layout = () =>
+    page.evaluate(() => {
+      const { isMobile, leftSidebarOpen, rightSidebarOpen, language, theme } =
+        window.__SHARKORD_STORE__.getState();
+
+      return { isMobile, leftSidebarOpen, rightSidebarOpen, language, theme };
+    });
+
+  await expect.poll(layout).toMatchObject({
+    isMobile: false,
+    leftSidebarOpen: true,
+    rightSidebarOpen: true,
+    theme: 'dark',
+    language: 'en'
+  });
+
+  await page.setViewportSize({ width: 390, height: 800 });
+
+  await expect.poll(layout).toMatchObject({
+    isMobile: true,
+    leftSidebarOpen: false,
+    rightSidebarOpen: false
+  });
 });

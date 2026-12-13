@@ -77,6 +77,7 @@ export interface IServerState {
     [conversationKey: string]: number[];
   };
   voiceMap: TVoiceMap;
+  speakingUserIds: number[];
   voiceReactions: {
     [userId: number]: TVoiceReaction[];
   };
@@ -131,6 +132,7 @@ const initialState: IServerState = {
   loadingInfo: false,
   typingMap: {},
   voiceMap: {},
+  speakingUserIds: [],
   voiceReactions: {},
   externalStreamsMap: {},
   ownVoiceState: {
@@ -651,6 +653,19 @@ export const serverSlice = createSlice({
       if (action.payload) closeMainViews(state);
 
       state.selectedChannelId = action.payload;
+    },
+    setUserSpeaking: (
+      state,
+      { payload }: PayloadAction<{ userId: number; speaking: boolean }>
+    ) => {
+      const { userId, speaking } = payload;
+      const index = state.speakingUserIds.indexOf(userId);
+
+      if (speaking && index === -1) {
+        state.speakingUserIds.push(userId);
+      } else if (!speaking && index !== -1) {
+        state.speakingUserIds.splice(index, 1);
+      }
     },
     setCurrentVoiceChannelId: (
       state,
