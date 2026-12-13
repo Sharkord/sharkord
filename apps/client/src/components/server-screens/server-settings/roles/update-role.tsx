@@ -98,8 +98,8 @@ const UpdateRole = memo(
         toast.success(t('roleDeleted'));
         refetch();
         setSelectedRoleId(undefined);
-      } catch {
-        toast.error(t('roleDeleteFailed'));
+      } catch (error) {
+        toast.error(getTrpcError(error, t('roleDeleteFailed')));
       }
     }, [selectedRole.id, refetch, setSelectedRoleId, t]);
 
@@ -155,7 +155,7 @@ const UpdateRole = memo(
                 icon={Star}
                 size="sm"
                 variant="ghost"
-                disabled={selectedRole.isDefault}
+                disabled={selectedRole.isDefault || isOwnerRole}
                 onClick={onSetAsDefaultRole}
               />
             </Tooltip>

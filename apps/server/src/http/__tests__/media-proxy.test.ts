@@ -23,6 +23,9 @@ const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]);
 const VIDEO_BYTES = new Uint8Array(Array.from({ length: 100 }, (_, i) => i));
 // the size tests lower the limit to the smallest one allowed, so they stay small
 const SMALL_LIMIT = STORAGE_MIN_MEDIA_PROXY_MAX_SIZE;
+// passes the public check as the upstream address but has no real dns record, so the
+// proxy can only reach it by connecting to the address the check returned
+const PINNED_HOST = 'pinned.invalid';
 
 // the upstream is a local server, so it sits on loopback. 127.0.0.1 is made to pass the
 // public address check, while `localhost` keeps going through the real one and stands in
@@ -39,6 +42,14 @@ beforeAll(() => {
       const { pathname } = new URL(req.url);
 
       switch (pathname) {
+        case '/pinned.png':
+          if (!req.headers.get('host')?.startsWith(`${PINNED_HOST}:`)) {
+            return new Response('wrong host', { status: 404 });
+          }
+
+          return new Response(PNG_BYTES, {
+            headers: { 'Content-Type': 'image/png' }
+          });
         case '/cat.png':
           return new Response(PNG_BYTES, {
             headers: { 'Content-Type': 'image/png', 'Set-Cookie': 'a=b' }
@@ -132,7 +143,9 @@ beforeEach(() => {
   const originalResolve = network.resolvePublicAddress;
 
   spyOn(network, 'resolvePublicAddress').mockImplementation((hostname) => {
-    if (hostname === '127.0.0.1') return Promise.resolve('127.0.0.1');
+    if (hostname === '127.0.0.1' || hostname === PINNED_HOST) {
+      return Promise.resolve('127.0.0.1');
+    }
 
     return originalResolve(hostname);
   });
@@ -215,6 +228,15 @@ describe('/media-proxy', () => {
 
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({ error: 'Could not load media' });
+  });
+
+  test('should connect to the checked address instead of resolving the host again', async () => {
+    const response = await fetch(
+      `${testsBaseUrl}${buildMediaProxyUrl(`http://${PINNED_HOST}:${upstream.port}/pinned.png`)}`
+    );
+
+    expect(response.status).toBe(200);
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(PNG_BYTES);
   });
 
   test('should refuse a public url that redirects to an internal address', async () => {
