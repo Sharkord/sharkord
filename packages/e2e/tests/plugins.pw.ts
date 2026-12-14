@@ -844,6 +844,125 @@ test('plugin store follows the server layout and locale', async ({ page }) => {
   });
 });
 
+test('composer attachments share native previews and stay scoped to the draft', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openChannel(page, 'General');
+
+  const editor = page.getByTestId(TestId.MESSAGE_COMPOSE_EDITOR);
+  const main = page.getByTestId('draft-main');
+  const attach = main.getByText('Attach', { exact: true });
+  const remove = main.getByText('Remove', { exact: true });
+  const other = main.getByText('Remove other');
+  const discard = main.getByText('Discard');
+  const preview = page.getByText('plugin.txt', { exact: true });
+
+  await editor.pressSequentially('Keep this');
+  await attach.dispatchEvent('click');
+  await expect(preview).toBeVisible();
+  await expect(main).toHaveAttribute('data-uploading', 'false');
+
+  await expect(main).toHaveAttribute('data-attached', 'true');
+  const files = await main.getAttribute('data-files');
+
+  expect(JSON.parse(files!)).toEqual([
+    { id: expect.any(String), name: 'plugin.txt', size: 6 }
+  ]);
+  await expect(main).toHaveAttribute('data-other-files', '0');
+  await other.dispatchEvent('click');
+  await expect(preview).toBeVisible();
+  await remove.dispatchEvent('click');
+  await expect(preview).toHaveCount(0);
+
+  const input = page.locator('.compose-container input[type=file]');
+  await input.setInputFiles({
+    name: 'native.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('native')
+  });
+  await expect(main).toHaveAttribute('data-files', /native.txt/);
+  await expect(main).toHaveAttribute('data-uploading', 'false');
+  await attach.dispatchEvent('click');
+  await expect(preview).toBeVisible();
+  await expect(main).toHaveAttribute('data-uploading', 'false');
+  await discard.dispatchEvent('click');
+  await expect(main).toHaveAttribute('data-files', '[]');
+  await expect(preview).toHaveCount(0);
+  await expect(editor).toHaveText('Keep this');
+});
+
+test('discarded composer attachments stay removed when the upload finishes', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openChannel(page, 'General');
+
+  const main = page.getByTestId('draft-main');
+  const attach = main.getByText('Attach', { exact: true });
+  const discard = main.getByText('Discard');
+  const pending = Promise.withResolvers<void>();
+  const started = Promise.withResolvers<void>();
+
+  await page.route('**/upload', async (route) => {
+    started.resolve();
+    await pending.promise;
+    await route.continue();
+  });
+
+  await attach.dispatchEvent('click');
+  await started.promise;
+  await expect(main).toHaveAttribute('data-uploading', 'true');
+  await expect(main).toHaveAttribute('data-files', /"progress":/);
+  await discard.dispatchEvent('click');
+  await expect(main).toHaveAttribute('data-uploading', 'false');
+
+  pending.resolve();
+  await expect(main).toHaveAttribute('data-attached', 'false');
+
+  await expect(main).toHaveAttribute('data-files', '[]');
+});
+
+test('concurrent plugin uploads reserve attachment slots before completion', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openChannel(page, 'General');
+
+  const main = page.getByTestId('draft-main');
+  const attach = main.getByText('Attach', { exact: true });
+  const pending = Promise.withResolvers<void>();
+
+  await page.route('**/upload', async (route) => {
+    await pending.promise;
+    await route.abort();
+  });
+
+  const limit = await page.evaluate(() => {
+    const state = window.__SHARKORD_STORE__.getState();
+
+    return state.publicSettings!.storageMaxFilesPerMessage;
+  });
+
+  try {
+    const uploads = Array.from({ length: limit + 1 }, () =>
+      attach.dispatchEvent('click')
+    );
+
+    await Promise.all(uploads);
+
+    await expect(main).toHaveAttribute('data-attached', 'false');
+    const files = await main.getAttribute('data-files');
+
+    expect(JSON.parse(files!)).toHaveLength(limit);
+  } finally {
+    pending.resolve();
+  }
+
+  await expect(main).toHaveAttribute('data-uploading', 'false');
+  await expect(main).toHaveAttribute('data-files', '[]');
+});
+
 test('composer plugins edit the selection as literal text and isolate thread drafts', async ({
   page
 }) => {
@@ -858,6 +977,11 @@ test('composer plugins edit the selection as literal text and isolate thread dra
   await editor.pressSequentially('abcd');
   await editor.press('ArrowLeft');
   await editor.press('Shift+ArrowLeft');
+
+  // the formatting menu confirms that ProseMirror has received the selection.
+  const bold = page.getByTitle('Bold', { exact: true });
+  await expect(bold).toBeVisible();
+
   await editor.blur();
   await insert.dispatchEvent('click');
 

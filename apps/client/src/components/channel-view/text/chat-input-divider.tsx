@@ -19,8 +19,6 @@ type TChatInputDividerProps = {
   defaultMaxHeightVh: number;
 };
 
-// TODO: this should probably be included inside MessageCompose and not as a separate component
-// since it's tightly coupled to the compose container and its resizing behavior
 const ChatInputDivider = ({
   composeContainerRef,
   scrollToBottom,

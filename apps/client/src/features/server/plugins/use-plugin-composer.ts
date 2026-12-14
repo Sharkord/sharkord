@@ -11,7 +11,16 @@ import {
   useSyncExternalStore
 } from 'react';
 
-type TComposerContext = TConversation & { editor: Editor | null };
+type TComposerContext = TConversation & { editor: Editor | null } & Pick<
+    TPluginComposer,
+    | 'attachments'
+    | 'isUploading'
+    | 'addAttachment'
+    | 'removeAttachment'
+    | 'clearAttachments'
+  >;
+
+const EMPTY_ATTACHMENTS: TPluginComposer['attachments'] = [];
 
 const PluginComposerContext = createContext<TComposerContext | null>(null);
 
@@ -38,22 +47,25 @@ const usePluginComposer = (
 ): TPluginComposer => {
   const composer = useContext(PluginComposerContext);
 
-  const editor =
+  const matching =
     composer &&
     composer.channelId === channelId &&
     composer.parentMessageId === parentMessageId
-      ? composer.editor
+      ? composer
       : null;
 
-  const active = useRef<Editor | null>(null);
+  const editor = matching?.editor ?? null;
+  const attachments = matching?.attachments ?? EMPTY_ATTACHMENTS;
+  const isUploading = matching?.isUploading ?? false;
+  const active = useRef<TComposerContext | null>(null);
 
   useLayoutEffect(() => {
-    active.current = editor;
+    active.current = matching;
 
     return () => {
       active.current = null;
     };
-  }, [editor]);
+  }, [matching]);
 
   const subscribe = useCallback(
     (notify: () => void) => {
@@ -68,11 +80,24 @@ const usePluginComposer = (
 
   const doc = useSyncExternalStore(subscribe, () => editor?.state.doc);
 
+  const fileControls = useMemo(
+    () => ({
+      addAttachment: async (file: File) => {
+        if (!active.current) return false;
+
+        return active.current.addAttachment(file);
+      },
+      removeAttachment: (id: string) => active.current?.removeAttachment(id),
+      clearAttachments: () => active.current?.clearAttachments()
+    }),
+    []
+  );
+
   const controls = useMemo(() => {
     const current = () => {
       if (
         !editor ||
-        active.current !== editor ||
+        active.current?.editor !== editor ||
         editor.isDestroyed ||
         !editor.isEditable
       ) {
@@ -114,6 +139,9 @@ const usePluginComposer = (
   return useMemo(
     () => ({
       ...controls,
+      ...fileControls,
+      attachments,
+      isUploading,
       isAvailable: !!doc,
       isEmpty: editor?.isEmpty ?? true,
       text:
@@ -126,7 +154,7 @@ const usePluginComposer = (
           }
         }) ?? ''
     }),
-    [controls, editor, doc]
+    [controls, fileControls, attachments, isUploading, editor, doc]
   );
 };
 

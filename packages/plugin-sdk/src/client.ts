@@ -3,6 +3,7 @@ import type {
   TContractCommands,
   TContractPush,
   TContractUserData,
+  TPluginAttachment,
   TPluginBackground,
   TPluginComponentsMapBySlotId,
   TPluginComposer,
@@ -232,6 +233,7 @@ export {
   useUserData
 };
 export type {
+  TPluginAttachment,
   TPluginBackground,
   TPluginComponentsMapBySlotId,
   TPluginComposer,

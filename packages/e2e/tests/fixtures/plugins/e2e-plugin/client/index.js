@@ -94,6 +94,16 @@ const ComposerControls = ({ channelId, parentMessageId }) => {
   };
   const replace = () => draft.setText('first\nsecond');
   const target = parentMessageId ? 'thread' : 'main';
+  const [attached, setAttached] = React.useState();
+  const attach = async () => {
+    const file = new File(['sample'], 'plugin.txt', { type: 'text/plain' });
+    const result = await draft.addAttachment(file);
+
+    setAttached(result);
+  };
+  const remove = () => draft.removeAttachment(draft.attachments[0].id);
+  const removeFromOther = () => other.removeAttachment(draft.attachments[0].id);
+
 
   return React.createElement(
     'div',
@@ -102,8 +112,16 @@ const ComposerControls = ({ channelId, parentMessageId }) => {
       'data-text': draft.text,
       'data-empty': draft.isEmpty,
       'data-other': other.text,
+      'data-files': JSON.stringify(draft.attachments),
+      'data-attached': attached,
+      'data-uploading': draft.isUploading,
+      'data-other-files': other.attachments.length,
       hidden: true
     },
+    React.createElement('button', { onClick: attach }, 'Attach'),
+    React.createElement('button', { onClick: remove }, 'Remove'),
+    React.createElement('button', { onClick: removeFromOther }, 'Remove other'),
+    React.createElement('button', { onClick: draft.clearAttachments }, 'Discard'),
     React.createElement('button', { onClick: insert }, 'Insert'),
     React.createElement('button', { onClick: replace }, 'Replace'),
     React.createElement('button', { onClick: draft.clear }, 'Clear')

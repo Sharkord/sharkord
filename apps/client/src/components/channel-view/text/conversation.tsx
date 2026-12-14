@@ -4,7 +4,6 @@ import { useThreadSidebar } from '@/features/app/hooks';
 import { getConversationKey } from '@/features/server/helpers';
 import { useChannelCan, useTypingUsers } from '@/features/server/hooks';
 import { useConversationMessages } from '@/features/server/messages/hooks';
-import { PluginComposerContext } from '@/features/server/plugins/use-plugin-composer';
 import { SoundType } from '@/features/server/types';
 import { playSound } from '@/helpers/sounds';
 import { LocalStorageKey } from '@/helpers/storage';
@@ -20,20 +19,10 @@ import {
   type TJoinedMessage
 } from '@sharkord/shared';
 import { Spinner } from '@sharkord/ui';
-import type { Editor } from '@tiptap/core';
 import { ArrowDown } from 'lucide-react';
-import {
-  memo,
-  useCallback,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode
-} from 'react';
+import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ChatInputDivider } from './chat-input-divider';
-import { DEFAULT_MAX_HEIGHT_VH } from './helpers';
 import { useArrowUpEdit } from './hooks/use-arrow-up-edit';
 import { useScrollController } from './hooks/use-scroll-controller';
 import { useScrollToJumpTarget } from './hooks/use-scroll-to-jump-target';
@@ -85,12 +74,6 @@ const Conversation = memo(
       [channelId, parentMessageId]
     );
 
-    const [editor, setEditor] = useState<Editor | null>(null);
-    const composer = useMemo(
-      () => ({ ...conversation, editor }),
-      [conversation, editor]
-    );
-
     const isThread = !!parentMessageId;
     const conversationKey = getConversationKey(conversation);
     const draftKey = getConversationDraftKey(conversation);
@@ -105,7 +88,6 @@ const Conversation = memo(
       TJoinedMessage | undefined
     >();
     const typingUsers = useTypingUsers(conversation);
-    const composeContainerRef = useRef<HTMLDivElement>(null);
     const { activeThreadMessageId } = useThreadSidebar();
     const {
       composeRef,
@@ -276,36 +258,22 @@ const Conversation = memo(
           </button>
         )}
 
-        <PluginComposerContext.Provider value={composer}>
-          <PluginSlotRenderer
-            slotId={PluginSlot.COMPOSER_ABOVE}
-            props={conversation}
-          />
-          <ChatInputDivider
-            composeContainerRef={composeContainerRef}
-            scrollToBottom={scrollToBottom}
-            isAtBottom={isAtBottom}
-            storageKey={inputStorageKey}
-            defaultMaxHeightVh={DEFAULT_MAX_HEIGHT_VH}
-          />
-
-          <MessageCompose
-            ref={composeRef}
-            editorRef={setEditor}
-            composeContainerRef={composeContainerRef}
-            conversation={conversation}
-            message={newMessage}
-            onMessageChange={setNewMessageHandler}
-            onSend={onSend}
-            onTyping={sendTypingSignal}
-            typingUsers={typingUsers}
-            inputStorageKey={inputStorageKey}
-            onCancelReply={handleCancelReply}
-            replyTarget={replyTarget}
-            onArrowUp={handleArrowUpEdit}
-            onResize={onComposeResize}
-          />
-        </PluginComposerContext.Provider>
+        <MessageCompose
+          ref={composeRef}
+          scrollToBottom={scrollToBottom}
+          isAtBottom={isAtBottom}
+          conversation={conversation}
+          message={newMessage}
+          onMessageChange={setNewMessageHandler}
+          onSend={onSend}
+          onTyping={sendTypingSignal}
+          typingUsers={typingUsers}
+          inputStorageKey={inputStorageKey}
+          onCancelReply={handleCancelReply}
+          replyTarget={replyTarget}
+          onArrowUp={handleArrowUpEdit}
+          onResize={onComposeResize}
+        />
       </>
     );
   }

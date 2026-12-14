@@ -14,8 +14,8 @@ import {
   usePublicServerSettings
 } from '@/features/server/hooks';
 import { useFlatPluginCommands } from '@/features/server/plugins/hooks';
+import { PluginComposerContext } from '@/features/server/plugins/use-plugin-composer';
 import { useUploadFiles } from '@/hooks/use-upload-files';
-import { getTRPCClient } from '@/lib/trpc';
 import type { TConversation, TReplyTarget } from '@/types';
 import type { TJoinedPublicUser, TTempFile } from '@sharkord/shared';
 import {
@@ -37,11 +37,11 @@ import {
   useMemo,
   useRef,
   useState,
-  type Ref,
-  type RefObject
+  type Ref
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { ChatInputDivider } from '../channel-view/text/chat-input-divider';
 import { DEFAULT_MAX_HEIGHT_VH } from '../channel-view/text/helpers';
 import { useMessageAuthorName } from '../channel-view/text/hooks/use-message-author-name';
 import { PreviewFile } from '../channel-view/text/preview-file';
@@ -55,14 +55,14 @@ type TMessageComposeProps = {
   onSend: (message: string, files: TTempFile[]) => Promise<boolean>;
   onTyping: () => void;
   typingUsers: TJoinedPublicUser[];
-  composeContainerRef?: RefObject<HTMLDivElement | null>;
   inputStorageKey?: LocalStorageKey;
   inputDefaultMaxHeightVh?: number;
   replyTarget?: TReplyTarget;
   onCancelReply?: () => void;
   onArrowUp?: () => void;
   onResize?: () => void;
-  editorRef: Ref<Editor | null>;
+  scrollToBottom: () => void;
+  isAtBottom: () => boolean;
   ref?: Ref<TMessageComposeHandle>;
 };
 
@@ -79,14 +79,14 @@ const MessageCompose = memo(
     onSend,
     onTyping,
     typingUsers,
-    composeContainerRef,
     inputStorageKey = LocalStorageKey.CHAT_INPUT_HEIGHT_VH,
     inputDefaultMaxHeightVh = DEFAULT_MAX_HEIGHT_VH,
     replyTarget,
     onCancelReply,
     onArrowUp,
     onResize,
-    editorRef,
+    scrollToBottom,
+    isAtBottom,
     ref
   }: TMessageComposeProps) => {
     const { channelId, parentMessageId } = conversation;
@@ -94,9 +94,9 @@ const MessageCompose = memo(
 
     const { t } = useTranslation('common');
     const sendingRef = useRef(false);
-    const internalContainerRef = useRef<HTMLDivElement | null>(null);
-    const containerRef = composeContainerRef ?? internalContainerRef;
+    const containerRef = useRef<HTMLDivElement>(null);
     const tiptapRef = useRef<TTiptapInputHandle>(null);
+    const [editor, setEditor] = useState<Editor | null>(null);
     const [sending, setSending] = useState(false);
     const can = useCan();
     const channelCan = useChannelCan(channelId);
@@ -142,6 +142,8 @@ const MessageCompose = memo(
     const {
       files,
       displayItems,
+      addAttachment,
+      clearAttachments,
       removeFile,
       clearFiles,
       uploading,
@@ -153,7 +155,6 @@ const MessageCompose = memo(
 
     useFileAwareHeight({
       containerRef,
-      composeContainerRef,
       displayItems,
       inputStorageKey,
       inputDefaultMaxHeightVh
@@ -233,16 +234,40 @@ const MessageCompose = memo(
       tiptapRef.current?.insertEmoji(emoji);
     }, []);
 
-    const onRemoveFileClick = useCallback(
-      async (fileId: string) => {
-        removeFile(fileId);
-
-        const trpc = getTRPCClient();
-
-        await trpc.files.deleteTemporary.mutate({ fileId }).catch(() => {});
-      },
-      [removeFile]
+    const attachments = useMemo(
+      () =>
+        displayItems.map(({ id, name, size, progress }) => ({
+          id,
+          name,
+          size,
+          progress
+        })),
+      [displayItems]
     );
+
+    const composer = useMemo(() => {
+      if (!canSendMessages || sending) return null;
+
+      return {
+        ...conversation,
+        editor,
+        attachments,
+        isUploading: uploading,
+        addAttachment,
+        removeAttachment: removeFile,
+        clearAttachments
+      };
+    }, [
+      canSendMessages,
+      sending,
+      conversation,
+      editor,
+      attachments,
+      uploading,
+      addAttachment,
+      removeFile,
+      clearAttachments
+    ]);
 
     useEffect(() => {
       // focus the input when user clicks on reply
@@ -277,111 +302,121 @@ const MessageCompose = memo(
     }, [onResize, containerRef]);
 
     return (
-      <div
-        ref={containerRef}
-        className="compose-container relative shrink-0 min-h-14 flex flex-col pb-[env(safe-area-inset-bottom)] bg-white/[0.03]"
-      >
-        <UsersTypingIndicator typingUsers={typingUsers} />
-
-        {replyTarget && (
-          <div className="flex items-center justify-between rounded-md border border-border/60 bg-secondary/40 mx-2 mt-3 px-2 py-1 text-xs">
-            <div className="min-w-0 flex items-center gap-1.5 text-muted-foreground">
-              <Reply className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">
-                {t('replyingTo', { username: replyAuthorName })}
-              </span>
-            </div>
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-6 w-6 shrink-0"
-              onClick={onCancelReply}
-              title={t('cancelReply')}
-            >
-              <X className="h-3.5 w-3.5" />
-            </Button>
-          </div>
-        )}
+      <PluginComposerContext.Provider value={composer}>
+        <PluginSlotRenderer
+          slotId={PluginSlot.COMPOSER_ABOVE}
+          props={conversation}
+        />
+        <ChatInputDivider
+          composeContainerRef={containerRef}
+          scrollToBottom={scrollToBottom}
+          isAtBottom={isAtBottom}
+          storageKey={inputStorageKey}
+          defaultMaxHeightVh={inputDefaultMaxHeightVh}
+        />
 
         <div
-          className={`compose-scroll-row flex items-start flex-1 overflow-y-auto cursor-text${uploading ? ' bg-muted' : ''}`}
-          onClick={focusInputOnBackdropClick}
+          ref={containerRef}
+          className="compose-container relative shrink-0 min-h-14 flex flex-col pb-[env(safe-area-inset-bottom)] bg-white/[0.03]"
         >
-          <div className="flex min-w-0 flex-1 flex-col">
-            {uploading && (
-              <div className="flex items-center gap-2 px-2 pt-2">
-                <div className="text-xs text-muted-foreground mb-1">
-                  Uploading files ({filesize(uploadingSize)})
-                  {uploadSpeed > 0 && ` - ${filesize(uploadSpeed)}/s`}
-                </div>
-                <Spinner size="xxs" />
-              </div>
-            )}
-            {displayItems.length > 0 && (
-              <div className="flex gap-1 flex-wrap px-4 pt-4">
-                {displayItems.map((item) => (
-                  <PreviewFile
-                    key={item.id}
-                    item={item}
-                    onRemove={
-                      item.file
-                        ? () => onRemoveFileClick(item.file!.id)
-                        : undefined
-                    }
-                  />
-                ))}
-              </div>
-            )}
-            <TiptapInput
-              ref={tiptapRef}
-              editorRef={editorRef}
-              value={message}
-              placeholder={placeholder}
-              onChange={onMessageChange}
-              onSubmit={handleSend}
-              onTyping={onTyping}
-              onArrowUp={onArrowUp}
-              disabled={uploading || !canSendMessages}
-              readOnly={sending}
-              commands={pluginCommands}
-            />
-          </div>
+          <UsersTypingIndicator typingUsers={typingUsers} />
 
-          <input {...fileInputProps} />
-          <div className="flex items-start pr-4 pt-2 shrink-0 sticky top-0">
-            <PluginSlotRenderer
-              slotId={PluginSlot.CHAT_ACTIONS}
-              props={conversation}
-            />
-
-            <EmojiPicker onEmojiSelect={insertEmoji}>
+          {replyTarget && (
+            <div className="flex items-center justify-between rounded-md border border-border/60 bg-secondary/40 mx-2 mt-3 px-2 py-1 text-xs">
+              <div className="min-w-0 flex items-center gap-1.5 text-muted-foreground">
+                <Reply className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">
+                  {t('replyingTo', { username: replyAuthorName })}
+                </span>
+              </div>
               <Button
                 size="icon"
                 variant="ghost"
-                disabled={uploading || !canSendMessages}
+                className="h-6 w-6 shrink-0"
+                onClick={onCancelReply}
+                title={t('cancelReply')}
               >
-                <Smile className="h-4 w-4" />
+                <X className="h-3.5 w-3.5" />
               </Button>
-            </EmojiPicker>
-            <Button
-              size="icon"
-              variant="ghost"
-              disabled={uploading || !canUploadFiles}
-              onClick={openFileDialog}
-            >
-              <Paperclip className="h-4 w-4" />
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={handleSend}
-              disabled={uploading || sending || !canSendMessages}
-            >
-              <Send className="h-4 w-4" />
-            </Button>
+            </div>
+          )}
+
+          <div
+            className={`compose-scroll-row flex items-start flex-1 overflow-y-auto cursor-text${uploading ? ' bg-muted' : ''}`}
+            onClick={focusInputOnBackdropClick}
+          >
+            <div className="flex min-w-0 flex-1 flex-col">
+              {uploading && (
+                <div className="flex items-center gap-2 px-2 pt-2">
+                  <div className="text-xs text-muted-foreground mb-1">
+                    Uploading files ({filesize(uploadingSize)})
+                    {uploadSpeed > 0 && ` - ${filesize(uploadSpeed)}/s`}
+                  </div>
+                  <Spinner size="xxs" />
+                </div>
+              )}
+              {displayItems.length > 0 && (
+                <div className="flex gap-1 flex-wrap px-4 pt-4">
+                  {displayItems.map((item) => (
+                    <PreviewFile
+                      key={item.id}
+                      item={item}
+                      onRemove={item.file ? removeFile : undefined}
+                    />
+                  ))}
+                </div>
+              )}
+              <TiptapInput
+                ref={tiptapRef}
+                editorRef={setEditor}
+                value={message}
+                placeholder={placeholder}
+                onChange={onMessageChange}
+                onSubmit={handleSend}
+                onTyping={onTyping}
+                onArrowUp={onArrowUp}
+                disabled={uploading || !canSendMessages}
+                readOnly={sending}
+                commands={pluginCommands}
+              />
+            </div>
+
+            <input {...fileInputProps} />
+            <div className="flex items-start pr-4 pt-2 shrink-0 sticky top-0">
+              <PluginSlotRenderer
+                slotId={PluginSlot.CHAT_ACTIONS}
+                props={conversation}
+              />
+
+              <EmojiPicker onEmojiSelect={insertEmoji}>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  disabled={uploading || !canSendMessages}
+                >
+                  <Smile className="h-4 w-4" />
+                </Button>
+              </EmojiPicker>
+              <Button
+                size="icon"
+                variant="ghost"
+                disabled={uploading || !canUploadFiles}
+                onClick={openFileDialog}
+              >
+                <Paperclip className="h-4 w-4" />
+              </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={handleSend}
+                disabled={uploading || sending || !canSendMessages}
+              >
+                <Send className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         </div>
-      </div>
+      </PluginComposerContext.Provider>
     );
   }
 );

@@ -238,6 +238,18 @@ export type TPluginDialog = {
   closeDialog: () => void;
 };
 
+/** metadata for an attachment in the current draft. */
+export type TPluginAttachment = {
+  /** local ID while uploading, replaced by the file ID on completion. */
+  id: string;
+  /** original file name. */
+  name: string;
+  /** file size in bytes. */
+  size: number;
+  /** upload percentage from 0 to 100, absent once ready to send. */
+  progress?: number;
+};
+
 /** live draft controls for the composer hosting a plugin component. */
 export type TPluginComposer = {
   /** whether the matching composer is mounted and editable. */
@@ -252,6 +264,16 @@ export type TPluginComposer = {
   setText: (text: string) => void;
   /** clears the draft without removing attachments. */
   clear: () => void;
+  /** pending and completed files in preview order. */
+  attachments: readonly TPluginAttachment[];
+  /** whether any files are still uploading. */
+  isUploading: boolean;
+  /** uploads a file and resolves to true if it was attached. */
+  addAttachment: (file: File) => Promise<boolean>;
+  /** removes a pending or completed attachment by its current ID. */
+  removeAttachment: (id: string) => void;
+  /** removes all attachments while keeping the draft text. */
+  clearAttachments: () => void;
   /** focuses the editor at its current selection. */
   focus: () => void;
 };
