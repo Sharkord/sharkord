@@ -132,6 +132,9 @@ const usePluginDialog = () => store.hooks.usePluginDialog();
 /** shows, updates and dismisses in-app toasts belonging to this plugin. */
 const usePluginToast = () => store.hooks.usePluginToast();
 
+/** controls the local call and reacts to individual playback volume changes. */
+const useVoiceControls = () => store.hooks.useVoiceControls();
+
 /**
  * Registers an action the user can bind a key to, in Sharkord's Hotkeys
  * settings or with a `HotkeyInput` from `@sharkord/ui`. Keys work while the game or another app has
@@ -232,6 +235,7 @@ export type {
   TMessagesCursor,
   TPluginMessagePage,
   TPluginMessagePageOptions,
+  TPluginVoiceControls,
   TSearchResultFile,
   TSearchResultMessage,
   TSearchResults
@@ -256,7 +260,8 @@ export {
   usePluginToast,
   usePush,
   useStoreSelector,
-  useUserData
+  useUserData,
+  useVoiceControls
 };
 
 export type {

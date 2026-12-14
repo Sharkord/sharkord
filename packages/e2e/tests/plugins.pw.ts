@@ -926,6 +926,61 @@ test('sidebar and profile slots distinguish the viewer from the displayed user',
   );
 });
 
+test('plugin voice controls join without navigating, update native audio and leave', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await expect(background(page)).toBeVisible();
+
+  await page.evaluate(() => {
+    const { actions } = window.__SHARKORD_STORE__;
+
+    actions.openPluginPage('e2e-plugin', 'navigation');
+  });
+
+  const controls = page.getByTestId('plugin-voice-controls');
+  const press = (name: string) =>
+    controls.getByRole('button', { name, exact: true }).click();
+  const state = () =>
+    page.evaluate(() => {
+      const { currentVoiceChannelId, ownVoiceState, activePluginPageId } =
+        window.__SHARKORD_STORE__.getState();
+
+      return {
+        channel: currentVoiceChannelId,
+        page: activePluginPageId,
+        ...ownVoiceState
+      };
+    });
+
+  await press('Join text');
+  await expect(controls).toContainText('refused');
+  await press('Join call');
+  await expect(controls).toContainText('joined', { timeout: 10000 });
+  await expect.poll(state).toMatchObject({ channel: 2, page: 'navigation' });
+
+  await press('Mute mic');
+  await expect.poll(state).toMatchObject({ micMuted: true });
+  await press('Unmute mic');
+  await expect.poll(state).toMatchObject({ micMuted: false });
+  await press('Deafen');
+  await expect.poll(state).toMatchObject({ micMuted: true, soundMuted: true });
+  await press('Unmute mic');
+  await expect.poll(state).toMatchObject({ micMuted: true });
+  await press('Restore audio');
+  await expect
+    .poll(state)
+    .toMatchObject({ micMuted: false, soundMuted: false });
+
+  await press('Quiet mic');
+  await press('Quiet screen');
+  await expect(controls).toContainText('35/15');
+  await press('Leave call');
+  await expect
+    .poll(state)
+    .toMatchObject({ channel: undefined, page: 'navigation' });
+});
+
 test('voice header and overlay follow the selected stage without joining the call', async ({
   page
 }) => {

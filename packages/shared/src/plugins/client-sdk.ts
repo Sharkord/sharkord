@@ -418,7 +418,29 @@ export type TPluginClientEvents = {
   >;
 };
 
+/** local voice controls for the signed-in user. */
+export type TPluginVoiceControls = {
+  /** joins a visible voice channel from a user gesture without navigating. false if unavailable, refused or cancelled. */
+  join: (channelId: number) => Promise<boolean>;
+  /** disconnects this device from voice. */
+  leave: () => Promise<void>;
+  /** sets microphone mute. unmuting requires a user gesture and respects push to talk. */
+  setMicMuted: (muted: boolean) => Promise<boolean>;
+  /** deafens or restores audio and the previous microphone state. restoring requires a user gesture. */
+  setSoundMuted: (muted: boolean) => Promise<boolean>;
+  /** reads the local playback volume for a user's microphone or screen share. */
+  getUserVolume: (userId: number, source?: 'mic' | 'screen') => number;
+  /** saves local playback volume from 0 to 100. defaults to the user's microphone. */
+  setUserVolume: (
+    userId: number,
+    volume: number,
+    source?: 'mic' | 'screen'
+  ) => void;
+};
+
 export type TPluginHooks = {
+  /** controls the local voice session and user playback volumes. */
+  useVoiceControls: () => TPluginVoiceControls;
   /** listens for a live event until the component unmounts or the event name changes. */
   useClientEvent: <K extends keyof TPluginClientEvents>(
     event: K,

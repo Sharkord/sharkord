@@ -238,6 +238,35 @@ export const tabs = [
   }
 ];
 
+const VoiceControls = () => {
+  const { useVoiceControls } = window.__SHARKORD_STORE__.hooks;
+  const voice = useVoiceControls();
+  const [status, setStatus] = React.useState('');
+
+  const join = async (id) => {
+    const joined = await voice.join(id);
+
+    setStatus(joined ? 'joined' : 'refused');
+  };
+
+  const button = (label, onClick) => React.createElement('button', { onClick }, label);
+
+  return React.createElement(
+    'div',
+    { 'data-testid': 'plugin-voice-controls' },
+    button('Join call', () => join(2)),
+    button('Join text', () => join(1)),
+    button('Leave call', voice.leave),
+    button('Mute mic', () => voice.setMicMuted(true)),
+    button('Unmute mic', () => voice.setMicMuted(false)),
+    button('Deafen', () => voice.setSoundMuted(true)),
+    button('Restore audio', () => voice.setSoundMuted(false)),
+    button('Quiet mic', () => voice.setUserVolume(2, 35)),
+    button('Quiet screen', () => voice.setUserVolume(2, 15, 'screen')),
+    React.createElement('output', null, `${status} ${voice.getUserVolume(2)}/${voice.getUserVolume(2, 'screen')}`)
+  );
+};
+
 const NavigationPage = () => {
   const { useClientEvent } = window.__SHARKORD_STORE__.hooks;
 
@@ -272,6 +301,7 @@ const NavigationPage = () => {
     'div',
     { 'data-testid': 'e2e-plugin-page' },
     'navigation page',
+    React.createElement(VoiceControls),
     React.createElement('button', { onClick: start }, 'Start import'),
     React.createElement('button', { onClick: finish }, 'Finish import'),
     React.createElement('button', { onClick: dismiss }, 'Dismiss import'),

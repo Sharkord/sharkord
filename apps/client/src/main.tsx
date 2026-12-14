@@ -18,6 +18,7 @@ import { AutoLoginController } from './components/routing/auto-login-controller.
 import { Routing } from './components/routing/index.tsx';
 import { ServerScreensProvider } from './components/server-screens/index.tsx';
 import { ThemeProvider } from './components/theme-provider/index.tsx';
+import { VolumeControlProvider } from './components/voice-provider/volume-control-context';
 import { exposePluginStore } from './features/server/plugins/plugin-store.ts';
 import { store } from './features/store.ts';
 import { exposeLibs, exposeReact } from './helpers/exposes.ts';
@@ -49,11 +50,13 @@ createRoot(document.getElementById('root')!).render(
           <DesktopController />
           <NotificationsController />
           <DevicesProvider>
-            <PluginsController />
-            <DialogsProvider />
-            <ServerScreensProvider />
-            <AutoLoginController />
-            <Routing />
+            <VolumeControlProvider>
+              <PluginsController />
+              <DialogsProvider />
+              <ServerScreensProvider />
+              <AutoLoginController />
+              <Routing />
+            </VolumeControlProvider>
           </DevicesProvider>
         </Provider>
       </GlobalErrorBoundary>
