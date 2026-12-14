@@ -28,6 +28,7 @@ import {
   setPluginCapabilityAccess,
   setPluginCommands
 } from './plugins/actions';
+import { dismissUnloadedPluginToasts } from './plugins/plugin-toast';
 import { connectedSelector, infoSelector } from './selectors';
 import { serverSliceActions } from './slice';
 import { SoundType, type TDisconnectInfo } from './types';
@@ -39,6 +40,7 @@ export const setConnected = (status: boolean) => {
 };
 
 export const resetServerState = () => {
+  dismissUnloadedPluginToasts([]);
   store.dispatch(serverSliceActions.resetState());
 };
 

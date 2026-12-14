@@ -814,7 +814,7 @@ export const activePluginPageSelector = createSelector(
     )
 );
 
-export const canOpenPluginDialogSelector = createCachedSelector(
+export const canUsePluginUiSelector = createCachedSelector(
   [
     connectedSelector,
     pluginComponentsSelector,

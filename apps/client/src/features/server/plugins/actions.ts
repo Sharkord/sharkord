@@ -27,6 +27,7 @@ import { toast } from 'sonner';
 import { canReceivePluginNotificationsSelector } from '../selectors';
 import { serverSliceActions } from '../slice';
 import { takePluginNotificationSlot } from './plugin-notification-rate-limit';
+import { dismissUnloadedPluginToasts } from './plugin-toast';
 import {
   pluginMetadataByIdSelector,
   pluginVersionByIdSelector
@@ -196,12 +197,13 @@ export const processPluginComponents = async (pluginIds: string[]) => {
     toast.error(i18n.t('common:failedLoadPluginUi', { pluginId }));
   });
 
+  dismissUnloadedPluginToasts(pluginIds);
   setPluginTabs(tabsMap);
+
   store.dispatch(serverSliceActions.setPluginPages(pagesMap));
   store.dispatch(
     serverSliceActions.setPluginMessageComponents(messageComponentsMap)
   );
-
   store.dispatch(serverSliceActions.setPluginComponents(componentsMap));
 };
 

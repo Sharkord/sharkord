@@ -8,7 +8,7 @@ import { store, type IRootState } from '@/features/store';
 import type { TPluginDialog, TPluginDialogOptions } from '@sharkord/shared';
 import { useCallback, useMemo } from 'react';
 import { useSelector } from 'react-redux';
-import { canOpenPluginDialogSelector } from '../selectors';
+import { canUsePluginUiSelector } from '../selectors';
 import { usePluginId } from './plugin-id-context';
 
 const usePluginDialog = (): TPluginDialog => {
@@ -24,7 +24,7 @@ const usePluginDialog = (): TPluginDialog => {
       const state = store.getState();
       const dialog = dialogInfoSelector(state);
 
-      if (!canOpenPluginDialogSelector(state, pluginId)) return;
+      if (!canUsePluginUiSelector(state, pluginId)) return;
 
       if (
         dialog.isOpen &&

@@ -278,7 +278,45 @@ export type TPluginComposer = {
   focus: () => void;
 };
 
+/** options for a new toast or an update to an existing one. */
+export type TPluginToastOptions = {
+  /** reuse a toast ID from this plugin to replace its message and options. */
+  id?: string;
+  /** supporting text displayed below the message. */
+  description?: string;
+  /** milliseconds before dismissal. loading toasts stay until updated or dismissed. */
+  duration?: number;
+  /** an optional button that runs a callback and closes the toast. */
+  action?: {
+    label: string;
+    onClick: () => void;
+  };
+};
+
+type TShowPluginToast = (
+  message: string,
+  options?: TPluginToastOptions
+) => string | undefined;
+
+/** in-app feedback scoped to this plugin. show methods return the ID or undefined when blocked. */
+export type TPluginToast = {
+  /** reports a successful operation. */
+  success: TShowPluginToast;
+  /** reports an error. */
+  error: TShowPluginToast;
+  /** draws attention to a potential problem. */
+  warning: TShowPluginToast;
+  /** shows an informational message. */
+  info: TShowPluginToast;
+  /** shows a persistent progress indicator. */
+  loading: TShowPluginToast;
+  /** closes one of this plugin's toasts. */
+  dismiss: (id: string) => void;
+};
+
 export type TPluginHooks = {
+  /** shows and manages this plugin's in-app toasts. */
+  usePluginToast: () => TPluginToast;
   /** accesses only the draft belonging to this composer slot. */
   useComposer: (channelId: number, parentMessageId?: number) => TPluginComposer;
   /** controls this plugin's dialog. */

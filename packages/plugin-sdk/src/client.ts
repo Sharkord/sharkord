@@ -23,6 +23,8 @@ import type {
   TPluginStore,
   TPluginStoreState,
   TPluginTabs,
+  TPluginToast,
+  TPluginToastOptions,
   TPluginUserData
 } from '@sharkord/shared';
 // deep import: the barrel is tree shakeable now that the package declares
@@ -119,6 +121,9 @@ const useComposer = (channelId: number, parentMessageId?: number) =>
 /** opens, updates and closes a native dialog for this plugin. */
 const usePluginDialog = () => store.hooks.usePluginDialog();
 
+/** shows, updates and dismisses in-app toasts belonging to this plugin. */
+const usePluginToast = () => store.hooks.usePluginToast();
+
 /**
  * Registers an action the user can bind a key to, in Sharkord's Hotkeys
  * settings or with a `HotkeyInput` from `@sharkord/ui`. Keys work while the game or another app has
@@ -174,7 +179,8 @@ const useHotkeyBinding = (id: string): TPluginHotkeyBinding =>
  *
  * Nothing shows, without an error, when the user has not turned on plugin
  * notifications, when none of their roles may receive this plugin's
- * notifications, or when the plugin sent more than 5 in 5 seconds.
+ * notifications, or when the plugin has already shown five system notifications
+ * and new toasts combined in the last five seconds.
  */
 const useNotify = (): ((notification: TPluginNotification) => void) =>
   store.hooks.useNotify();
@@ -228,6 +234,7 @@ export {
   useNotify,
   usePlaybackDeviceId,
   usePluginDialog,
+  usePluginToast,
   usePush,
   useStoreSelector,
   useUserData
@@ -250,5 +257,7 @@ export type {
   TPluginNotification,
   TPluginPages,
   TPluginStoreState,
-  TPluginTabs
+  TPluginTabs,
+  TPluginToast,
+  TPluginToastOptions
 };

@@ -232,11 +232,47 @@ export const tabs = [
   }
 ];
 
+const NavigationPage = () => {
+  const { usePluginToast } = window.__SHARKORD_STORE__.hooks;
+  const toast = usePluginToast();
+  const id = React.useRef();
+  const [result, setResult] = React.useState('');
+  const start = () => {
+    id.current = toast.loading('Importing tracks', { description: 'Please wait' });
+  };
+  const finish = () => toast.success('Import complete', {
+    id: id.current,
+    duration: 10000,
+    action: { label: 'Undo import', onClick: () => setResult('Undone') }
+  });
+  const dismiss = () => toast.dismiss(id.current);
+  const flood = () => {
+    let count = 0;
+
+    for (let i = 0; i < 6; i++) {
+      if (toast.info('Import notice')) count++;
+    }
+
+    setResult(String(count));
+  };
+
+  return React.createElement(
+    'div',
+    { 'data-testid': 'e2e-plugin-page' },
+    'navigation page',
+    React.createElement('button', { onClick: start }, 'Start import'),
+    React.createElement('button', { onClick: finish }, 'Finish import'),
+    React.createElement('button', { onClick: dismiss }, 'Dismiss import'),
+    React.createElement('button', { onClick: flood }, 'Send burst'),
+    React.createElement('output', { 'data-testid': 'toast-result' }, result)
+  );
+};
+
 export const pages = [
   {
     id: 'navigation',
     label: 'Navigation',
-    component: testable('e2e-plugin-page', 'navigation page')
+    component: NavigationPage
   }
 ];
 

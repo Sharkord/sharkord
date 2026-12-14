@@ -264,14 +264,28 @@ test('a user not allowed to use plugins sees nothing and stays connected', async
   await expect(page.getByTestId(TestId.THREAD_VIEW)).toBeHidden();
 });
 
-// the components come and go over the socket, so nothing here reloads the page:
-// a plugin toggled off has to disappear on its own
+const openToastDemo = async (page: Page) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await expect(topbarSlot(page)).toBeVisible();
+
+  await page.evaluate(() => {
+    const { actions } = window.__SHARKORD_STORE__;
+
+    actions.openPluginPage('e2e-plugin', 'navigation');
+  });
+};
+
+// disabling the plugin over the socket must also remove persistent toasts.
 test('disabling and enabling a plugin removes and restores its components', async ({
   page
 }) => {
-  await loginAs(page, OWNER.identity, OWNER.password);
+  await openToastDemo(page);
 
-  await expect(topbarSlot(page)).toBeVisible();
+  const start = page.getByRole('button', { name: 'Start import' });
+  const loading = page.getByText('Importing tracks');
+
+  await start.click();
+  await expect(loading).toBeVisible();
 
   await openServerSettings(page);
   await settingsEntry(page, 'Plugins').click();
@@ -283,6 +297,7 @@ test('disabling and enabling a plugin removes and restores its components', asyn
   await toggle.click();
 
   await expect(topbarSlot(page)).toBeHidden();
+  await expect(loading).toHaveCount(0);
   await expect(background(page)).toHaveCount(0);
   await expect(settingsEntry(page, 'E2E Plugin')).toBeHidden();
 
@@ -327,6 +342,52 @@ test('a plugin stores and reloads data for the user viewing it', async ({
       await expect(storedNote(moderatorPage)).toHaveText('empty');
     }
   );
+});
+
+test('a plugin replaces a loading toast, runs its action and dismisses by ID', async ({
+  page
+}) => {
+  await openToastDemo(page);
+
+  const start = page.getByRole('button', { name: 'Start import' });
+  const finish = page.getByRole('button', { name: 'Finish import' });
+  const dismiss = page.getByRole('button', { name: 'Dismiss import' });
+  const loading = page.getByText('Importing tracks');
+  const description = page.getByText('Please wait', { exact: true });
+  const undo = page.getByRole('button', { name: 'Undo import' });
+
+  await start.click();
+  await expect(description).toBeVisible();
+  await finish.click();
+  await expect(undo).toBeVisible();
+  await expect(description).toHaveCount(0);
+  await expect(loading).toHaveCount(0);
+
+  await undo.click();
+  await expect(page.getByTestId('toast-result')).toHaveText('Undone');
+  await expect(undo).toHaveCount(0);
+
+  await start.click();
+  await expect(loading).toBeVisible();
+  await dismiss.click();
+  await expect(loading).toHaveCount(0);
+});
+
+test('toast throttling still lets a plugin finish a loading toast', async ({
+  page
+}) => {
+  await openToastDemo(page);
+
+  const start = page.getByRole('button', { name: 'Start import' });
+  const burst = page.getByRole('button', { name: 'Send burst' });
+  const finish = page.getByRole('button', { name: 'Finish import' });
+
+  await start.click();
+  await burst.click();
+  await expect(page.getByTestId('toast-result')).toHaveText('4');
+  await finish.click();
+  await expect(page.getByText('Importing tracks')).toHaveCount(0);
+  await expect(page.getByText('Import complete')).toHaveCount(1);
 });
 
 test('plugin navigation opens visible pages, messages and threads', async ({

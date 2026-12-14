@@ -19,6 +19,7 @@ import { usePluginHotkey, usePluginHotkeyBinding } from './use-plugin-hotkey';
 import { usePluginNotificationClick } from './use-plugin-notification-click';
 import { usePluginNotify } from './use-plugin-notify';
 import { usePluginPush } from './use-plugin-push';
+import { usePluginToast } from './use-plugin-toast';
 import { usePluginUserData } from './use-plugin-user-data';
 
 const pluginActions: TPluginActions = {
@@ -92,6 +93,7 @@ const pluginStore: TPluginStore = {
   hooks: {
     useComposer: usePluginComposer,
     usePluginDialog,
+    usePluginToast,
     useUserData: usePluginUserData,
     usePush: usePluginPush,
     useCanUse: usePluginCanUse,
