@@ -108,9 +108,11 @@ test('passes the channel to a channel header component', async ({ page }) => {
   await loginAs(page, OWNER.identity, OWNER.password);
   await openChannel(page, 'General');
 
-  await expect(page.getByTestId('e2e-plugin-channel-header')).toHaveText(
-    'channel:1'
-  );
+  const header = page.getByTestId('e2e-plugin-channel-header');
+  const topbar = topbarSlot(page);
+  const slots = topbar.or(header);
+
+  await expect(slots).toHaveText(['topbar', 'channel:1']);
 });
 
 // this one mounts once per member, which is the slot most likely to be noticed
@@ -502,8 +504,23 @@ test('background follows component access independently of visible slots', async
   await expect(instance).toHaveCount(0);
   await expect(topbarSlot(page)).toBeVisible();
 
+  const owner = page.getByRole('button', { name: 'Owner', exact: true });
+  await owner.click();
+  await expect(page.getByText('e2e-ping', { exact: true })).toHaveCount(0);
+  await expect(toggle).not.toBeChecked();
+
   await toggle.click();
-  await save.click();
+  await save.press('Enter');
+  await expect(instance).toHaveCount(1);
+
+  await toggle.click();
+  await save.press('Enter');
+  await expect(instance).toHaveCount(0);
+
+  const everyone = page.getByRole('button', { name: /^Everyone/ });
+  await everyone.click();
+  await toggle.click();
+  await save.press('Enter');
   await expect(instance).toHaveCount(1);
 });
 

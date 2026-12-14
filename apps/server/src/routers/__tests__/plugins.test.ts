@@ -4266,7 +4266,7 @@ describe('plugins router', () => {
         };
 
         test('should restrict a declared slot to the roles that qualify', async () => {
-          expect((await chatActionsRule())?.roleIds).toEqual([]);
+          expect((await chatActionsRule())?.roleIds).toEqual([OWNER_ROLE_ID]);
 
           await tdb.insert(rolePermissions).values({
             roleId: MODERATOR_ROLE,
@@ -4274,7 +4274,10 @@ describe('plugins router', () => {
             createdAt: Date.now()
           });
 
-          expect((await chatActionsRule())?.roleIds).toEqual([MODERATOR_ROLE]);
+          expect((await chatActionsRule())?.roleIds).toEqual([
+            OWNER_ROLE_ID,
+            MODERATOR_ROLE
+          ]);
         });
 
         test('should leave an undeclared slot public', async () => {
@@ -4297,6 +4300,52 @@ describe('plugins router', () => {
           });
 
           expect(await chatActionsRule()).toBeUndefined();
+        });
+
+        test('allows components granted by any role the owner holds', async () => {
+          const { caller } = await initTest();
+          const type = PluginCapabilityType.COMPONENT;
+          const name = PluginSlot.CHAT_ACTIONS;
+          const pluginId = 'plugin-b';
+          const mode = PluginCapabilityMode.RESTRICTED;
+
+          const canSee = (userId: number) =>
+            canUseCapability(userId, pluginId, type, name);
+
+          expect(await canSee(1)).toBe(true);
+
+          await caller.plugins.setCapabilityAccess({
+            pluginId,
+            type,
+            name,
+            mode,
+            roleIds: [MODERATOR_ROLE]
+          });
+
+          expect(await canSee(1)).toBe(false);
+          expect(await canSee(MODERATOR_USER)).toBe(true);
+
+          await tdb.insert(userRoles).values({
+            userId: 1,
+            roleId: MODERATOR_ROLE,
+            createdAt: Date.now()
+          });
+
+          expect(await canSee(1)).toBe(true);
+
+          await caller.plugins.setCapabilityAccess({
+            pluginId,
+            type,
+            name,
+            mode,
+            roleIds: [OWNER_ROLE_ID]
+          });
+
+          const rule = await chatActionsRule();
+
+          expect(rule?.roleIds).toEqual([OWNER_ROLE_ID]);
+          expect(await canSee(1)).toBe(true);
+          expect(await canSee(MODERATOR_USER)).toBe(false);
         });
 
         test('should let an admin grant a declared slot to another role', async () => {
@@ -4332,7 +4381,7 @@ describe('plugins router', () => {
             name: PluginSlot.CHAT_ACTIONS
           });
 
-          expect((await chatActionsRule())?.roleIds).toEqual([]);
+          expect((await chatActionsRule())?.roleIds).toEqual([OWNER_ROLE_ID]);
         });
 
         test('should list a declared slot with no stored row', async () => {
@@ -4348,6 +4397,8 @@ describe('plugins router', () => {
           expect(chatActions!.type).toBe(PluginCapabilityType.COMPONENT);
           expect(chatActions!.requires).toBe(Permission.MANAGE_MESSAGES);
           expect(chatActions!.configured).toBe(false);
+          expect(chatActions!.roleIds).toEqual([OWNER_ROLE_ID]);
+          expect(chatActions!.defaultAccess.roleIds).toEqual([OWNER_ROLE_ID]);
         });
 
         test('should send the rules in the connect payload', async () => {

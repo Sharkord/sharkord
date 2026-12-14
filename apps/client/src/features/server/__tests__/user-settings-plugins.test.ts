@@ -110,7 +110,7 @@ describe('userSettingsPluginsSelector', () => {
     expect(plugins).toHaveLength(1);
   });
 
-  test('should never hide an entry from the owner', () => {
+  test('should show an entry granted by another role the owner holds', () => {
     const plugins = userSettingsPluginsSelector(
       stateWith({
         components: withUserSettings,
@@ -122,7 +122,7 @@ describe('userSettingsPluginsSelector', () => {
             roleIds: [9]
           }
         ],
-        roleIds: [OWNER_ROLE_ID]
+        roleIds: [OWNER_ROLE_ID, 9]
       })
     );
 

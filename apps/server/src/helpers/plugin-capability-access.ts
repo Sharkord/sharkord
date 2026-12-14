@@ -2,6 +2,8 @@ import {
   OWNER_ROLE_ID,
   PluginCapabilityMode,
   PluginCapabilityType,
+  type Permission,
+  type TJoinedRole,
   type TPluginCapabilityAccess,
   type TPluginCapabilityAccessRule
 } from '@sharkord/shared';
@@ -13,6 +15,22 @@ import { getRoles, getUserRoleIds, userCan } from '../db/queries/roles';
 import { pluginManager } from '../plugins';
 import { invariant } from '../utils/invariant';
 import type { Context } from '../utils/trpc';
+
+const getDefaultCapabilityRoleIds = (
+  roles: TJoinedRole[],
+  type: PluginCapabilityType,
+  requires: Permission
+) => {
+  const eligible = roles.filter((role) => {
+    if (role.id === OWNER_ROLE_ID) {
+      return type === PluginCapabilityType.COMPONENT;
+    }
+
+    return role.permissions.includes(requires);
+  });
+
+  return eligible.map((role) => role.id);
+};
 
 const canUseResolvedCapability = async (
   userId: number,
@@ -31,7 +49,13 @@ const canUseResolvedCapability = async (
 
   const roleIds = await getUserRoleIds(userId);
 
-  if (roleIds.includes(OWNER_ROLE_ID)) return true;
+  if (
+    type !== PluginCapabilityType.COMPONENT &&
+    roleIds.includes(OWNER_ROLE_ID)
+  ) {
+    return true;
+  }
+
   if (access.roleIds.length === 0 || roleIds.length === 0) return false;
 
   return roleIds.some((roleId) => access.roleIds.includes(roleId));
@@ -79,12 +103,7 @@ const getCapabilityAccessRules = async (): Promise<
       pluginId,
       type,
       name,
-      roleIds: roles
-        .filter(
-          (role) =>
-            role.id !== OWNER_ROLE_ID && role.permissions.includes(requires)
-        )
-        .map((role) => role.id)
+      roleIds: getDefaultCapabilityRoleIds(roles, type, requires)
     });
   }
 
@@ -112,5 +131,6 @@ export {
   assertCanManageCapability,
   canUseCapability,
   canUseResolvedCapability,
-  getCapabilityAccessRules
+  getCapabilityAccessRules,
+  getDefaultCapabilityRoleIds
 };

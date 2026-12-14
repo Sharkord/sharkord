@@ -3,8 +3,8 @@ import {
   ChannelPermission,
   DisconnectCode,
   hasMention,
-  type Permission,
   PluginCapabilityType,
+  type Permission,
   type TChannelPermissionsMap,
   type TDirectMessageConversation,
   type TFile,
@@ -219,11 +219,8 @@ const canUsePluginRule = (
   roles: TJoinedRole[],
   isOwner: boolean
 ) => {
-  if (isOwner) {
-    // a component with no grants is switched off for everyone
-    return (
-      rule.type !== PluginCapabilityType.COMPONENT || rule.roleIds.length > 0
-    );
+  if (isOwner && rule.type !== PluginCapabilityType.COMPONENT) {
+    return true;
   }
 
   return roles.some((role) => rule.roleIds.includes(role.id));

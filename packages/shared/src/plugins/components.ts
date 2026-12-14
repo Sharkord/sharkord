@@ -61,7 +61,7 @@ export enum PluginSlot {
   CHANNEL_LIST_ITEM = 'channel_list_item',
   /** in the chat header before the pinned messages button. */
   CHANNEL_HEADER = 'channel_header',
-  /** on the right side of the main toolbar. */
+  /** before the built-in actions on the right side of the main toolbar. */
   TOPBAR_RIGHT = 'topbar_right',
   /** opens a full-screen view from the sidebar. Deprecated in favor of plugin pages. */
   FULL_SCREEN = 'full_screen',

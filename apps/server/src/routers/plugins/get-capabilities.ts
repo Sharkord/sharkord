@@ -1,5 +1,4 @@
 import {
-  OWNER_ROLE_ID,
   Permission,
   PLUGIN_NOTIFICATIONS_CAPABILITY,
   PluginCapabilityMode,
@@ -10,6 +9,7 @@ import {
 import z from 'zod';
 import { getPluginCapabilityAccess } from '../../db/queries/plugin-capabilities';
 import { getRoles } from '../../db/queries/roles';
+import { getDefaultCapabilityRoleIds } from '../../helpers/plugin-capability-access';
 import { pluginManager } from '../../plugins';
 import { getRouteKey } from '../../plugins/http-route-registry';
 import { protectedProcedure } from '../../utils/trpc';
@@ -40,13 +40,7 @@ const getCapabilitiesRoute = protectedProcedure
           ? PluginCapabilityMode.RESTRICTED
           : PluginCapabilityMode.PUBLIC,
         roleIds: requires
-          ? roles
-              .filter(
-                (role) =>
-                  role.id !== OWNER_ROLE_ID &&
-                  role.permissions.includes(requires)
-              )
-              .map((role) => role.id)
+          ? getDefaultCapabilityRoleIds(roles, type, requires)
           : []
       };
 

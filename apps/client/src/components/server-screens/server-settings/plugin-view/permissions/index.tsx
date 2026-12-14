@@ -186,10 +186,15 @@ const PluginPermissions = memo(({ pluginId }: TPluginPermissionsProps) => {
     [capabilities, setValues]
   );
 
-  const selectableRoles = useMemo(
-    () => roles.filter((role) => role.id !== OWNER_ROLE_ID),
-    [roles]
-  );
+  const selectableRoles = useMemo(() => {
+    const hasComponents = capabilities.some(
+      (capability) => capability.type === PluginCapabilityType.COMPONENT
+    );
+
+    if (hasComponents) return roles;
+
+    return roles.filter((role) => role.id !== OWNER_ROLE_ID);
+  }, [capabilities, roles]);
 
   if (loading) return <LoadingCard className="h-[600px]" />;
 

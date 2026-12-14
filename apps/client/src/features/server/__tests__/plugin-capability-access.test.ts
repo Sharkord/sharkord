@@ -86,6 +86,23 @@ describe('canUsePluginCapabilitySelector', () => {
     ).toBe(false);
   });
 
+  test('an owner-only component stays hidden from other roles', () => {
+    const rule = {
+      pluginId: 'plugin-a',
+      type: PluginCapabilityType.COMPONENT,
+      name: PluginSlot.CHAT_ACTIONS,
+      roleIds: [OWNER_ROLE_ID]
+    };
+
+    const owner = stateWith([rule], [OWNER_ROLE_ID]);
+    const member = stateWith([rule]);
+
+    expect(hiddenPluginComponentsSelector(owner)).toEqual([]);
+    expect(hiddenPluginComponentsSelector(member)).toEqual([
+      'plugin-a:chat_actions'
+    ]);
+  });
+
   test('should allow the owner to use a disabled action', () => {
     expect(
       canUsePlayMusic(stateWith([restrictedTo([])], [OWNER_ROLE_ID]))

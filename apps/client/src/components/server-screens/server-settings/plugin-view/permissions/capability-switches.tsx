@@ -1,4 +1,5 @@
 import {
+  OWNER_ROLE_ID,
   PluginCapabilityMode,
   PluginCapabilityType,
   type TPluginCapability
@@ -55,6 +56,7 @@ const CapabilityRow = memo(
     const handleReset = useCallback(() => onReset(key), [key, onReset]);
 
     const isLocked = !isEveryone && isPublic;
+    const checked = isPublic || (!isEveryone && entry.roleIds.includes(roleId));
 
     const getHint = () => {
       if (isLocked) return t('settings:pluginAccessPublicLocked');
@@ -87,7 +89,7 @@ const CapabilityRow = memo(
             </Button>
           )}
           <Switch
-            checked={isEveryone ? isPublic : entry.roleIds.includes(roleId)}
+            checked={checked}
             disabled={isLocked}
             onCheckedChange={handleChange}
           />
@@ -123,6 +125,13 @@ const CapabilitySwitches = memo(
     return (
       <div className="flex-1 space-y-6">
         {SECTIONS.map(({ type, key }) => {
+          if (
+            roleId === OWNER_ROLE_ID &&
+            type !== PluginCapabilityType.COMPONENT
+          ) {
+            return null;
+          }
+
           const forType = capabilities.filter(
             (capability) => capability.type === type
           );
