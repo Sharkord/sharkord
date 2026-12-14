@@ -1,5 +1,4 @@
 import { cva, type VariantProps } from 'class-variance-authority';
-import type { LucideIcon } from 'lucide-react';
 import * as React from 'react';
 
 import { cn } from '../lib/utils';
@@ -38,11 +37,11 @@ type TIconButtonSize = NonNullable<
 
 type IconButtonProps = React.ComponentProps<'button'> &
   VariantProps<typeof iconButtonVariants> & {
-    icon: LucideIcon;
+    icon: React.ComponentType;
   };
 
 const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
-  ({ className, variant, size, icon: Icon, ...props }, ref) => {
+  ({ className, variant, size, icon: Icon, children, ...props }, ref) => {
     return (
       <button
         ref={ref}
@@ -51,6 +50,7 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         {...props}
       >
         <Icon />
+        {children}
       </button>
     );
   }
