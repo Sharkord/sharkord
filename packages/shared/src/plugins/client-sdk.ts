@@ -464,7 +464,24 @@ export type TPluginVoiceControls = {
   ) => void;
 };
 
+/** local playback for one sound at a time. */
+export type TPluginAudio = {
+  /** whether Sharkord allows playback with the current sound settings. */
+  enabled: boolean;
+  /** true while the sound is playing. */
+  playing: boolean;
+  /** replaces the current sound and resolves to false if playback cannot start. */
+  play: (
+    source: string | Blob,
+    options?: { loop?: boolean }
+  ) => Promise<boolean>;
+  /** stops playback and releases the current sound. */
+  stop: () => void;
+};
+
 export type TPluginHooks = {
+  /** plays local sounds at a reactive volume from 0 to 100. */
+  usePluginAudio: (volume?: number) => TPluginAudio;
   /** controls the local voice session and user playback volumes. */
   useVoiceControls: () => TPluginVoiceControls;
   /** lists and selects local microphone and playback devices. */

@@ -14,6 +14,7 @@ import { navigationActions } from './navigation';
 import { onPluginNotificationClick } from './notification-click-registry';
 import { onPluginPush } from './push-registry';
 import { useClientEvent } from './use-client-event';
+import { usePluginAudio } from './use-plugin-audio';
 import { usePluginCanUse } from './use-plugin-can-use';
 import { usePluginComposer } from './use-plugin-composer';
 import { usePluginDialog } from './use-plugin-dialog';
@@ -87,6 +88,7 @@ const pluginStore: TPluginStore = {
   actions: pluginActions,
   hooks: {
     useClientEvent,
+    usePluginAudio,
     useVoiceControls: usePluginVoiceControls,
     useVoiceDevices: usePluginVoiceDevices,
     useComposer: usePluginComposer,

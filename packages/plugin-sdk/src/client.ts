@@ -132,6 +132,9 @@ const usePluginDialog = () => store.hooks.usePluginDialog();
 /** shows, updates and dismisses in-app toasts belonging to this plugin. */
 const usePluginToast = () => store.hooks.usePluginToast();
 
+/** plays local sounds on the selected speaker at a volume from 0 to 100 (default 100). */
+const usePluginAudio = (volume?: number) => store.hooks.usePluginAudio(volume);
+
 /** controls the local call and reacts to individual playback volume changes. */
 const useVoiceControls = () => store.hooks.useVoiceControls();
 
@@ -236,6 +239,7 @@ const useChannelPermission = (
 export type {
   TJoinedMessage,
   TMessagesCursor,
+  TPluginAudio,
   TPluginMessagePage,
   TPluginMessagePageOptions,
   TPluginVoiceControls,
@@ -261,6 +265,7 @@ export {
   useNotificationClick,
   useNotify,
   usePlaybackDeviceId,
+  usePluginAudio,
   usePluginDialog,
   usePluginToast,
   usePush,

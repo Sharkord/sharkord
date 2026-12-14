@@ -270,6 +270,28 @@ const VoiceDevices = () => {
   );
 };
 
+const PluginAudio = () => {
+  const { usePluginAudio } = window.__SHARKORD_STORE__.hooks;
+  const audio = usePluginAudio(35);
+
+  const play = () => {
+    // silent PCM sample for real browser playback
+    const sample = atob('UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==');
+    const bytes = Uint8Array.from(sample, char => char.charCodeAt(0));
+    const blob = new Blob([bytes], { type: 'audio/wav' });
+
+    audio.play(blob, { loop: true });
+  };
+
+  return React.createElement(
+    'div',
+    { 'data-testid': 'plugin-audio' },
+    React.createElement('button', { onClick: play }, 'Play sample'),
+    React.createElement('button', { onClick: audio.stop }, 'Stop sample'),
+    React.createElement('output', null, audio.playing ? 'playing' : String(audio.enabled))
+  );
+};
+
 const VoiceControls = () => {
   const { useVoiceControls } = window.__SHARKORD_STORE__.hooks;
   const voice = useVoiceControls();
@@ -334,6 +356,7 @@ const NavigationPage = () => {
     { 'data-testid': 'e2e-plugin-page' },
     'navigation page',
     React.createElement(VoiceControls),
+    React.createElement(PluginAudio),
     React.createElement(VoiceDevices),
     React.createElement('button', { onClick: start }, 'Start import'),
     React.createElement('button', { onClick: finish }, 'Finish import'),

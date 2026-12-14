@@ -986,6 +986,59 @@ test('plugin voice devices share saved input and output and follow hardware chan
   await expect(devices).toContainText('USB mic');
 });
 
+test('plugin audio replaces and releases sounds and respects deafen', async ({
+  page
+}) => {
+  await page.addInitScript(`
+    window.samples = [];
+    window.Audio = class extends Audio {
+      play() {
+        if (this.loop && this.src.startsWith('blob:')) window.samples.push(this);
+        return super.play();
+      }
+    };
+  `);
+
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await expect(background(page)).toBeVisible();
+
+  await page.evaluate(() => {
+    const { actions } = window.__SHARKORD_STORE__;
+
+    actions.openPluginPage('e2e-plugin', 'navigation');
+  });
+
+  const audio = page.getByTestId('plugin-audio');
+  const controls = page.getByTestId('plugin-voice-controls');
+  const play = audio.getByText('Play sample');
+  const samples = () =>
+    page.evaluate('window.samples.map(a => [a.paused, a.volume, !!a.src])');
+
+  await controls.getByText('Join call').click();
+  await expect(controls).toContainText('joined');
+  await play.click();
+  await expect(audio).toContainText('playing');
+  await play.click();
+  await expect.poll(samples).toEqual([
+    [true, 0.35, false],
+    [false, 0.35, true]
+  ]);
+
+  await controls.getByText('Deafen').click();
+  await expect(audio).toContainText('false');
+  await play.click();
+  await expect.poll(samples).toEqual([
+    [true, 0.35, false],
+    [true, 0.35, false]
+  ]);
+
+  await controls.getByText('Restore audio').click();
+  await play.click();
+  await expect(audio).toContainText('playing');
+  await audio.getByText('Stop sample').click();
+  await expect(audio).toContainText('true');
+});
+
 test('plugin voice controls join without navigating, update native audio and leave', async ({
   page
 }) => {
