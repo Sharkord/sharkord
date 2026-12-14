@@ -1,5 +1,7 @@
+import { store } from '@/features/store';
 import { logDebug } from '@/helpers/browser-logger';
 import { getTRPCClient } from '@/lib/trpc';
+import { pluginNavigationSelector } from '../selectors';
 import { handleSubscriptionError } from '../subscription-error';
 import {
   processPluginComponents,
@@ -8,10 +10,25 @@ import {
   setPluginsMetadata,
   showPluginEphemeralResponse
 } from './actions';
+import { dispatchClientEvent } from './client-events';
 import { dispatchPluginPush } from './push-registry';
 
 const subscribeToPlugins = () => {
   const trpc = getTRPCClient();
+
+  const initialState = store.getState();
+  let navigation = pluginNavigationSelector(initialState);
+
+  const unsubscribeNavigation = store.subscribe(() => {
+    const state = store.getState();
+    const next = pluginNavigationSelector(state);
+
+    if (navigation === next) return;
+
+    navigation = next;
+
+    dispatchClientEvent('navigation:changed', next);
+  });
 
   const onCommandsChangeSub = trpc.plugins.onCommandsChange.subscribe(
     undefined,
@@ -78,6 +95,7 @@ const subscribeToPlugins = () => {
   );
 
   return () => {
+    unsubscribeNavigation();
     onCapabilityAccessChangeSub.unsubscribe();
     onEphemeralResponseSub.unsubscribe();
     onPushSub.unsubscribe();

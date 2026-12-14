@@ -12,6 +12,7 @@ import { sendPluginNotification } from './actions';
 import { navigationActions } from './navigation';
 import { onPluginNotificationClick } from './notification-click-registry';
 import { onPluginPush } from './push-registry';
+import { useClientEvent } from './use-client-event';
 import { usePluginCanUse } from './use-plugin-can-use';
 import { usePluginComposer } from './use-plugin-composer';
 import { usePluginDialog } from './use-plugin-dialog';
@@ -91,6 +92,7 @@ const pluginStore: TPluginStore = {
   subscribe: (listener: () => void) => store.subscribe(listener),
   actions: pluginActions,
   hooks: {
+    useClientEvent,
     useComposer: usePluginComposer,
     usePluginDialog,
     usePluginToast,

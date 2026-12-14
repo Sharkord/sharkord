@@ -233,6 +233,12 @@ export const tabs = [
 ];
 
 const NavigationPage = () => {
+  const { useClientEvent } = window.__SHARKORD_STORE__.hooks;
+
+  useClientEvent('message:created', ({ id }) => {
+    document.documentElement.dataset.pageMessage = String(id);
+  });
+
   const { usePluginToast } = window.__SHARKORD_STORE__.hooks;
   const toast = usePluginToast();
   const id = React.useRef();
@@ -279,7 +285,15 @@ export const pages = [
 // a fresh id on every mount catches remounts even when cleanup worked
 export const Background = () => {
   const { dataset } = document.documentElement;
-  const { usePush } = window.__SHARKORD_STORE__.hooks;
+  const { usePush, useClientEvent } = window.__SHARKORD_STORE__.hooks;
+
+  useClientEvent('navigation:changed', ({ activePluginPageId, selectedChannelId }) => {
+    dataset.destination = activePluginPageId ?? String(selectedChannelId);
+  });
+
+  useClientEvent('message:created', ({ id }) => {
+    dataset.lastMessage = String(id);
+  });
 
   usePush(({ value }) => {
     dataset.backgroundPush = value;
@@ -291,6 +305,8 @@ export const Background = () => {
     return () => {
       delete dataset.backgroundId;
       delete dataset.backgroundPush;
+      delete dataset.destination;
+      delete dataset.lastMessage;
     };
   }, [dataset]);
 

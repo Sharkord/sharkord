@@ -550,6 +550,44 @@ test('plugin navigation opens voice chat and recovers from a missing message', a
   await expect(message).toHaveClass(/animate-pulse/);
 });
 
+test('client events follow navigation and stop reaching unmounted pages', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+
+  const instance = background(page);
+
+  await expect(instance).toBeVisible();
+  await openChannel(page, 'General');
+  await page.evaluate(() => {
+    window.__SHARKORD_STORE__.actions.openPluginPage(
+      'e2e-plugin',
+      'navigation'
+    );
+  });
+  await expect(instance).toHaveAttribute('data-destination', 'navigation');
+  await expect(page.getByTestId('e2e-plugin-page')).toBeVisible();
+
+  const content = `client event ${Date.now()}`;
+
+  await page.evaluate(
+    (text) => window.__SHARKORD_STORE__.actions.sendMessage(1, text),
+    content
+  );
+  await expect(instance).toHaveAttribute('data-page-message', /^\d+$/);
+
+  const first = await instance.getAttribute('data-page-message');
+
+  await expect(instance).toHaveAttribute('data-last-message', first!);
+  await openChannel(page, 'General');
+  await expect(instance).toHaveAttribute('data-destination', '1');
+  await expect(page.getByTestId('e2e-plugin-page')).toBeHidden();
+
+  await sendMessage(page, `${content} again`);
+  await expect(instance).not.toHaveAttribute('data-last-message', first!);
+  await expect(instance).toHaveAttribute('data-page-message', first!);
+});
+
 test('background keeps its hooks across navigation and cleans up on disconnect', async ({
   page
 }) => {

@@ -3,8 +3,9 @@ import type { TPluginHandler } from './plugin-handler-registry';
 import { usePluginId } from './plugin-id-context';
 
 const usePluginHandler = (
-  on: (pluginId: string, handler: TPluginHandler) => () => void,
-  handler: TPluginHandler
+  on: (key: string, handler: TPluginHandler) => () => void,
+  handler: TPluginHandler,
+  key?: string
 ) => {
   const pluginId = usePluginId();
   const handlerRef = useRef(handler);
@@ -14,8 +15,8 @@ const usePluginHandler = (
   useEffect(() => {
     if (!pluginId) return;
 
-    return on(pluginId, (data) => handlerRef.current(data));
-  }, [on, pluginId]);
+    return on(key ?? pluginId, (data) => handlerRef.current(data));
+  }, [on, pluginId, key]);
 };
 
 export { usePluginHandler };

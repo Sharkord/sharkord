@@ -2,6 +2,7 @@ import { logDebug } from '@/helpers/browser-logger';
 import { getTRPCClient } from '@/lib/trpc';
 import type { TJoinedMessage, TThreadSummary } from '@sharkord/shared';
 import { getMessageConversation } from '../helpers';
+import { dispatchClientEvent } from '../plugins/client-events';
 import { handleSubscriptionError } from '../subscription-error';
 import {
   addMessages,
@@ -18,6 +19,7 @@ const subscribeToMessages = () => {
     onData: (message: TJoinedMessage) => {
       logDebug('[EVENTS] messages.onNew', { message });
       addMessages(getMessageConversation(message), [message], true);
+      dispatchClientEvent('message:created', message);
     },
     onError: handleSubscriptionError('onMessage')
   });
@@ -26,6 +28,7 @@ const subscribeToMessages = () => {
     onData: (message: TJoinedMessage) => {
       logDebug('[EVENTS] messages.onUpdate', { message });
       updateMessage(message);
+      dispatchClientEvent('message:updated', message);
     },
     onError: handleSubscriptionError('onMessageUpdate')
   });
@@ -41,6 +44,11 @@ const subscribeToMessages = () => {
         getMessageConversation({ channelId, parentMessageId }),
         messageId
       );
+      dispatchClientEvent('message:deleted', {
+        messageId,
+        channelId,
+        parentMessageId
+      });
     },
     onError: handleSubscriptionError('onMessageDelete')
   });
@@ -61,6 +69,11 @@ const subscribeToMessages = () => {
         parentMessageId
       });
       addTypingUser({ channelId, parentMessageId }, userId);
+      dispatchClientEvent('message:typing', {
+        channelId,
+        userId,
+        parentMessageId
+      });
     },
     onError: handleSubscriptionError('onMessageTyping')
   });

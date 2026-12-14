@@ -3,29 +3,29 @@ type TPluginHandler = (data: unknown) => void;
 const createPluginHandlerRegistry = (label: string) => {
   const handlers = new Map<string, Set<TPluginHandler>>();
 
-  const on = (pluginId: string, handler: TPluginHandler) => {
-    const existing = handlers.get(pluginId) ?? new Set<TPluginHandler>();
+  const on = (key: string, handler: TPluginHandler) => {
+    const existing = handlers.get(key) ?? new Set<TPluginHandler>();
 
     existing.add(handler);
-    handlers.set(pluginId, existing);
+    handlers.set(key, existing);
 
     return () => {
-      const current = handlers.get(pluginId);
+      const current = handlers.get(key);
 
       if (!current) return;
 
       current.delete(handler);
 
-      if (current.size === 0) handlers.delete(pluginId);
+      if (current.size === 0) handlers.delete(key);
     };
   };
 
-  const dispatch = (pluginId: string, data: unknown) => {
-    handlers.get(pluginId)?.forEach((handler) => {
+  const dispatch = (key: string, data: unknown) => {
+    handlers.get(key)?.forEach((handler) => {
       try {
         handler(data);
       } catch (error) {
-        console.error(`Plugin ${pluginId} ${label} handler failed:`, error);
+        console.error(`Plugin ${label} (${key}) handler failed:`, error);
       }
     });
   };

@@ -1,6 +1,7 @@
 import { logDebug } from '@/helpers/browser-logger';
 import { getTRPCClient } from '@/lib/trpc';
 import { UserStatus, type TJoinedPublicUser } from '@sharkord/shared';
+import { dispatchClientEvent } from '../plugins/client-events';
 import { handleSubscriptionError } from '../subscription-error';
 import {
   addUser,
@@ -17,6 +18,7 @@ const subscribeToUsers = () => {
     onData: (user: TJoinedPublicUser) => {
       logDebug('[EVENTS] users.onJoin', { user });
       handleUserJoin(user);
+      dispatchClientEvent('user:joined', user);
     },
     onError: handleSubscriptionError('onUserJoin')
   });
@@ -25,6 +27,7 @@ const subscribeToUsers = () => {
     onData: (user: TJoinedPublicUser) => {
       logDebug('[EVENTS] users.onCreate', { user });
       addUser(user);
+      dispatchClientEvent('user:created', user);
     },
     onError: handleSubscriptionError('onUserCreate')
   });
@@ -33,6 +36,7 @@ const subscribeToUsers = () => {
     onData: (userId: number) => {
       logDebug('[EVENTS] users.onLeave', { userId });
       updateUser(userId, { status: UserStatus.OFFLINE });
+      dispatchClientEvent('user:left', { userId });
     },
     onError: handleSubscriptionError('onUserLeave')
   });
@@ -41,6 +45,7 @@ const subscribeToUsers = () => {
     onData: (user: TJoinedPublicUser) => {
       logDebug('[EVENTS] users.onUpdate', { user });
       updateUser(user.id, user);
+      dispatchClientEvent('user:updated', user);
     },
     onError: handleSubscriptionError('onUserUpdate')
   });
@@ -54,6 +59,7 @@ const subscribeToUsers = () => {
       } else {
         reassignUser(userId, deletedUserId);
       }
+      dispatchClientEvent('user:deleted', { userId, deletedUserId, isWipe });
     },
     onError: handleSubscriptionError('onUserDelete')
   });

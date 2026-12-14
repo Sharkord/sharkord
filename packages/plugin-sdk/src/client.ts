@@ -5,6 +5,7 @@ import type {
   TContractUserData,
   TPluginAttachment,
   TPluginBackground,
+  TPluginClientEvents,
   TPluginComponentsMapBySlotId,
   TPluginComposer,
   TPluginContextMenus,
@@ -70,6 +71,12 @@ const actions = {
  */
 const createCallAction = <C extends TPluginContract>() =>
   bindCallAction<C>(store.actions);
+
+/** listens for live client events while the component is mounted. */
+const useClientEvent = <K extends keyof TPluginClientEvents>(
+  event: K,
+  handler: (data: TPluginClientEvents[K]) => void
+) => store.hooks.useClientEvent(event, handler);
 
 /**
  * Receives whatever your server sent through `ctx.push`. Pass the contract to
@@ -227,6 +234,7 @@ export {
   useCanUseAction,
   useCanUseCommand,
   useChannelPermission,
+  useClientEvent,
   useComposer,
   useHotkey,
   useHotkeyBinding,
@@ -242,6 +250,7 @@ export {
 export type {
   TPluginAttachment,
   TPluginBackground,
+  TPluginClientEvents,
   TPluginComponentsMapBySlotId,
   TPluginComposer,
   TPluginContextMenus,

@@ -443,7 +443,8 @@ const pluginThreadSelector = createSelector(
     if (!channels.some((channel) => channel.id === channelId)) return undefined;
 
     return { channelId, parentMessageId };
-  }
+  },
+  { memoizeOptions: { resultEqualityCheck: shallowEqual } }
 );
 
 const pluginDmSelector = createSelector(
@@ -590,8 +591,9 @@ const pluginChannelPermissionsSelector = createSelector(
   }
 );
 
-const pluginNavigationSelector = createSelector(
+export const pluginNavigationSelector = createSelector(
   [
+    selectedChannelIdSelector,
     pluginDmSelector,
     pluginThreadSelector,
     activeFullscreenPluginIdSelector,
@@ -600,6 +602,7 @@ const pluginNavigationSelector = createSelector(
     voiceChatSidebarOpenSelector
   ],
   (
+    selectedChannelId,
     selectedDmChannelId,
     activeThread,
     activeFullscreenPluginId,
@@ -607,6 +610,7 @@ const pluginNavigationSelector = createSelector(
     threadSidebarOpen,
     voiceChatSidebarOpen
   ) => ({
+    selectedChannelId,
     selectedDmChannelId,
     activeThread,
     activeFullscreenPluginId,
@@ -655,7 +659,6 @@ export const mapStateToPluginState = createSelector(
     emojisSelector,
     pluginsMetadataSelector,
     ownUserIdSelector,
-    selectedChannelIdSelector,
     currentVoiceChannelIdSelector,
     ownVoiceStateSelector,
     hotkeysEnabledSelector,
@@ -676,7 +679,6 @@ export const mapStateToPluginState = createSelector(
     emojis,
     plugins,
     ownUserId,
-    selectedChannelId,
     currentVoiceChannelId,
     ownVoiceState,
     hotkeysEnabled,
@@ -703,7 +705,6 @@ export const mapStateToPluginState = createSelector(
     emojis,
     plugins,
     ownUserId,
-    selectedChannelId,
     currentVoiceChannelId,
     ownVoiceState,
     hotkeysEnabled,

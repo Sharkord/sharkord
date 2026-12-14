@@ -314,7 +314,59 @@ export type TPluginToast = {
   dismiss: (id: string) => void;
 };
 
+/** payloads delivered to a mounted component by useClientEvent. */
+export type TPluginClientEvents = {
+  'message:created': TJoinedMessage;
+  'message:updated': TJoinedMessage;
+  'message:deleted': {
+    messageId: number;
+    channelId: number;
+    parentMessageId: number | null;
+  };
+  'message:typing': {
+    channelId: number;
+    userId: number;
+    parentMessageId?: number;
+  };
+  'channel:created': TChannel;
+  'channel:updated': TChannel;
+  'channel:deleted': { channelId: number };
+  'user:created': TJoinedPublicUser;
+  'user:updated': TJoinedPublicUser;
+  'user:deleted': { userId: number; deletedUserId: number; isWipe: boolean };
+  'user:joined': TJoinedPublicUser;
+  'user:left': { userId: number };
+  'user:joined_voice': {
+    channelId: number;
+    userId: number;
+    state: TVoiceUserState;
+  };
+  'user:left_voice': { channelId: number; userId: number };
+  'voice:state_updated': {
+    channelId: number;
+    userId: number;
+    state: TVoiceUserState;
+  };
+  'voice:reaction': { channelId: number; userId: number; emoji: string };
+  /** current navigation after a local selection or sidebar change. */
+  'navigation:changed': Pick<
+    TPluginStoreState,
+    | 'selectedChannelId'
+    | 'selectedDmChannelId'
+    | 'activeThread'
+    | 'activeFullscreenPluginId'
+    | 'activePluginPageId'
+    | 'threadSidebarOpen'
+    | 'voiceChatSidebarOpen'
+  >;
+};
+
 export type TPluginHooks = {
+  /** listens for a live event until the component unmounts or the event name changes. */
+  useClientEvent: <K extends keyof TPluginClientEvents>(
+    event: K,
+    handler: (data: TPluginClientEvents[K]) => void
+  ) => void;
   /** shows and manages this plugin's in-app toasts. */
   usePluginToast: () => TPluginToast;
   /** accesses only the draft belonging to this composer slot. */

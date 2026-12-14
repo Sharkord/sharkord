@@ -1,5 +1,6 @@
 import { logDebug } from '@/helpers/browser-logger';
 import { getTRPCClient } from '@/lib/trpc';
+import { dispatchClientEvent } from '../plugins/client-events';
 import { handleSubscriptionError } from '../subscription-error';
 import {
   addChannel,
@@ -16,6 +17,7 @@ const subscribeToChannels = () => {
     onData: (channel) => {
       logDebug('[EVENTS] channels.onCreate', { channel });
       addChannel(channel);
+      dispatchClientEvent('channel:created', channel);
     },
     onError: handleSubscriptionError('onChannelCreate')
   });
@@ -24,6 +26,7 @@ const subscribeToChannels = () => {
     onData: (channelId) => {
       logDebug('[EVENTS] channels.onDelete', { channelId });
       removeChannel(channelId);
+      dispatchClientEvent('channel:deleted', { channelId });
     },
     onError: handleSubscriptionError('onChannelDelete')
   });
@@ -32,6 +35,7 @@ const subscribeToChannels = () => {
     onData: (channel) => {
       logDebug('[EVENTS] channels.onUpdate', { channel });
       updateChannel(channel.id, channel);
+      dispatchClientEvent('channel:updated', channel);
     },
     onError: handleSubscriptionError('onChannelUpdate')
   });
