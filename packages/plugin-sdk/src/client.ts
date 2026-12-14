@@ -24,6 +24,10 @@ import type {
 // deep import: the barrel is tree shakeable now that the package declares
 // itself side effect free, and this does not rely on the bundler honouring it
 import { PluginCapabilityType } from '@sharkord/shared/src/plugins/capabilities';
+import {
+  ChannelPermission,
+  Permission
+} from '@sharkord/shared/src/statics/permissions';
 import { useSyncExternalStore } from 'react';
 import { createCallAction as bindCallAction, getOwnPluginId } from './actions';
 
@@ -185,11 +189,27 @@ const useNotificationClick = (handler: (data: unknown) => void) =>
 const useStoreSelector = <T>(selector: (state: TPluginStoreState) => T): T =>
   useSyncExternalStore(store.subscribe, () => selector(store.getState()));
 
+/** checks a visible channel's permissions as they change. global permissions still apply. */
+const useChannelPermission = (
+  channelId: number | undefined,
+  permission: ChannelPermission
+) =>
+  useStoreSelector((state) => {
+    if (channelId === undefined) return false;
+
+    const permissions = state.channelPermissions?.[channelId];
+
+    return permissions?.includes(permission) ?? false;
+  });
+
 export {
   actions,
+  ChannelPermission,
   createCallAction,
+  Permission,
   useCanUseAction,
   useCanUseCommand,
+  useChannelPermission,
   useHotkey,
   useHotkeyBinding,
   useNotificationClick,
