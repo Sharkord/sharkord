@@ -4,11 +4,12 @@ import { getPluginRouteUrl } from '@/helpers/get-plugin-route-url';
 import { getSessionStorageItem, SessionStorageKey } from '@/helpers/storage';
 import { getTRPCClient } from '@/lib/trpc';
 import type { TPluginActions, TPluginStore } from '@sharkord/shared';
-import { prepareMessageHtml, UploadHeaders } from '@sharkord/shared';
+import { UploadHeaders } from '@sharkord/shared';
 import { setSelectedChannelId } from '../channels/actions';
 import { selectedChannelIdSelector } from '../channels/selectors';
 import { mapStateToPluginState } from '../selectors';
 import { sendPluginNotification } from './actions';
+import { messageActions } from './message-actions';
 import { navigationActions } from './navigation';
 import { onPluginNotificationClick } from './notification-click-registry';
 import { onPluginPush } from './push-registry';
@@ -25,16 +26,7 @@ import { usePluginUserData } from './use-plugin-user-data';
 
 const pluginActions: TPluginActions = {
   ...navigationActions,
-  sendMessage: async (channelId, content, parentMessageId) => {
-    const trpc = getTRPCClient();
-
-    await trpc.messages.send.mutate({
-      channelId,
-      parentMessageId,
-      content: prepareMessageHtml(`<p>${content}</p>`),
-      files: []
-    });
-  },
+  ...messageActions,
   selectChannel: (channelId: number) => {
     setSelectedChannelId(channelId);
   },

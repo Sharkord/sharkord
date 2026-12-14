@@ -128,11 +128,17 @@ const ComposerControls = ({ channelId, parentMessageId }) => {
   );
 };
 
-const MessageAction = ({ messageId, channelId }) =>
+const MessageAction = ({ messageId, channelId, parentMessageId }) =>
   React.createElement(
     'div',
     { 'data-testid': 'e2e-plugin-message-action' },
-    `message:${messageId} channel:${channelId}`
+    `message:${messageId} channel:${channelId}`,
+    parentMessageId && React.createElement('button', {
+      onClick: () => window.__SHARKORD_STORE__.actions.replyToMessage(
+        { channelId, messageId, parentMessageId },
+        `quoted reply to ${messageId}`
+      )
+    }, 'Quote in thread')
   );
 
 // decorates General only: a footer under every message makes rows taller, and

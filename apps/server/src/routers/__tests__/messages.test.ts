@@ -191,6 +191,54 @@ describe('messages router', () => {
     expect(unpinned?.pinnedBy).toBeNull();
   });
 
+  test('explicit pin state emits events only when it changes', async () => {
+    const { caller } = await initTest();
+    const messageId = await sendMessage(caller, {
+      channelId: 1,
+      content: 'pin once'
+    });
+    const changes: boolean[] = [];
+
+    const offPin = eventBus.register('test-plugin', 'message:pinned', () => {
+      changes.push(true);
+    });
+    const offUnpin = eventBus.register(
+      'test-plugin',
+      'message:unpinned',
+      () => {
+        changes.push(false);
+      }
+    );
+
+    try {
+      for (const pinned of [false, true, true, false, false]) {
+        await caller.messages.togglePin({ messageId, pinned });
+
+        const message = await caller.messages.getOne({ messageId });
+
+        expect(!!message.pinned).toBe(pinned);
+      }
+
+      expect(changes).toEqual([true, false]);
+    } finally {
+      offPin();
+      offUnpin();
+    }
+  });
+
+  test('explicit pin state still rejects thread replies', async () => {
+    const { caller } = await initTest();
+    const messageId = await sendMessage(caller, {
+      channelId: 1,
+      parentMessageId: 1,
+      content: 'thread reply'
+    });
+
+    await expect(
+      caller.messages.togglePin({ messageId, pinned: false })
+    ).rejects.toThrow('Cannot pin a thread message');
+  });
+
   test('should throw when user lacks permissions (togglePin)', async () => {
     const { caller: caller1 } = await initTest(1);
     const { caller: caller2 } = await initTest(2);

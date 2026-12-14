@@ -1,4 +1,5 @@
 import type { Permission } from '../statics/permissions';
+import type { TPluginMessageTarget } from './client-sdk';
 
 /**
  * Where in the client a plugin component can render. Each is a fixed place in
@@ -120,8 +121,8 @@ export type TPluginSlotProps = {
   [PluginSlot.HOME_SCREEN]: EmptyProps;
   /** pass the thread root ID to sendMessage to reply in this composer. */
   [PluginSlot.CHAT_ACTIONS]: TPluginSlotProps[PluginSlot.COMPOSER_ABOVE];
-  /** the message the row belongs to */
-  [PluginSlot.MESSAGE_ACTIONS]: { messageId: number; channelId: number };
+  /** message target for replyToMessage, including the thread root and current pin state. */
+  [PluginSlot.MESSAGE_ACTIONS]: TPluginMessageTarget & { pinned?: boolean };
   /** the message rendered above it */
   [PluginSlot.MESSAGE_FOOTER]: { messageId: number; channelId: number };
   /** the member of the row. renders once per member, so keep it cheap */

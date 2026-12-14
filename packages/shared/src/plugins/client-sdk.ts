@@ -89,14 +89,40 @@ export type TPluginStoreState = {
   publicSettings: TPublicServerSettings | undefined;
 };
 
+/** identifies a message and the conversation containing it. */
+export type TPluginMessageTarget = {
+  channelId: number;
+  messageId: number;
+  parentMessageId?: number;
+};
+
+/** message operations performed as the signed-in user. */
+export type TPluginMessageActions = {
+  /** sends as the signed-in user. pass the thread root ID to post a reply. */
+  sendMessage: (
+    channelId: number,
+    content: string,
+    parentMessageId?: number
+  ) => Promise<void>;
+  /** quotes a message in its channel or thread. pass the MESSAGE_ACTIONS props as the target. */
+  replyToMessage: (
+    target: TPluginMessageTarget,
+    content: string
+  ) => Promise<void>;
+  /** replaces the message body using the same formatting as sendMessage. */
+  editMessage: (messageId: number, content: string) => Promise<void>;
+  /** permanently deletes a message without prompting for confirmation. */
+  deleteMessage: (messageId: number) => Promise<void>;
+  /** adds or removes the signed-in user's reaction by emoji shortcode. */
+  toggleReaction: (messageId: number, emoji: string) => Promise<void>;
+  /** pins or unpins a top-level message. repeated requests for the same state have no effect. */
+  setMessagePinned: (messageId: number, pinned: boolean) => Promise<void>;
+};
+
 /** navigation available to plugins in the signed-in client. */
 export type TPluginNavigationActions = {
   /** opens and highlights a message. Include `parentMessageId` for a thread reply. */
-  jumpToMessage: (target: {
-    channelId: number;
-    messageId: number;
-    parentMessageId?: number;
-  }) => void;
+  jumpToMessage: (target: TPluginMessageTarget) => void;
   /** opens the thread for the given parent message. */
   openThread: (target: { channelId: number; parentMessageId: number }) => void;
   /** opens the user's profile in a dialog. Unknown user IDs are ignored. */
@@ -116,50 +142,45 @@ export type TPluginNavigationActions = {
  * Some host actions require a plugin ID. Inside a rendered component, prefer
  * the SDK hooks when available. They know which plugin they belong to.
  */
-export type TPluginActions = TPluginNavigationActions & {
-  /** sends as the signed-in user. pass the thread root ID to post a reply. */
-  sendMessage: (
-    channelId: number,
-    content: string,
-    parentMessageId?: number
-  ) => Promise<void>;
-  /** selects a channel in the main view. Selecting a voice channel does not join the call. */
-  selectChannel: (channelId: number) => void;
-  /** calls one of the plugin's own `ctx.actions.register` functions */
-  executePluginAction: <TResponse = unknown, TPayload = unknown>(
-    pluginId: string,
-    actionName: string,
-    payload?: TPayload
-  ) => Promise<TResponse>;
-  /**
-   * Calls one of the plugin's own `ctx.http` routes as the signed-in user: the
-   * token is added for you, so a route registered with `auth: true` gets the
-   * caller's `userId`. `init` is a normal `fetch` init, which makes this the
-   * way to upload a file too: `{ method: 'POST', body: file }`.
-   */
-  fetchPluginRoute: (
-    pluginId: string,
-    path: string,
-    init?: RequestInit
-  ) => Promise<Response>;
-  getUserData: (pluginId: string) => Promise<Record<string, unknown>>;
-  setUserData: (
-    pluginId: string,
-    data: Record<string, unknown>
-  ) => Promise<void>;
-  onPush: (pluginId: string, handler: (data: unknown) => void) => () => void;
-  /**
-   * Shows a system notification from the plugin. Nothing shows when the user
-   * turned plugin notifications off, when one of their roles may not receive
-   * this plugin's notifications, or when the plugin sends too many at once.
-   */
-  notify: (pluginId: string, notification: TPluginNotification) => void;
-  /** the `data` of a clicked notification this plugin sent */
-  onNotificationClick: (
-    pluginId: string,
-    handler: (data: TPluginNotificationTarget['data']) => void
-  ) => () => void;
-};
+export type TPluginActions = TPluginNavigationActions &
+  TPluginMessageActions & {
+    /** selects a channel in the main view. Selecting a voice channel does not join the call. */
+    selectChannel: (channelId: number) => void;
+    /** calls one of the plugin's own `ctx.actions.register` functions */
+    executePluginAction: <TResponse = unknown, TPayload = unknown>(
+      pluginId: string,
+      actionName: string,
+      payload?: TPayload
+    ) => Promise<TResponse>;
+    /**
+     * Calls one of the plugin's own `ctx.http` routes as the signed-in user: the
+     * token is added for you, so a route registered with `auth: true` gets the
+     * caller's `userId`. `init` is a normal `fetch` init, which makes this the
+     * way to upload a file too: `{ method: 'POST', body: file }`.
+     */
+    fetchPluginRoute: (
+      pluginId: string,
+      path: string,
+      init?: RequestInit
+    ) => Promise<Response>;
+    getUserData: (pluginId: string) => Promise<Record<string, unknown>>;
+    setUserData: (
+      pluginId: string,
+      data: Record<string, unknown>
+    ) => Promise<void>;
+    onPush: (pluginId: string, handler: (data: unknown) => void) => () => void;
+    /**
+     * Shows a system notification from the plugin. Nothing shows when the user
+     * turned plugin notifications off, when one of their roles may not receive
+     * this plugin's notifications, or when the plugin sends too many at once.
+     */
+    notify: (pluginId: string, notification: TPluginNotification) => void;
+    /** the `data` of a clicked notification this plugin sent */
+    onNotificationClick: (
+      pluginId: string,
+      handler: (data: TPluginNotificationTarget['data']) => void
+    ) => () => void;
+  };
 
 export type TPluginUserData<
   T extends Record<string, unknown> = Record<string, unknown>

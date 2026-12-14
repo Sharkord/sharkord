@@ -167,8 +167,7 @@ const Message = memo(
                   channelId={message.channelId}
                   editable={message.editable ?? false}
                   isPinned={message.pinned ?? false}
-                  disablePin={!!message.parentMessageId}
-                  isThreadReply={isThreadReply}
+                  parentMessageId={message.parentMessageId ?? undefined}
                   onReply={handleReply}
                   onActionDone={closeTouchActions}
                 />

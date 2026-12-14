@@ -95,6 +95,91 @@ test('passes the message to a message actions component', async ({ page }) => {
   await expect(action).toHaveText(/^message:\d+ channel:1$/);
 });
 
+test('plugin actions edit, react to, pin, unpin and delete a message', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openChannel(page, 'General');
+
+  const text = `plugin actions ${Date.now()}`;
+
+  await sendMessage(page, text);
+
+  const original = messageByText(page, text);
+  const id = await original.getAttribute('data-message-id');
+  const messageId = Number(id);
+  const edited = `edited ${Date.now()}`;
+
+  await page.evaluate(
+    async ({ messageId, edited }) => {
+      const { actions } = window.__SHARKORD_STORE__;
+
+      await actions.editMessage(messageId, edited);
+      await actions.toggleReaction(messageId, 'smile');
+      await actions.setMessagePinned(messageId, true);
+    },
+    { messageId, edited }
+  );
+
+  const pinned = () =>
+    page.evaluate((id) => {
+      const state = window.__SHARKORD_STORE__.getState();
+
+      return state.loadedPinnedMessages.find((message) => message.id === id);
+    }, messageId);
+
+  await expect(original).toHaveCount(0);
+  await expect(messageByText(page, edited)).toBeVisible();
+  await expect.poll(pinned).toMatchObject({ reactions: [{ emoji: 'smile' }] });
+
+  await page.evaluate(
+    (id) => window.__SHARKORD_STORE__.actions.toggleReaction(id, 'smile'),
+    messageId
+  );
+  await expect.poll(pinned).toMatchObject({ reactions: [] });
+
+  await page.evaluate(
+    (id) => window.__SHARKORD_STORE__.actions.setMessagePinned(id, false),
+    messageId
+  );
+  await expect.poll(pinned).toBeUndefined();
+
+  await page.evaluate(
+    (id) => window.__SHARKORD_STORE__.actions.deleteMessage(id),
+    messageId
+  );
+  await expect(messageByText(page, edited)).toHaveCount(0);
+});
+
+test('plugin message actions quote a thread reply inside the same thread', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openChannel(page, 'General');
+  await page.evaluate(() =>
+    window.__SHARKORD_STORE__.actions.openThread({
+      channelId: 1,
+      parentMessageId: 1
+    })
+  );
+
+  const thread = page.getByTestId(TestId.THREAD_VIEW);
+  const text = `quote target ${Date.now()}`;
+
+  await sendMessage(thread, text);
+
+  const target = messageByText(thread, text);
+  const id = await target.getAttribute('data-message-id');
+
+  await target.hover();
+  await target.getByRole('button', { name: 'Quote in thread' }).click();
+
+  const reply = messageByText(thread, `quoted reply to ${id}`);
+
+  await expect(reply).toBeVisible();
+  await expect(thread.getByRole('button', { name: text })).toBeVisible();
+});
+
 test('passes the message to a message footer component', async ({ page }) => {
   await loginAs(page, OWNER.identity, OWNER.password);
   await openChannel(page, 'General');
