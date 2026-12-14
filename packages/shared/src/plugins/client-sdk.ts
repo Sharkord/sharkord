@@ -216,7 +216,31 @@ export type TPluginHotkeyBinding = {
   onClear: () => void;
 };
 
+/** content displayed in Sharkord's responsive dialog. */
+export type TPluginDialogOptions = {
+  /** accessible name shown above the content. */
+  title: string;
+  /** optional explanation below the title. */
+  description?: string;
+  /** React content rendered in this plugin's context. */
+  content: React.ReactNode;
+};
+
+/** controls shared by components of the same plugin. */
+export type TPluginDialog = {
+  /** whether this plugin currently owns the open dialog. */
+  isOpen: boolean;
+  /** opens a dialog unless another plugin or Sharkord already has one open. */
+  openDialog: (options: TPluginDialogOptions) => void;
+  /** changes only the supplied fields of this plugin's open dialog. */
+  updateDialog: (changes: Partial<TPluginDialogOptions>) => void;
+  /** dismisses this plugin's open dialog. */
+  closeDialog: () => void;
+};
+
 export type TPluginHooks = {
+  /** controls this plugin's dialog. */
+  usePluginDialog: () => TPluginDialog;
   usePush: (handler: (data: unknown) => void) => void;
   useUserData: () => TPluginUserData;
   useCanUse: (type: PluginCapabilityType, name: string) => boolean;

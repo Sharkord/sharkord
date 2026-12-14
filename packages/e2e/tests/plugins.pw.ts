@@ -175,6 +175,53 @@ test('a plugin ui reflects a capability the user may not use', async ({
   await expect(openAction(page)).toBeEnabled();
 });
 
+test('plugin dialogs retain form state across updates and follow native dismissal', async ({
+  page
+}) => {
+  await loginAs(page, MODERATOR.identity, MODERATOR.password);
+
+  const trigger = openAction(page);
+  const dialog = page.getByRole('dialog');
+  const draft = dialog.getByRole('textbox', { name: 'Draft' });
+  const review = dialog.getByRole('button', { name: 'Review' });
+  const finish = dialog.getByRole('button', { name: 'Finish' });
+
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await draft.fill('Keep this draft');
+  await review.click();
+  await expect(dialog).toHaveAccessibleName('Review draft');
+  await expect(dialog).toHaveAccessibleDescription('Plugin draft editor');
+  await expect(draft).toHaveValue('Keep this draft');
+
+  await finish.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+  await trigger.click();
+  await expect(dialog).toHaveAccessibleName('Write draft');
+  await expect(draft).toHaveValue('');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('closing a plugin dialog leaves the profile that replaced it open', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+
+  const trigger = openAction(page);
+  const dialog = page.getByRole('dialog');
+  const profile = dialog.getByRole('button', { name: 'View author' });
+
+  await trigger.click();
+  await profile.click();
+
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(dialog).toContainText('Test User');
+});
+
 test('renders a plugin custom tab in the plugin view', async ({ page }) => {
   await loginAs(page, OWNER.identity, OWNER.password);
 

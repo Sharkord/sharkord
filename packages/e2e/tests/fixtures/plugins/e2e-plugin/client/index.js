@@ -5,10 +5,36 @@ const React = window.__SHARKORD_REACT__;
 const testable = (testId, label) => () =>
   React.createElement('div', { 'data-testid': testId }, label);
 
+const DialogForm = () => {
+  const { usePluginDialog } = window.__SHARKORD_STORE__.hooks;
+  const { updateDialog, closeDialog } = usePluginDialog();
+  const rename = () => updateDialog({ title: 'Review draft' });
+
+  const viewProfile = () => {
+    window.__SHARKORD_STORE__.actions.openUserProfile(2);
+    closeDialog();
+  };
+
+  return React.createElement(
+    'div',
+    null,
+    React.createElement('input', { 'aria-label': 'Draft' }),
+    React.createElement('button', { onClick: rename }, 'Review'),
+    React.createElement('button', { onClick: viewProfile }, 'View author'),
+    React.createElement('button', { onClick: closeDialog }, 'Finish')
+  );
+};
+
 // mirrors what a real plugin does: ask whether the user may run the action and
 // disable the control rather than let the call fail
 const ActionButtons = () => {
-  const { useCanUse } = window.__SHARKORD_STORE__.hooks;
+  const { useCanUse, usePluginDialog } = window.__SHARKORD_STORE__.hooks;
+  const { openDialog, isOpen } = usePluginDialog();
+  const showDraft = () => openDialog({
+    title: 'Write draft',
+    description: 'Plugin draft editor',
+    content: React.createElement(DialogForm)
+  });
 
   return React.createElement(
     'div',
@@ -25,6 +51,8 @@ const ActionButtons = () => {
       'button',
       {
         'data-testid': 'e2e-plugin-open-action',
+        'aria-expanded': isOpen,
+        onClick: showDraft,
         disabled: !useCanUse('action', 'e2e-open')
       },
       'open'

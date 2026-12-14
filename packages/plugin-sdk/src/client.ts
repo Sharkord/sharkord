@@ -7,6 +7,8 @@ import type {
   TPluginComponentsMapBySlotId,
   TPluginContextMenus,
   TPluginContract,
+  TPluginDialog,
+  TPluginDialogOptions,
   TPluginHotkeyAction,
   TPluginHotkeyBinding,
   TPluginHotkeyPhase,
@@ -107,6 +109,9 @@ const useCanUseCommand = <C extends TPluginContract = TPluginContract>(
  * can be unplugged since it was picked, so catch a failing `setSinkId`.
  */
 const usePlaybackDeviceId = () => store.hooks.usePlaybackDeviceId();
+
+/** opens, updates and closes a native dialog for this plugin. */
+const usePluginDialog = () => store.hooks.usePluginDialog();
 
 /**
  * Registers an action the user can bind a key to, in Sharkord's Hotkeys
@@ -215,6 +220,7 @@ export {
   useNotificationClick,
   useNotify,
   usePlaybackDeviceId,
+  usePluginDialog,
   usePush,
   useStoreSelector,
   useUserData
@@ -223,6 +229,8 @@ export type {
   TPluginBackground,
   TPluginComponentsMapBySlotId,
   TPluginContextMenus,
+  TPluginDialog,
+  TPluginDialogOptions,
   TPluginHotkeyAction,
   TPluginHotkeyBinding,
   TPluginHotkeyPhase,

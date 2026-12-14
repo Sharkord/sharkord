@@ -18,6 +18,7 @@ import {
   activeFullscreenPluginIdSelector,
   activePluginPageIdSelector,
   activePluginPageSelector,
+  canOpenPluginDialogSelector,
   categoryHasUnreadMentionsSelector,
   categoryUnreadMessagesCountSelector,
   connectedSelector,
@@ -81,6 +82,11 @@ export const useOwnUserRoles = () => useSelector(ownUserRolesSelector);
 
 export const usePluginMenuEntries = (slot: TPluginMenuSlot) =>
   useSelector((state: IRootState) => pluginMenuEntriesSelector(state, slot));
+
+export const useCanOpenPluginDialog = (pluginId: string) =>
+  useSelector((state: IRootState) =>
+    canOpenPluginDialogSelector(state, pluginId)
+  );
 
 export const useHiddenPluginComponents = () =>
   useSelector(hiddenPluginComponentsSelector);

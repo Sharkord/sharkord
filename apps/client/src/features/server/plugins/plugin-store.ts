@@ -13,6 +13,7 @@ import { navigationActions } from './navigation';
 import { onPluginNotificationClick } from './notification-click-registry';
 import { onPluginPush } from './push-registry';
 import { usePluginCanUse } from './use-plugin-can-use';
+import { usePluginDialog } from './use-plugin-dialog';
 import { usePluginHotkey, usePluginHotkeyBinding } from './use-plugin-hotkey';
 import { usePluginNotificationClick } from './use-plugin-notification-click';
 import { usePluginNotify } from './use-plugin-notify';
@@ -88,6 +89,7 @@ const pluginStore: TPluginStore = {
   subscribe: (listener: () => void) => store.subscribe(listener),
   actions: pluginActions,
   hooks: {
+    usePluginDialog,
     useUserData: usePluginUserData,
     usePush: usePluginPush,
     useCanUse: usePluginCanUse,

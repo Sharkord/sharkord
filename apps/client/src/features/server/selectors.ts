@@ -814,6 +814,25 @@ export const activePluginPageSelector = createSelector(
     )
 );
 
+export const canOpenPluginDialogSelector = createCachedSelector(
+  [
+    connectedSelector,
+    pluginComponentsSelector,
+    ownUserRolesSelector,
+    isOwnUserOwnerSelector,
+    (_: IRootState, pluginId: string) => pluginId
+  ],
+  (connected, components, roles, owner, pluginId) => {
+    const slots = components[pluginId];
+
+    if (!slots) return false;
+
+    if (!connected) return Boolean(slots[PluginSlot.CONNECT_SCREEN]);
+
+    return rolesCan(roles, owner, Permission.USE_PLUGINS);
+  }
+)((_state, pluginId) => pluginId);
+
 export const canReceivePluginNotificationsSelector = createCachedSelector(
   [
     ownUserRolesSelector,
