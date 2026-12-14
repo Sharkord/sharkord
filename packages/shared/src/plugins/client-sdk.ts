@@ -9,9 +9,10 @@ import type {
   TJoinedEmoji,
   TJoinedMessage,
   TJoinedPublicUser,
-  TJoinedRole
+  TJoinedRole,
+  TSearchResults
 } from '../tables';
-import type { TPublicServerSettings } from '../types';
+import type { TMessagesCursor, TPublicServerSettings } from '../types';
 import type { TVoiceMap, TVoiceUserState } from '../voice';
 import type { PluginCapabilityType } from './capabilities';
 import type { TPluginMetadata } from './manifest';
@@ -96,8 +97,43 @@ export type TPluginMessageTarget = {
   parentMessageId?: number;
 };
 
+/** page through older messages or request context around a specific message. */
+export type TPluginMessagePageOptions = {
+  /** number of messages per page, from 1 to 100. */
+  limit?: number;
+  /** pass the previous page's nextCursor to continue backwards. */
+  cursor?: TMessagesCursor | null;
+  /** loads a window around this message instead of using the cursor. */
+  targetMessageId?: number;
+};
+
+/** conversation history in newest-first order. */
+export type TPluginMessagePage = {
+  messages: TJoinedMessage[];
+  /** null when there are no older messages. */
+  nextCursor: TMessagesCursor | null;
+  /** true when a targeted window ends before the latest message. */
+  hasNewer: boolean;
+};
+
 /** message operations performed as the signed-in user. */
 export type TPluginMessageActions = {
+  /** fetches one accessible message by ID, including files and reactions. */
+  getMessage: (messageId: number) => Promise<TJoinedMessage>;
+  /** loads top-level messages in a channel or DM without opening it. */
+  getMessages: (
+    channelId: number,
+    options?: TPluginMessagePageOptions
+  ) => Promise<TPluginMessagePage>;
+  /** loads replies to a thread root without opening the thread. */
+  getThreadMessages: (
+    parentMessageId: number,
+    options?: TPluginMessagePageOptions
+  ) => Promise<TPluginMessagePage>;
+  /** fetches all pinned messages in an accessible channel or DM. */
+  getPinnedMessages: (channelId: number) => Promise<TJoinedMessage[]>;
+  /** searches message text and filenames in visible non-DM channels using 2 to 24 characters. */
+  searchMessages: (query: string) => Promise<TSearchResults>;
   /** sends as the signed-in user. pass the thread root ID to post a reply. */
   sendMessage: (
     channelId: number,

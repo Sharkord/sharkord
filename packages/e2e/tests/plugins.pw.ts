@@ -95,6 +95,53 @@ test('passes the message to a message actions component', async ({ page }) => {
   await expect(action).toHaveText(/^message:\d+ channel:1$/);
 });
 
+test('plugin queries search and page through another channel without navigating', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openChannel(page, 'General');
+
+  const result = await page.evaluate(async () => {
+    const { actions, getState } = window.__SHARKORD_STORE__;
+    const search = await actions.searchMessages('Mock message 150');
+    const match = search.messages.find(
+      ({ plainContent }) => plainContent === 'Mock message 150'
+    );
+
+    if (!match) throw new Error('Missing seeded search result');
+
+    const message = await actions.getMessage(match.id);
+    const latest = await actions.getMessages(message.channelId, { limit: 2 });
+    const older = await actions.getMessages(message.channelId, {
+      cursor: latest.nextCursor,
+      limit: 2
+    });
+    const context = await actions.getMessages(message.channelId, {
+      targetMessageId: message.id
+    });
+    const state = getState();
+
+    return {
+      selected: state.selectedChannelId,
+      channel: message.channelId,
+      content: message.content,
+      latest: latest.messages.map(({ id }) => id),
+      older: older.messages.map(({ id }) => id),
+      found: context.messages.some(({ id }) => id === match.id),
+      hasNewer: context.hasNewer
+    };
+  });
+
+  expect(result.selected).toBe(1);
+  expect(result.channel).not.toBe(result.selected);
+  expect(result.content).toContain('Mock message 150');
+  expect(result.latest).toHaveLength(2);
+  expect(result.older).toHaveLength(2);
+  expect(result.older).not.toContain(result.latest[1]);
+  expect(result.found).toBe(true);
+  expect(result.hasNewer).toBe(true);
+});
+
 test('plugin actions edit, react to, pin, unpin and delete a message', async ({
   page
 }) => {
@@ -131,6 +178,14 @@ test('plugin actions edit, react to, pin, unpin and delete a message', async ({
   await expect(original).toHaveCount(0);
   await expect(messageByText(page, edited)).toBeVisible();
   await expect.poll(pinned).toMatchObject({ reactions: [{ emoji: 'smile' }] });
+
+  const pins = await page.evaluate(() => {
+    const { actions } = window.__SHARKORD_STORE__;
+
+    return actions.getPinnedMessages(1);
+  });
+
+  expect(pins).toContainEqual(expect.objectContaining({ id: messageId }));
 
   await page.evaluate(
     (id) => window.__SHARKORD_STORE__.actions.toggleReaction(id, 'smile'),
@@ -178,6 +233,16 @@ test('plugin message actions quote a thread reply inside the same thread', async
 
   await expect(reply).toBeVisible();
   await expect(thread.getByRole('button', { name: text })).toBeVisible();
+
+  const history = await page.evaluate(() => {
+    const { actions } = window.__SHARKORD_STORE__;
+
+    return actions.getThreadMessages(1, { limit: 1 });
+  });
+
+  expect(history.messages).toMatchObject([
+    { parentMessageId: 1, replyToMessageId: Number(id) }
+  ]);
 });
 
 test('passes the message to a message footer component', async ({ page }) => {

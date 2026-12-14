@@ -22,6 +22,31 @@ const sendMessage = async (
 };
 
 export const messageActions: TPluginMessageActions = {
+  getMessage: (messageId) => {
+    const trpc = getTRPCClient();
+
+    return trpc.messages.getOne.query({ messageId });
+  },
+  getMessages: (channelId, options) => {
+    const trpc = getTRPCClient();
+
+    return trpc.messages.get.query({ ...options, channelId });
+  },
+  getThreadMessages: (parentMessageId, options) => {
+    const trpc = getTRPCClient();
+
+    return trpc.messages.getThread.query({ ...options, parentMessageId });
+  },
+  getPinnedMessages: (channelId) => {
+    const trpc = getTRPCClient();
+
+    return trpc.messages.getPinned.query({ channelId });
+  },
+  searchMessages: (query) => {
+    const trpc = getTRPCClient();
+
+    return trpc.messages.search.query({ query });
+  },
   sendMessage,
   replyToMessage: ({ channelId, messageId, parentMessageId }, content) =>
     sendMessage(channelId, content, parentMessageId, messageId),

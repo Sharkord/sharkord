@@ -227,6 +227,16 @@ const useChannelPermission = (
     return permissions?.includes(permission) ?? false;
   });
 
+export type {
+  TJoinedMessage,
+  TMessagesCursor,
+  TPluginMessagePage,
+  TPluginMessagePageOptions,
+  TSearchResultFile,
+  TSearchResultMessage,
+  TSearchResults
+} from '@sharkord/shared';
+
 export {
   actions,
   ChannelPermission,
@@ -248,6 +258,7 @@ export {
   useStoreSelector,
   useUserData
 };
+
 export type {
   TPluginAttachment,
   TPluginBackground,
