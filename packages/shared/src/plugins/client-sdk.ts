@@ -418,6 +418,32 @@ export type TPluginClientEvents = {
   >;
 };
 
+/** a selectable audio device exposed by the browser. labels can be empty before permission is granted. */
+export type TPluginVoiceDevice = {
+  readonly deviceId: string;
+  readonly label: string;
+};
+
+/** local audio device preferences shared with Sharkord's device settings. */
+export type TPluginVoiceDevices = {
+  /** true until the initial device list and preferences are loaded. */
+  loading: boolean;
+  /** available microphone choices. */
+  microphones: readonly TPluginVoiceDevice[];
+  /** available audio output choices. */
+  playbackDevices: readonly TPluginVoiceDevice[];
+  /** saved input for the next microphone capture. */
+  microphoneId: string | undefined;
+  /** saved output for voice playback. */
+  playbackId: string | undefined;
+  /** saves an available microphone from a user gesture without restarting capture. */
+  setMicrophone: (deviceId: string) => boolean;
+  /** saves an available output from a user gesture. routing depends on browser support. */
+  setPlayback: (deviceId: string) => boolean;
+  /** refreshes Sharkord's device list without requesting media permissions. */
+  refresh: () => Promise<void>;
+};
+
 /** local voice controls for the signed-in user. */
 export type TPluginVoiceControls = {
   /** joins a visible voice channel from a user gesture without navigating. false if unavailable, refused or cancelled. */
@@ -441,6 +467,8 @@ export type TPluginVoiceControls = {
 export type TPluginHooks = {
   /** controls the local voice session and user playback volumes. */
   useVoiceControls: () => TPluginVoiceControls;
+  /** lists and selects local microphone and playback devices. */
+  useVoiceDevices: () => TPluginVoiceDevices;
   /** listens for a live event until the component unmounts or the event name changes. */
   useClientEvent: <K extends keyof TPluginClientEvents>(
     event: K,

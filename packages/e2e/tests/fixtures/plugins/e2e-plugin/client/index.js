@@ -238,6 +238,38 @@ export const tabs = [
   }
 ];
 
+const VoiceDevices = () => {
+  const { useVoiceDevices, usePlaybackDeviceId } = window.__SHARKORD_STORE__.hooks;
+  const devices = useVoiceDevices();
+  const output = usePlaybackDeviceId();
+  const [accepted, setAccepted] = React.useState('');
+
+  const select = () => {
+    const inputSaved = devices.setMicrophone('headset-mic');
+    const outputSaved = devices.setPlayback('headset-output');
+
+    setAccepted(String(inputSaved && outputSaved));
+  };
+
+  const invalid = () => {
+    setAccepted(String(devices.setMicrophone('headset-output') || devices.setPlayback('missing')));
+  };
+
+  return React.createElement(
+    'div',
+    { 'data-testid': 'plugin-voice-devices' },
+    React.createElement('button', { onClick: select }, 'Select headset'),
+    React.createElement('button', { onClick: invalid }, 'Invalid devices'),
+    React.createElement('button', { onClick: devices.refresh }, 'Refresh devices'),
+    React.createElement('output', null, JSON.stringify({
+      inputs: devices.microphones.map(device => device.label),
+      outputs: devices.playbackDevices.map(device => device.label),
+      selection: [devices.microphoneId, devices.playbackId, output],
+      accepted
+    }))
+  );
+};
+
 const VoiceControls = () => {
   const { useVoiceControls } = window.__SHARKORD_STORE__.hooks;
   const voice = useVoiceControls();
@@ -302,6 +334,7 @@ const NavigationPage = () => {
     { 'data-testid': 'e2e-plugin-page' },
     'navigation page',
     React.createElement(VoiceControls),
+    React.createElement(VoiceDevices),
     React.createElement('button', { onClick: start }, 'Start import'),
     React.createElement('button', { onClick: finish }, 'Finish import'),
     React.createElement('button', { onClick: dismiss }, 'Dismiss import'),

@@ -135,6 +135,9 @@ const usePluginToast = () => store.hooks.usePluginToast();
 /** controls the local call and reacts to individual playback volume changes. */
 const useVoiceControls = () => store.hooks.useVoiceControls();
 
+/** lists local audio devices and reacts to selection and hardware changes. */
+const useVoiceDevices = () => store.hooks.useVoiceDevices();
+
 /**
  * Registers an action the user can bind a key to, in Sharkord's Hotkeys
  * settings or with a `HotkeyInput` from `@sharkord/ui`. Keys work while the game or another app has
@@ -236,6 +239,8 @@ export type {
   TPluginMessagePage,
   TPluginMessagePageOptions,
   TPluginVoiceControls,
+  TPluginVoiceDevice,
+  TPluginVoiceDevices,
   TSearchResultFile,
   TSearchResultMessage,
   TSearchResults
@@ -261,7 +266,8 @@ export {
   usePush,
   useStoreSelector,
   useUserData,
-  useVoiceControls
+  useVoiceControls,
+  useVoiceDevices
 };
 
 export type {

@@ -24,6 +24,7 @@ import { usePluginPush } from './use-plugin-push';
 import { usePluginToast } from './use-plugin-toast';
 import { usePluginUserData } from './use-plugin-user-data';
 import { usePluginVoiceControls } from './use-plugin-voice-controls';
+import { usePluginVoiceDevices } from './use-plugin-voice-devices';
 
 const pluginActions: TPluginActions = {
   ...navigationActions,
@@ -87,6 +88,7 @@ const pluginStore: TPluginStore = {
   hooks: {
     useClientEvent,
     useVoiceControls: usePluginVoiceControls,
+    useVoiceDevices: usePluginVoiceDevices,
     useComposer: usePluginComposer,
     usePluginDialog,
     usePluginToast,

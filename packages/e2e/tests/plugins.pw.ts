@@ -926,6 +926,66 @@ test('sidebar and profile slots distinguish the viewer from the displayed user',
   );
 });
 
+test('plugin voice devices share saved input and output and follow hardware changes', async ({
+  page
+}) => {
+  // the headless browser has no physical headset to attach or unplug
+  await page.addInitScript(`
+    const devices = [
+      {kind: 'audioinput', deviceId: 'default', label: 'Default mic'},
+      {kind: 'audiooutput', deviceId: 'default', label: 'Default output'},
+      {kind: 'audioinput', deviceId: 'headset-mic', label: 'Headset mic'},
+      {kind: 'audiooutput', deviceId: 'headset-output', label: 'Headset output'}
+    ];
+
+    navigator.mediaDevices.enumerateDevices = async () => devices.slice();
+    window.unplugHeadset = () => {
+      devices.splice(2);
+      navigator.mediaDevices.dispatchEvent(new Event('devicechange'));
+    };
+    window.attachMic = () => devices.push({kind:'audioinput', deviceId:'usb', label:'USB mic'});
+  `);
+
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await expect(background(page)).toBeVisible();
+
+  await page.evaluate(() => {
+    const { actions } = window.__SHARKORD_STORE__;
+
+    actions.openPluginPage('e2e-plugin', 'navigation');
+  });
+
+  const devices = page.getByTestId('plugin-voice-devices');
+  const headset = '["headset-mic","headset-output","headset-output"]';
+
+  await expect(devices).toContainText('Headset mic');
+  await expect(devices).toContainText('Headset output');
+  await devices.getByText('Select headset').click();
+  await expect(devices).toContainText(headset);
+  await expect(devices).toContainText('"accepted":"true"');
+
+  await devices.getByText('Invalid devices').click();
+  await expect(devices).toContainText('"accepted":"false"');
+  await expect(devices).toContainText(headset);
+
+  const saved = await page.evaluate(
+    `JSON.parse(localStorage.getItem('sharkord-devices-settings'))`
+  );
+
+  expect(saved).toMatchObject({
+    microphoneId: 'headset-mic',
+    playbackId: 'headset-output'
+  });
+
+  await page.evaluate('window.unplugHeadset()');
+  await expect(devices).toContainText('["default","default","default"]');
+  await expect(devices).not.toContainText('Headset mic');
+
+  await page.evaluate('window.attachMic()');
+  await devices.getByText('Refresh devices').click();
+  await expect(devices).toContainText('USB mic');
+});
+
 test('plugin voice controls join without navigating, update native audio and leave', async ({
   page
 }) => {
