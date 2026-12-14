@@ -5,6 +5,7 @@ import type {
   TContractUserData,
   TPluginBackground,
   TPluginComponentsMapBySlotId,
+  TPluginComposer,
   TPluginContextMenus,
   TPluginContract,
   TPluginDialog,
@@ -109,6 +110,10 @@ const useCanUseCommand = <C extends TPluginContract = TPluginContract>(
  * can be unplugged since it was picked, so catch a failing `setSinkId`.
  */
 const usePlaybackDeviceId = () => store.hooks.usePlaybackDeviceId();
+
+/** reads and edits the draft in CHAT_ACTIONS or COMPOSER_ABOVE using the slot's IDs. */
+const useComposer = (channelId: number, parentMessageId?: number) =>
+  store.hooks.useComposer(channelId, parentMessageId);
 
 /** opens, updates and closes a native dialog for this plugin. */
 const usePluginDialog = () => store.hooks.usePluginDialog();
@@ -215,6 +220,7 @@ export {
   useCanUseAction,
   useCanUseCommand,
   useChannelPermission,
+  useComposer,
   useHotkey,
   useHotkeyBinding,
   useNotificationClick,
@@ -228,6 +234,7 @@ export {
 export type {
   TPluginBackground,
   TPluginComponentsMapBySlotId,
+  TPluginComposer,
   TPluginContextMenus,
   TPluginDialog,
   TPluginDialogOptions,

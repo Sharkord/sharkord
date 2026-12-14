@@ -26,6 +26,7 @@ import {
   PluginSlot
 } from '@sharkord/shared';
 import { Button, Spinner } from '@sharkord/ui';
+import type { Editor } from '@tiptap/core';
 import { filesize } from 'filesize';
 import { Paperclip, Reply, Send, Smile, X } from 'lucide-react';
 import {
@@ -61,6 +62,7 @@ type TMessageComposeProps = {
   onCancelReply?: () => void;
   onArrowUp?: () => void;
   onResize?: () => void;
+  editorRef: Ref<Editor | null>;
   ref?: Ref<TMessageComposeHandle>;
 };
 
@@ -84,6 +86,7 @@ const MessageCompose = memo(
     onCancelReply,
     onArrowUp,
     onResize,
+    editorRef,
     ref
   }: TMessageComposeProps) => {
     const { channelId, parentMessageId } = conversation;
@@ -331,6 +334,7 @@ const MessageCompose = memo(
             )}
             <TiptapInput
               ref={tiptapRef}
+              editorRef={editorRef}
               value={message}
               placeholder={placeholder}
               onChange={onMessageChange}

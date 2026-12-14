@@ -4,6 +4,7 @@ import { useThreadSidebar } from '@/features/app/hooks';
 import { getConversationKey } from '@/features/server/helpers';
 import { useChannelCan, useTypingUsers } from '@/features/server/hooks';
 import { useConversationMessages } from '@/features/server/messages/hooks';
+import { PluginComposerContext } from '@/features/server/plugins/use-plugin-composer';
 import { SoundType } from '@/features/server/types';
 import { playSound } from '@/helpers/sounds';
 import { LocalStorageKey } from '@/helpers/storage';
@@ -19,6 +20,7 @@ import {
   type TJoinedMessage
 } from '@sharkord/shared';
 import { Spinner } from '@sharkord/ui';
+import type { Editor } from '@tiptap/core';
 import { ArrowDown } from 'lucide-react';
 import {
   memo,
@@ -81,6 +83,12 @@ const Conversation = memo(
     const conversation = useMemo(
       () => ({ channelId, parentMessageId }),
       [channelId, parentMessageId]
+    );
+
+    const [editor, setEditor] = useState<Editor | null>(null);
+    const composer = useMemo(
+      () => ({ ...conversation, editor }),
+      [conversation, editor]
     );
 
     const isThread = !!parentMessageId;
@@ -268,33 +276,36 @@ const Conversation = memo(
           </button>
         )}
 
-        <PluginSlotRenderer
-          slotId={PluginSlot.COMPOSER_ABOVE}
-          props={conversation}
-        />
-        <ChatInputDivider
-          composeContainerRef={composeContainerRef}
-          scrollToBottom={scrollToBottom}
-          isAtBottom={isAtBottom}
-          storageKey={inputStorageKey}
-          defaultMaxHeightVh={DEFAULT_MAX_HEIGHT_VH}
-        />
+        <PluginComposerContext.Provider value={composer}>
+          <PluginSlotRenderer
+            slotId={PluginSlot.COMPOSER_ABOVE}
+            props={conversation}
+          />
+          <ChatInputDivider
+            composeContainerRef={composeContainerRef}
+            scrollToBottom={scrollToBottom}
+            isAtBottom={isAtBottom}
+            storageKey={inputStorageKey}
+            defaultMaxHeightVh={DEFAULT_MAX_HEIGHT_VH}
+          />
 
-        <MessageCompose
-          ref={composeRef}
-          composeContainerRef={composeContainerRef}
-          conversation={conversation}
-          message={newMessage}
-          onMessageChange={setNewMessageHandler}
-          onSend={onSend}
-          onTyping={sendTypingSignal}
-          typingUsers={typingUsers}
-          inputStorageKey={inputStorageKey}
-          onCancelReply={handleCancelReply}
-          replyTarget={replyTarget}
-          onArrowUp={handleArrowUpEdit}
-          onResize={onComposeResize}
-        />
+          <MessageCompose
+            ref={composeRef}
+            editorRef={setEditor}
+            composeContainerRef={composeContainerRef}
+            conversation={conversation}
+            message={newMessage}
+            onMessageChange={setNewMessageHandler}
+            onSend={onSend}
+            onTyping={sendTypingSignal}
+            typingUsers={typingUsers}
+            inputStorageKey={inputStorageKey}
+            onCancelReply={handleCancelReply}
+            replyTarget={replyTarget}
+            onArrowUp={handleArrowUpEdit}
+            onResize={onComposeResize}
+          />
+        </PluginComposerContext.Provider>
       </>
     );
   }

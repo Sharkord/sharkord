@@ -844,6 +844,74 @@ test('plugin store follows the server layout and locale', async ({ page }) => {
   });
 });
 
+test('composer plugins edit the selection as literal text and isolate thread drafts', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openChannel(page, 'General');
+
+  const editor = page.getByTestId(TestId.MESSAGE_COMPOSE_EDITOR).first();
+  const main = page.getByTestId('draft-main');
+  const action = page.getByTestId('e2e-plugin-chat-action-props').first();
+  const insert = main.getByText('Insert');
+
+  await editor.pressSequentially('abcd');
+  await editor.press('ArrowLeft');
+  await editor.press('Shift+ArrowLeft');
+  await editor.blur();
+  await insert.dispatchEvent('click');
+
+  await expect(editor).toBeFocused();
+  await expect(editor).toHaveText('ab<b>literal</b>d');
+  await expect(action).toHaveAttribute('data-text', 'ab<b>literal</b>d');
+
+  const parent = page.locator('[data-message-id="1"]');
+  await clickMessageAction(parent, TestId.MESSAGE_REPLY_IN_THREAD);
+
+  const thread = page.getByTestId('draft-thread');
+  const replace = thread.getByText('Replace');
+  const clear = thread.getByText('Clear');
+
+  await expect(thread).toHaveAttribute('data-empty', 'true');
+  await replace.dispatchEvent('click');
+  await expect(thread).toHaveAttribute('data-text', 'first\nsecond');
+  await expect(thread).toHaveAttribute('data-other', '');
+  await expect(main).toHaveAttribute('data-other', '');
+  await clear.dispatchEvent('click');
+  await expect(thread).toHaveAttribute('data-empty', 'true');
+  await expect(main).toHaveAttribute('data-text', 'ab<b>literal</b>d');
+});
+
+test('composer plugins keep DM drafts separate and restore edits on return', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openChannel(page, 'General');
+
+  const main = page.getByTestId('draft-main');
+  const replace = main.getByText('Replace');
+  await replace.dispatchEvent('click');
+  await expect(main).toHaveAttribute('data-text', 'first\nsecond');
+
+  await page.evaluate(() => {
+    const { actions } = window.__SHARKORD_STORE__;
+
+    return actions.openDirectMessage(2);
+  });
+
+  await expect(main).toHaveAttribute('data-empty', 'true');
+  const editor = page.getByTestId(TestId.MESSAGE_COMPOSE_EDITOR);
+  await editor.pressSequentially('private');
+  await expect(main).toHaveAttribute('data-text', 'private');
+
+  await page.evaluate(() => {
+    const { actions } = window.__SHARKORD_STORE__;
+
+    actions.selectChannel(1);
+  });
+  await expect(main).toHaveAttribute('data-text', 'first\nsecond');
+});
+
 test('chat actions target their own composer in the sidebar and full thread view', async ({
   page
 }) => {

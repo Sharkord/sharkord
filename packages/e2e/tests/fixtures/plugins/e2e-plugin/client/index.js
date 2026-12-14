@@ -63,6 +63,8 @@ const ActionButtons = () => {
 // renders what the slot passed in, so a test can prove the props arrive and
 // not merely that the component mounted
 const ChatAction = ({ channelId, parentMessageId }) => {
+  const { useComposer } = window.__SHARKORD_STORE__.hooks;
+  const draft = useComposer(channelId, parentMessageId);
   const target = parentMessageId ? `thread:${parentMessageId}` : `channel:${channelId}`;
 
   const send = () => {
@@ -77,8 +79,34 @@ const ChatAction = ({ channelId, parentMessageId }) => {
 
   return React.createElement(
     'button',
-    { type: 'button', 'data-testid': 'e2e-plugin-chat-action-props', onClick: send },
+    { type: 'button', 'data-testid': 'e2e-plugin-chat-action-props', 'data-text': draft.text, onClick: send },
     target
+  );
+};
+
+const ComposerControls = ({ channelId, parentMessageId }) => {
+  const { useComposer } = window.__SHARKORD_STORE__.hooks;
+  const draft = useComposer(channelId, parentMessageId);
+  const other = useComposer(channelId, parentMessageId ? undefined : 1);
+  const insert = () => {
+    draft.insertText('<b>literal</b>');
+    draft.focus();
+  };
+  const replace = () => draft.setText('first\nsecond');
+  const target = parentMessageId ? 'thread' : 'main';
+
+  return React.createElement(
+    'div',
+    {
+      'data-testid': `draft-${target}`,
+      'data-text': draft.text,
+      'data-empty': draft.isEmpty,
+      'data-other': other.text,
+      hidden: true
+    },
+    React.createElement('button', { onClick: insert }, 'Insert'),
+    React.createElement('button', { onClick: replace }, 'Replace'),
+    React.createElement('button', { onClick: draft.clear }, 'Clear')
   );
 };
 
@@ -163,7 +191,7 @@ export const components = {
   user_controls: [slotProps('user_controls')],
   voice_channel_header: [slotProps('voice_channel_header')],
   voice_overlay: [slotProps('voice_overlay')],
-  composer_above: [slotProps('composer_above')],
+  composer_above: [slotProps('composer_above'), ComposerControls],
   member_list_header: [slotProps('member_list_header')],
   server_dropdown: [slotProps('server_dropdown')],
   // the topbar is on screen for the whole session, unlike chat_actions which

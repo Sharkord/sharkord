@@ -238,7 +238,27 @@ export type TPluginDialog = {
   closeDialog: () => void;
 };
 
+/** live draft controls for the composer hosting a plugin component. */
+export type TPluginComposer = {
+  /** whether the matching composer is mounted and editable. */
+  isAvailable: boolean;
+  /** plain text of the current draft, without formatting. */
+  text: string;
+  /** whether the editor contains no content. */
+  isEmpty: boolean;
+  /** inserts plain text at the cursor or replaces the selection. */
+  insertText: (text: string) => void;
+  /** replaces the entire draft with plain text. */
+  setText: (text: string) => void;
+  /** clears the draft without removing attachments. */
+  clear: () => void;
+  /** focuses the editor at its current selection. */
+  focus: () => void;
+};
+
 export type TPluginHooks = {
+  /** accesses only the draft belonging to this composer slot. */
+  useComposer: (channelId: number, parentMessageId?: number) => TPluginComposer;
   /** controls this plugin's dialog. */
   usePluginDialog: () => TPluginDialog;
   usePush: (handler: (data: unknown) => void) => void;
