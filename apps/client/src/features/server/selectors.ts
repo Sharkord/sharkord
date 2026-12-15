@@ -738,37 +738,50 @@ export const hiddenPluginComponentsSelector = createSelector(
   }
 );
 
-const visibleMessageRenderersSelector = createSelector(
-  [pluginComponentsSelector, hiddenPluginComponentsSelector],
-  (plugins, hidden) => {
-    const entries = Object.entries(plugins);
-    const slot = PluginSlot.MESSAGE_RENDERER;
-
-    return entries.flatMap(([pluginId, slots]) => {
-      const renderers = slots[slot];
-
-      if (!renderers?.length || hidden.includes(`${pluginId}:${slot}`))
-        return [];
-
-      return [{ pluginId, renderers }];
-    });
-  }
+const canUsePluginsSelector = createSelector(
+  [ownUserRolesSelector, isOwnUserOwnerSelector],
+  (roles, owner) => rolesCan(roles, owner, Permission.USE_PLUGINS)
 );
 
-const EMPTY_RENDERERS: ReturnType<typeof visibleMessageRenderersSelector> = [];
+const createActiveRenderersSelector = <
+  S extends PluginSlot.MESSAGE_RENDERER | PluginSlot.LINK_PREVIEW
+>(
+  slot: S
+) =>
+  createSelector(
+    [
+      pluginComponentsSelector,
+      hiddenPluginComponentsSelector,
+      canUsePluginsSelector
+    ],
+    (plugins, hidden, allowed) => {
+      if (!allowed) return [];
 
-export const activeMessageRenderersSelector = createSelector(
-  [
-    visibleMessageRenderersSelector,
-    ownUserRolesSelector,
-    isOwnUserOwnerSelector
-  ],
-  (entries, roles, owner) => {
-    if (!entries.length || !rolesCan(roles, owner, Permission.USE_PLUGINS))
-      return EMPTY_RENDERERS;
+      const entries = Object.entries(plugins);
 
-    return entries;
-  }
+      return entries.flatMap(([pluginId, slots]) => {
+        const renderers = slots[slot];
+
+        if (!renderers?.length || hidden.includes(`${pluginId}:${slot}`))
+          return [];
+
+        return [{ pluginId, renderers }];
+      });
+    }
+  );
+
+export const activeMessageRenderersSelector = createActiveRenderersSelector(
+  PluginSlot.MESSAGE_RENDERER
+);
+
+const linkPreviewProvidersSelector = createActiveRenderersSelector(
+  PluginSlot.LINK_PREVIEW
+);
+
+export const activeLinkPreviewsSelector = createSelector(
+  [linkPreviewProvidersSelector, publicServerSettingsSelector],
+  (providers, settings) =>
+    settings?.enableLinkPreviews ? providers : undefined
 );
 
 export const pluginMenuEntriesSelector = createCachedSelector(

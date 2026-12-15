@@ -73,6 +73,7 @@ export type TPublicServerSettings = Pick<
   | 'storageSpaceQuotaByUser'
   | 'storageOverflowAction'
   | 'enablePlugins'
+  | 'enableLinkPreviews'
   | 'webRtcSimulcastEnabled'
   | 'enableSearch'
   | 'showWelcomeDialog'

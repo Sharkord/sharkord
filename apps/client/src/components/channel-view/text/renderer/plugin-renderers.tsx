@@ -4,7 +4,7 @@ import type { activeMessageRenderersSelector } from '@/features/server/selectors
 import type { TJoinedMessage, TPluginMessageRenderer } from '@sharkord/shared';
 import { domToReact, type DOMNode, type Element } from 'html-react-parser';
 import { type ReactNode } from 'react';
-import { isElementNode } from './helpers';
+import { isElementNode, matchesPluginLink } from './helpers';
 import { serializer } from './serializer';
 
 export type TActiveRenderers = ReturnType<
@@ -140,17 +140,13 @@ export const renderPluginNode = (
 
   const href = node.attribs.href;
 
-  if (!href || !/^https?:\/\//i.test(href) || !URL.canParse(href)) return;
+  if (!href) return;
 
   for (const { pluginId, renderers } of entries) {
     for (const renderer of renderers) {
       if (renderer.type !== 'link') continue;
 
-      try {
-        if (renderer.matches(new URL(href)) !== true) continue;
-      } catch {
-        continue;
-      }
+      if (!matchesPluginLink(href, renderer.matches)) continue;
 
       const text = getLinkText(node);
 

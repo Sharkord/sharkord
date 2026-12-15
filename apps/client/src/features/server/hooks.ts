@@ -16,6 +16,7 @@ import { channelReadStateByIdSelector } from './channels/selectors';
 import { channelAllows, getConversationKey, rolesCan } from './helpers';
 import {
   activeFullscreenPluginIdSelector,
+  activeLinkPreviewsSelector,
   activeMessageRenderersSelector,
   activePluginPageIdSelector,
   activePluginPageSelector,
@@ -205,6 +206,9 @@ export const useDmsOpen = () => useSelector(dmsOpenSelector);
 export const useIsNothingOpen = () => useSelector(isNothingOpenSelector);
 
 export const useActivePluginPage = () => useSelector(activePluginPageSelector);
+
+export const useActiveLinkPreviews = () =>
+  useSelector(activeLinkPreviewsSelector);
 
 export const useActiveMessageRenderers = () =>
   useSelector(activeMessageRenderersSelector);

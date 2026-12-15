@@ -839,6 +839,43 @@ test('background stops during reconnect and mounts again after joining', async (
   await expect(instance).toHaveCount(1);
 });
 
+test('plugin link previews share native expansion, hiding and fallback behavior', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openChannel(page, 'General');
+
+  await page.evaluate(async () => {
+    const { actions } = window.__SHARKORD_STORE__;
+
+    await actions.sendMessage(
+      1,
+      'preview check https://projects.invalid/one https://projects.invalid/two https://projects.invalid/broken'
+    );
+  });
+
+  const cards = page.getByTestId('project-preview');
+  const message = page
+    .locator('[data-message-id]')
+    .filter({ hasText: 'preview check' });
+
+  await expect(cards).toHaveText(['/one in 1 by 1']);
+  await expect(message.locator('.msg-content a')).toHaveCount(3);
+  await message.getByRole('button', { name: 'Show 2 more embeds' }).click();
+  await expect(cards).toHaveText(['/one in 1 by 1', '/two in 1 by 1']);
+  await expect(
+    message.locator('a[href="https://projects.invalid/broken"]')
+  ).toHaveCount(2);
+
+  const first = cards.first();
+
+  await first.hover();
+  const hide = message.getByRole('button', { name: 'Hide embed' });
+
+  await hide.first().click();
+  await expect(cards).toHaveText(['/two in 1 by 1']);
+});
+
 test('inline message renderers preserve protected text and fall back on errors', async ({
   page
 }) => {

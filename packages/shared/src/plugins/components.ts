@@ -24,6 +24,8 @@ export enum PluginSlot {
   MESSAGE_AUTHOR = 'message_author',
   /** controls access to the messageRenderers export for inline text and links. */
   MESSAGE_RENDERER = 'message_renderer',
+  /** controls access to the linkPreviews export below chat messages. */
+  LINK_PREVIEW = 'link_preview',
   /** above each message body. */
   MESSAGE_BEFORE_CONTENT = 'message_before_content',
   /** beside the category name in the channel list. */
@@ -103,6 +105,7 @@ export type TPluginSlotProps = {
   };
   [PluginSlot.BACKGROUND]: EmptyProps;
   [PluginSlot.MESSAGE_RENDERER]: EmptyProps;
+  [PluginSlot.LINK_PREVIEW]: EmptyProps;
   [PluginSlot.MESSAGE_AUTHOR]: {
     messageId: number;
     channelId: number;
@@ -231,11 +234,36 @@ export type TPluginMessageRenderer =
 /** export as messageRenderers with unique IDs in priority order. */
 export type TPluginMessageRenderers = TPluginMessageRenderer[];
 
+/** the destination, message context and available Open Graph details for a preview card. */
+export type TPluginLinkPreviewProps = Omit<TPluginLinkRendererProps, 'text'> & {
+  preview?: {
+    title?: string;
+    siteName?: string;
+    description?: string;
+    imageUrl?: string;
+    faviconUrl?: string;
+  };
+};
+
+/** a provider for links matched synchronously before mounting the card. */
+export type TPluginLinkPreview = {
+  id: string;
+  matches: (url: URL) => boolean;
+  component: TPluginReactComponent<TPluginLinkPreviewProps>;
+};
+
+/** export as linkPreviews with unique IDs in priority order. */
+export type TPluginLinkPreviews = TPluginLinkPreview[];
+
 type TPluginSlots = TPluginContextMenus & {
+  [PluginSlot.LINK_PREVIEW]?: TPluginLinkPreviews;
   [PluginSlot.MESSAGE_RENDERER]?: TPluginMessageRenderers;
 } & {
   [
-    S in Exclude<PluginSlot, TPluginMenuSlot | PluginSlot.MESSAGE_RENDERER>
+    S in Exclude<
+      PluginSlot,
+      TPluginMenuSlot | PluginSlot.MESSAGE_RENDERER | PluginSlot.LINK_PREVIEW
+    >
   ]?: TPluginReactComponent<TPluginSlotProps[S]>[];
 };
 
@@ -265,7 +293,10 @@ export type TPluginSlotRequirements = Partial<Record<PluginSlot, Permission>>;
  */
 export type TPluginComponentsMapBySlotId = Omit<
   TPluginSlots,
-  PluginSlot.BACKGROUND | PluginSlot.MESSAGE_RENDERER | TPluginMenuSlot
+  | PluginSlot.BACKGROUND
+  | PluginSlot.MESSAGE_RENDERER
+  | PluginSlot.LINK_PREVIEW
+  | TPluginMenuSlot
 >;
 
 export type TPluginComponentsMap = {
@@ -374,17 +405,18 @@ const isRenderableComponent = (value: unknown) =>
   typeof value === 'function' ||
   (typeof value === 'object' && value !== null && '$$typeof' in value);
 
-export const parsePluginMessageRenderers = (
-  value: unknown
-): TPluginMessageRenderers => {
+const parseRenderers = <T extends TPluginMessageRenderer | TPluginLinkPreview>(
+  value: unknown,
+  valid: (entry: Record<string, unknown>) => boolean
+): T[] => {
   if (!Array.isArray(value)) return [];
 
   const seen = new Set<string>();
 
-  return value.filter((entry): entry is TPluginMessageRenderer => {
+  return value.filter((entry): entry is T => {
     if (!entry || typeof entry !== 'object') return false;
 
-    const { id, type, component, pattern, matches } = entry;
+    const { id, component } = entry;
 
     if (
       typeof id !== 'string' ||
@@ -394,16 +426,27 @@ export const parsePluginMessageRenderers = (
     )
       return false;
 
-    const text = type === 'text' && pattern instanceof RegExp && pattern.global;
-    const link = type === 'link' && typeof matches === 'function';
-
-    if (!text && !link) return false;
+    if (!valid(entry)) return false;
 
     seen.add(id);
 
     return true;
   });
 };
+
+export const parsePluginMessageRenderers = (
+  value: unknown
+): TPluginMessageRenderers =>
+  parseRenderers(value, ({ type, pattern, matches }) => {
+    if (type === 'text') {
+      return pattern instanceof RegExp && pattern.global;
+    }
+
+    return type === 'link' && typeof matches === 'function';
+  });
+
+export const parsePluginLinkPreviews = (value: unknown): TPluginLinkPreviews =>
+  parseRenderers(value, ({ matches }) => typeof matches === 'function');
 
 export const parsePluginMenuItems = <S extends TPluginMenuSlot>(
   value: unknown

@@ -4,7 +4,10 @@ import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
 import { RelativeTime } from '@/components/relative-time';
 import { useDisableEmbeds } from '@/features/app/hooks';
 import { requestConfirmation } from '@/features/dialogs/actions';
-import { useActiveMessageRenderers } from '@/features/server/hooks';
+import {
+  useActiveLinkPreviews,
+  useActiveMessageRenderers
+} from '@/features/server/hooks';
 import { useOwnUserId, useUserById } from '@/features/server/users/hooks';
 import { getFileUrl } from '@/helpers/get-file-url';
 import { getRenderedUsername } from '@/helpers/get-rendered-username';
@@ -114,13 +117,18 @@ const MessageRenderer = memo(
       [allMedia, disableEmbeds]
     );
 
+    const providers = useActiveLinkPreviews();
+
     const embeds = useMemo(
       () =>
         buildMessageEmbeds(
           getMessageLinkHrefs(message),
-          extractMessageOpenGraph(message, allMedia)
+          extractMessageOpenGraph(message, allMedia),
+          providers?.length && !disableEmbeds && !disablePluginComponents
+            ? { providers, message }
+            : undefined
         ),
-      [message, allMedia]
+      [message, allMedia, providers, disableEmbeds, disablePluginComponents]
     );
 
     return (

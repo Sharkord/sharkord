@@ -1,4 +1,8 @@
-import type { TMessageMetadata } from '@sharkord/shared';
+import type {
+  TMessageMetadata,
+  TPluginLinkPreview,
+  TPluginLinkPreviewProps
+} from '@sharkord/shared';
 
 export type TFoundMedia = {
   key: string;
@@ -18,7 +22,19 @@ export type TFoundOpenGraph = {
   faviconUrl?: string;
 };
 
+export type TPreviewProviders = {
+  pluginId: string;
+  renderers: TPluginLinkPreview[];
+}[];
+
 export type TFoundEmbed =
+  | {
+      key: string;
+      type: 'plugin';
+      pluginId: string;
+      provider: TPluginLinkPreview;
+      props: TPluginLinkPreviewProps & { preview?: TFoundOpenGraph };
+    }
   | { key: string; type: 'youtube'; videoId: string }
   | { key: string; type: 'open_graph'; preview: TFoundOpenGraph };
 

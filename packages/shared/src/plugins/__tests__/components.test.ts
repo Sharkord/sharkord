@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   parsePluginBackground,
+  parsePluginLinkPreviews,
   parsePluginMenuItems,
   parsePluginMessageRenderers,
   parsePluginPages,
@@ -12,6 +13,20 @@ const Component = () => null;
 // memo, forwardRef and lazy all return objects rather than functions, and this
 // codebase writes every component as memo(...), so they have to be accepted
 const MEMO_LIKE = { $$typeof: Symbol.for('react.memo'), type: Component };
+
+test('link previews accept unique providers with callable matchers and components', () => {
+  const provider = { id: 'docs', matches: () => true, component: Component };
+
+  expect(
+    parsePluginLinkPreviews([
+      { ...provider, component: null },
+      { ...provider, matches: true },
+      { ...provider, id: ' ' },
+      provider,
+      provider
+    ])
+  ).toEqual([provider]);
+});
 
 test('message renderers keep valid entries in order and reject duplicate or unusable rules', () => {
   const text = {

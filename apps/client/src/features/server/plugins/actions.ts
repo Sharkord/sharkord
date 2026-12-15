@@ -8,6 +8,7 @@ import {
   isPluginMenuSlot,
   parseMessageComponentsExport,
   parsePluginBackground,
+  parsePluginLinkPreviews,
   parsePluginMenuItems,
   parsePluginMessageRenderers,
   parsePluginPages,
@@ -135,6 +136,16 @@ export const processPluginComponents = async (pluginIds: string[]) => {
     logDebug('Loaded plugin module:', { pluginId, mod });
 
     for (const slotId of Object.values(PluginSlot)) {
+      if (slotId === PluginSlot.LINK_PREVIEW) {
+        const providers = parsePluginLinkPreviews(mod.linkPreviews);
+
+        if (providers.length) {
+          slots[slotId] = providers;
+        }
+
+        continue;
+      }
+
       if (slotId === PluginSlot.MESSAGE_RENDERER) {
         const renderers = parsePluginMessageRenderers(mod.messageRenderers);
 

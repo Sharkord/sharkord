@@ -205,6 +205,20 @@ const slotProps = (slot) => (props) =>
     hidden: true
   });
 
+export const linkPreviews = [
+  {
+    id: 'projects',
+    matches: url => url.hostname === 'projects.invalid',
+    component: ({ url, channelId, userId }) => {
+      if (url.pathname === '/broken') throw new Error('test preview failure');
+
+      return React.createElement('span', { 'data-testid': 'project-preview' },
+        `${url.pathname} in ${channelId} by ${userId}`
+      );
+    }
+  }
+];
+
 export const messageRenderers = [
   {
     id: 'ticket',

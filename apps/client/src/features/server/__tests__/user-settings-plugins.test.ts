@@ -10,6 +10,7 @@ import {
 } from '@sharkord/shared';
 import { describe, expect, test } from 'bun:test';
 import {
+  activeLinkPreviewsSelector,
   activeMessageRenderersSelector,
   userSettingsPluginsSelector
 } from '../selectors';
@@ -30,15 +31,18 @@ type TStateOptions = {
   components?: TPluginComponentsMap;
   access?: TPluginCapabilityAccessRule[];
   roleIds?: number[];
+  enableLinkPreviews?: boolean;
 };
 
 const stateWith = ({
   components = {},
   access = [],
+  enableLinkPreviews = true,
   roleIds = [2]
 }: TStateOptions) =>
   ({
     server: {
+      publicSettings: { enableLinkPreviews },
       pluginComponents: components,
       pluginsMetadata: METADATA,
       pluginCapabilityAccess: access,
@@ -194,4 +198,33 @@ describe('inline message renderer access', () => {
     ]);
     expect(userSettingsPluginsSelector(state)).toEqual([]);
   });
+});
+
+test('link previews require server previews, plugin access and their own slot grant', () => {
+  const provider = { id: 'docs', matches: () => true, component: Component };
+  const components = { docs: { [PluginSlot.LINK_PREVIEW]: [provider] } };
+  const restricted = stateWith({
+    components,
+    access: [
+      {
+        pluginId: 'docs',
+        type: PluginCapabilityType.COMPONENT,
+        name: PluginSlot.LINK_PREVIEW,
+        roleIds: [9]
+      }
+    ]
+  });
+
+  expect(activeLinkPreviewsSelector(restricted)).toEqual([]);
+  expect(
+    activeLinkPreviewsSelector(stateWith({ components, roleIds: [9] }))
+  ).toEqual([]);
+  expect(
+    activeLinkPreviewsSelector(
+      stateWith({ components, enableLinkPreviews: false })
+    )
+  ).toBeUndefined();
+  expect(activeLinkPreviewsSelector(stateWith({ components }))).toEqual([
+    { pluginId: 'docs', renderers: [provider] }
+  ]);
 });

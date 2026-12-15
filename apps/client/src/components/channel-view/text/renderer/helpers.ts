@@ -5,7 +5,8 @@ import type {
   TFoundEmbed,
   TFoundMedia,
   TFoundOpenGraph,
-  TMessageMetadataLike
+  TMessageMetadataLike,
+  TPreviewProviders
 } from './types';
 
 const normalizeComparableUrl = (href: string): string => {
@@ -90,14 +91,48 @@ const collectLinkHrefs = (nodes: DOMNode[]): string[] =>
 const extractLinkHrefs = (html: string): string[] =>
   collectLinkHrefs(htmlToDOM(html));
 
+const matchesPluginLink = (href: string, matches: (url: URL) => boolean) => {
+  if (!/^https?:\/\//i.test(href)) return false;
+
+  try {
+    return matches(new URL(href)) === true;
+  } catch {
+    return false;
+  }
+};
+
+const findPreviewProvider = (href: string, providers: TPreviewProviders) => {
+  for (const { pluginId, renderers } of providers) {
+    const provider = renderers.find(({ matches }) =>
+      matchesPluginLink(href, matches)
+    );
+
+    if (provider) return { pluginId, provider };
+  }
+};
+
 const buildMessageEmbeds = (
   hrefs: string[],
-  previews: TFoundOpenGraph[]
+  previews: TFoundOpenGraph[],
+  plugins?: {
+    providers: TPreviewProviders;
+    message: Pick<TJoinedMessage, 'id' | 'channelId' | 'userId' | 'metadata'>;
+  }
 ): TFoundEmbed[] => {
   const previewByUrl = new Map(
     previews.map((preview) => [normalizeComparableUrl(preview.url), preview])
   );
   const embeds = new Map<string, TFoundEmbed>();
+
+  const mediaUrls = new Set<string>();
+
+  if (plugins?.providers.length) {
+    for (const entry of plugins.message.metadata ?? []) {
+      if (entry?.url && isMediaMetadata(entry)) {
+        mediaUrls.add(normalizeComparableUrl(entry.url));
+      }
+    }
+  }
 
   for (const href of hrefs) {
     const { videoId } = getYoutubeInfo(href);
@@ -112,9 +147,36 @@ const buildMessageEmbeds = (
       continue;
     }
 
-    const preview = previewByUrl.get(normalizeComparableUrl(href));
+    const normalized = normalizeComparableUrl(href);
+    const preview = previewByUrl.get(normalized);
+    const key = preview?.key ?? `open-graph:${normalized}`;
 
-    if (preview && !embeds.has(preview.key)) {
+    if (embeds.has(key)) continue;
+
+    if (plugins?.providers.length && !mediaUrls.has(normalized)) {
+      const match = findPreviewProvider(href, plugins.providers);
+
+      if (match) {
+        const { id, channelId, userId } = plugins.message;
+
+        embeds.set(key, {
+          key,
+          type: 'plugin',
+          ...match,
+          props: {
+            url: new URL(href),
+            messageId: id,
+            channelId,
+            userId,
+            preview
+          }
+        });
+
+        continue;
+      }
+    }
+
+    if (preview) {
       embeds.set(preview.key, {
         key: preview.key,
         type: 'open_graph',
@@ -220,5 +282,6 @@ export {
   getYoutubeVideoId,
   hasSpecializedLinkOverride,
   isElementNode,
+  matchesPluginLink,
   normalizeComparableUrl
 };

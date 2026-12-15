@@ -73,6 +73,7 @@ export const pluginComponentsBySlotSelector = createCachedSelector(
       const slots = pluginComponents[pluginId];
 
       if (
+        slotId !== PluginSlot.LINK_PREVIEW &&
         slotId !== PluginSlot.MESSAGE_RENDERER &&
         !isPluginMenuSlot(slotId) &&
         slots?.[slotId]

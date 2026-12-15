@@ -76,3 +76,71 @@ describe('buildMessageEmbeds', () => {
     expect(embeds.map(({ key }) => key)).toEqual([linked.key, bare.key]);
   });
 });
+
+describe('plugin link previews', () => {
+  const message = { id: 2, channelId: 3, userId: 4, metadata: [] };
+  const provider = {
+    id: 'docs',
+    matches: (url: URL) => url.hostname === 'docs.example',
+    component: () => null
+  };
+
+  test('uses the first matching provider once, retaining the native key and metadata', () => {
+    const docs = preview('https://docs.example/api');
+    const other = preview('https://other.example/');
+    const broken = {
+      ...provider,
+      id: 'broken',
+      matches: () => {
+        throw new Error('invalid matcher');
+      }
+    };
+    const providers = [
+      { pluginId: 'first', renderers: [broken, provider] },
+      { pluginId: 'second', renderers: [provider] }
+    ];
+
+    const embeds = buildMessageEmbeds(
+      [docs.url, docs.url + '#section', other.url],
+      [other, docs],
+      { providers, message }
+    );
+
+    expect(embeds).toHaveLength(2);
+    expect(embeds[0]).toMatchObject({
+      key: docs.key,
+      type: 'plugin',
+      pluginId: 'first',
+      props: { messageId: 2, channelId: 3, userId: 4, preview: docs }
+    });
+    expect(embeds[1]).toMatchObject({ type: 'open_graph', preview: other });
+  });
+
+  test('keeps native media and YouTube and skips invalid or non-web destinations', () => {
+    const providers = [
+      { pluginId: 'all', renderers: [{ ...provider, matches: () => true }] }
+    ];
+    const url = 'https://docs.example/image';
+    const embeds = buildMessageEmbeds(
+      [
+        url,
+        'https://youtu.be/abc123',
+        'mailto:test@example.org',
+        'https://',
+        'relative'
+      ],
+      [],
+      {
+        providers,
+        message: {
+          ...message,
+          metadata: [{ kind: 'media', mediaType: 'image', url }]
+        }
+      }
+    );
+
+    expect(embeds).toEqual([
+      { type: 'youtube', videoId: 'abc123', key: 'youtube:abc123' }
+    ]);
+  });
+});
