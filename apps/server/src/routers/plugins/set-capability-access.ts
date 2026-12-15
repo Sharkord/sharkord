@@ -1,8 +1,8 @@
 import {
   ActivityLogType,
+  CONFIGURABLE_PLUGIN_CAPABILITIES,
   Permission,
   PluginCapabilityMode,
-  PluginCapabilityType,
   zPluginId
 } from '@sharkord/shared';
 import z from 'zod';
@@ -16,7 +16,7 @@ const setCapabilityAccessRoute = protectedProcedure
   .input(
     z.object({
       pluginId: zPluginId,
-      type: z.enum(PluginCapabilityType),
+      type: z.enum(CONFIGURABLE_PLUGIN_CAPABILITIES),
       name: z.string().min(1).max(100),
       mode: z.enum(PluginCapabilityMode),
       roleIds: z.array(z.number()).max(100)
@@ -40,8 +40,6 @@ const setCapabilityAccessRoute = protectedProcedure
       input.roleIds
     );
 
-    // every type matters to a connected client: components decide what renders,
-    // commands and actions back the sdk's useCanUse
     publishCapabilityAccess();
 
     enqueueActivityLog({

@@ -3716,7 +3716,7 @@ describe('plugins router', () => {
 
       await caller.plugins.setCapabilityAccess({
         pluginId: 'plugin-b',
-        type: PluginCapabilityType.COMMAND,
+        type: PluginCapabilityType.PERMISSION,
         name,
         mode: PluginCapabilityMode.RESTRICTED,
         roleIds
@@ -3745,6 +3745,32 @@ describe('plugins router', () => {
       );
     });
 
+    test('a denied slash command stays plain text in chat', async () => {
+      await tdb.insert(rolePermissions).values({
+        roleId: MODERATOR_ROLE,
+        permission: Permission.SEND_MESSAGES,
+        createdAt: Date.now()
+      });
+
+      await restrict('sum', []);
+
+      const { caller } = await initTest(MODERATOR_USER);
+
+      await caller.messages.send({
+        channelId: 1,
+        content: '<p>/sum 2 3</p>',
+        files: []
+      });
+
+      const result = await caller.messages.get({
+        channelId: 1,
+        cursor: null,
+        limit: 1
+      });
+
+      expect(result.messages[0]?.content).toBe('<p>/sum 2 3</p>');
+    });
+
     test('should allow a restricted command to a granted role', async () => {
       await restrict('sum', [MODERATOR_ROLE]);
 
@@ -3771,7 +3797,7 @@ describe('plugins router', () => {
 
       await owner.plugins.setCapabilityAccess({
         pluginId: 'plugin-b',
-        type: PluginCapabilityType.ACTION,
+        type: PluginCapabilityType.PERMISSION,
         name: 'multiply',
         mode: PluginCapabilityMode.RESTRICTED,
         roleIds: []
@@ -3795,7 +3821,7 @@ describe('plugins router', () => {
 
       await owner.plugins.setCapabilityAccess({
         pluginId: 'plugin-b',
-        type: PluginCapabilityType.COMMAND,
+        type: PluginCapabilityType.PERMISSION,
         name: 'sum',
         mode: PluginCapabilityMode.PUBLIC,
         roleIds: []
@@ -3816,9 +3842,11 @@ describe('plugins router', () => {
 
       expect(sum!.mode).toBe(PluginCapabilityMode.RESTRICTED);
       expect(sum!.roleIds).toEqual([MODERATOR_ROLE]);
-      expect(
-        capabilities.some((c) => c.type === PluginCapabilityType.ACTION)
-      ).toBe(true);
+      expect(sum!.type).toBe(PluginCapabilityType.PERMISSION);
+      expect(capabilities).not.toContainEqual(
+        expect.objectContaining({ type: PluginCapabilityType.ACTION })
+      );
+      expect(sum!.label).toBe('Sum');
     });
 
     test('should list a notification capability for every plugin, open to everyone by default', async () => {
@@ -3865,7 +3893,7 @@ describe('plugins router', () => {
     describe('isolation', () => {
       const GUEST_ROLE = 3;
 
-      const restrictAction = async (
+      const restrictPermission = async (
         pluginId: string,
         name: string,
         roleIds: number[]
@@ -3874,23 +3902,7 @@ describe('plugins router', () => {
 
         await caller.plugins.setCapabilityAccess({
           pluginId,
-          type: PluginCapabilityType.ACTION,
-          name,
-          mode: PluginCapabilityMode.RESTRICTED,
-          roleIds
-        });
-      };
-
-      const restrictCommand = async (
-        pluginId: string,
-        name: string,
-        roleIds: number[]
-      ) => {
-        const { caller } = await initTest();
-
-        await caller.plugins.setCapabilityAccess({
-          pluginId,
-          type: PluginCapabilityType.COMMAND,
+          type: PluginCapabilityType.PERMISSION,
           name,
           mode: PluginCapabilityMode.RESTRICTED,
           roleIds
@@ -3923,7 +3935,7 @@ describe('plugins router', () => {
       };
 
       test('should leave the other commands of the same plugin alone', async () => {
-        await restrictCommand('plugin-b', 'sum', []);
+        await restrictPermission('plugin-b', 'sum', []);
 
         expect(
           await runCommand('plugin-b', 'test-command', MODERATOR_USER, {
@@ -3933,8 +3945,8 @@ describe('plugins router', () => {
       });
 
       test('should keep two capabilities configured differently apart', async () => {
-        await restrictCommand('plugin-b', 'sum', []);
-        await restrictCommand('plugin-b', 'test-command', [MODERATOR_ROLE]);
+        await restrictPermission('plugin-b', 'sum', []);
+        await restrictPermission('plugin-b', 'test-command', [MODERATOR_ROLE]);
 
         await expect(
           runCommand('plugin-b', 'sum', MODERATOR_USER)
@@ -3950,7 +3962,7 @@ describe('plugins router', () => {
       test('should not restrict another plugin with the same capability name', async () => {
         await pluginManager.load('plugin-a');
 
-        await restrictCommand('plugin-b', 'sum', []);
+        await restrictPermission('plugin-b', 'sum', []);
 
         await expect(
           runCommand('plugin-b', 'sum', MODERATOR_USER)
@@ -3963,7 +3975,7 @@ describe('plugins router', () => {
       test('should not carry a rule across to another plugin being configured', async () => {
         await pluginManager.load('plugin-a');
 
-        await restrictCommand('plugin-a', 'sum', []);
+        await restrictPermission('plugin-a', 'sum', []);
 
         expect(
           await runCommand('plugin-b', 'sum', MODERATOR_USER)
@@ -3972,7 +3984,7 @@ describe('plugins router', () => {
 
       // plugin-b has both a command and an action called 'sum'
       test('should not restrict an action by restricting the command of the same name', async () => {
-        await restrictCommand('plugin-b', 'sum', []);
+        await restrictPermission('plugin-b', 'sum', []);
 
         expect(
           await runAction('plugin-b', 'sum', MODERATOR_USER)
@@ -3980,7 +3992,7 @@ describe('plugins router', () => {
       });
 
       test('should not restrict a command by restricting the action of the same name', async () => {
-        await restrictAction('plugin-b', 'sum', []);
+        await restrictPermission('plugin-b', 'sum-action', []);
 
         expect(
           await runCommand('plugin-b', 'sum', MODERATOR_USER)
@@ -3995,7 +4007,7 @@ describe('plugins router', () => {
           createdAt: Date.now()
         });
 
-        await restrictCommand('plugin-b', 'sum', [GUEST_ROLE]);
+        await restrictPermission('plugin-b', 'sum', [GUEST_ROLE]);
 
         expect(
           await runCommand('plugin-b', 'sum', MODERATOR_USER)
@@ -4005,7 +4017,7 @@ describe('plugins router', () => {
       // the grant rows cascade with the role, which turns the capability into
       // one nobody can reach rather than one everybody can
       test('should deny everyone once the only granted role is deleted', async () => {
-        await restrictCommand('plugin-b', 'sum', [GUEST_ROLE]);
+        await restrictPermission('plugin-b', 'sum', [GUEST_ROLE]);
 
         await tdb.insert(userRoles).values({
           userId: MODERATOR_USER,
@@ -4027,7 +4039,7 @@ describe('plugins router', () => {
       });
 
       test('should deny a user who loses the granted role', async () => {
-        await restrictCommand('plugin-b', 'sum', [MODERATOR_ROLE]);
+        await restrictPermission('plugin-b', 'sum', [MODERATOR_ROLE]);
 
         expect(
           await runCommand('plugin-b', 'sum', MODERATOR_USER)
@@ -4060,7 +4072,7 @@ describe('plugins router', () => {
       await expect(
         caller.plugins.setCapabilityAccess({
           pluginId: 'plugin-b',
-          type: PluginCapabilityType.COMMAND,
+          type: PluginCapabilityType.PERMISSION,
           name: 'sum',
           mode: PluginCapabilityMode.PUBLIC,
           roleIds: []
@@ -4114,56 +4126,35 @@ describe('plugins router', () => {
         ).toBeDefined();
       });
 
-      test('should let an admin grant a role the declaration would deny', async () => {
-        const { caller: owner } = await initTest();
-
-        await owner.plugins.setCapabilityAccess({
-          pluginId: 'plugin-b',
-          type: PluginCapabilityType.COMMAND,
-          name: 'admin-sum',
-          mode: PluginCapabilityMode.RESTRICTED,
-          roleIds: [MODERATOR_ROLE]
-        });
-
-        expect(await runAdminSum(MODERATOR_USER)).toBeDefined();
-      });
-
-      test('should let an admin open a declared capability to everyone', async () => {
-        const { caller: owner } = await initTest();
-
-        await owner.plugins.setCapabilityAccess({
-          pluginId: 'plugin-b',
-          type: PluginCapabilityType.COMMAND,
-          name: 'admin-sum',
-          mode: PluginCapabilityMode.PUBLIC,
-          roleIds: []
-        });
-
-        expect(await runAdminSum(MODERATOR_USER)).toBeDefined();
-      });
-
-      test('should fall back to the declaration once the config is reset', async () => {
-        const { caller: owner } = await initTest();
-
-        await owner.plugins.setCapabilityAccess({
-          pluginId: 'plugin-b',
-          type: PluginCapabilityType.COMMAND,
-          name: 'admin-sum',
-          mode: PluginCapabilityMode.PUBLIC,
-          roleIds: []
-        });
-
-        expect(await runAdminSum(MODERATOR_USER)).toBeDefined();
-
-        await owner.plugins.resetCapabilityAccess({
-          pluginId: 'plugin-b',
-          type: PluginCapabilityType.COMMAND,
-          name: 'admin-sum'
-        });
+      test('a grant cannot bypass a native permission', async () => {
+        await restrict('admin-sum', [MODERATOR_ROLE]);
 
         await expect(runAdminSum(MODERATOR_USER)).rejects.toThrow(
           'do not have access'
         );
+      });
+
+      test('requires a grant even when the caller has the native permission', async () => {
+        await tdb.insert(rolePermissions).values({
+          roleId: MODERATOR_ROLE,
+          permission: Permission.MANAGE_MESSAGES,
+          createdAt: Date.now()
+        });
+
+        await restrict('admin-sum', []);
+        await expect(runAdminSum(MODERATOR_USER)).rejects.toThrow(
+          'do not have access'
+        );
+
+        const { caller } = await initTest();
+
+        await caller.plugins.resetCapabilityAccess({
+          pluginId: 'plugin-b',
+          type: PluginCapabilityType.PERMISSION,
+          name: 'admin-sum'
+        });
+
+        expect(await runAdminSum(MODERATOR_USER)).toBeDefined();
       });
 
       // a connected client caches the rules from its connect payload, so a
@@ -4178,7 +4169,7 @@ describe('plugins router', () => {
 
         await owner.plugins.setCapabilityAccess({
           pluginId: 'plugin-b',
-          type: PluginCapabilityType.COMMAND,
+          type: PluginCapabilityType.PERMISSION,
           name: 'sum',
           mode: PluginCapabilityMode.RESTRICTED,
           roleIds: [MODERATOR_ROLE]
@@ -4193,62 +4184,19 @@ describe('plugins router', () => {
         ).toEqual([MODERATOR_ROLE]);
       });
 
-      test('should report the declaration and its resolved default', async () => {
-        const { caller } = await initTest();
-        const { capabilities } = await caller.plugins.getCapabilities({
-          pluginId: 'plugin-b'
-        });
-
-        const adminSum = capabilities.find((c) => c.name === 'admin-sum');
-
-        expect(adminSum!.requires).toBe(Permission.MANAGE_MESSAGES);
-        expect(adminSum!.configured).toBe(false);
-        expect(adminSum!.mode).toBe(PluginCapabilityMode.RESTRICTED);
-        expect(adminSum!.roleIds).toEqual([]);
-
-        const adminMultiply = capabilities.find(
-          (c) => c.name === 'admin-multiply'
-        );
-
-        expect(adminMultiply!.requires).toBe(Permission.MANAGE_USERS);
-        expect(adminMultiply!.roleIds).toEqual([MODERATOR_ROLE]);
-      });
-
-      test('should keep the declared default alongside an admin override', async () => {
+      test('rejects unknown keys even for owners', async () => {
         const { caller } = await initTest();
 
-        await caller.plugins.setCapabilityAccess({
-          pluginId: 'plugin-b',
-          type: PluginCapabilityType.COMMAND,
-          name: 'admin-sum',
-          mode: PluginCapabilityMode.PUBLIC,
-          roleIds: []
-        });
-
-        const { capabilities } = await caller.plugins.getCapabilities({
-          pluginId: 'plugin-b'
-        });
-
-        const adminSum = capabilities.find((c) => c.name === 'admin-sum');
-
-        expect(adminSum!.configured).toBe(true);
-        expect(adminSum!.mode).toBe(PluginCapabilityMode.PUBLIC);
-        expect(adminSum!.defaultAccess.mode).toBe(
-          PluginCapabilityMode.RESTRICTED
-        );
-      });
-
-      test('should report an undeclared capability as public by default', async () => {
-        const { caller } = await initTest();
-        const { capabilities } = await caller.plugins.getCapabilities({
-          pluginId: 'plugin-b'
-        });
-
-        const sum = capabilities.find((c) => c.name === 'sum');
-
-        expect(sum!.requires).toBeUndefined();
-        expect(sum!.configured).toBe(false);
-        expect(sum!.mode).toBe(PluginCapabilityMode.PUBLIC);
+        await expect(
+          restrict('unregistered', [MODERATOR_ROLE])
+        ).rejects.toThrow('Unknown plugin permission');
+        await expect(
+          caller.plugins.resetCapabilityAccess({
+            pluginId: 'plugin-b',
+            type: PluginCapabilityType.PERMISSION,
+            name: 'unregistered'
+          })
+        ).rejects.toThrow('Unknown plugin permission');
       });
 
       // plugin-b declares chat_actions as needing MANAGE_MESSAGES, and leaves
@@ -4395,7 +4343,9 @@ describe('plugins router', () => {
           );
 
           expect(chatActions!.type).toBe(PluginCapabilityType.COMPONENT);
-          expect(chatActions!.requires).toBe(Permission.MANAGE_MESSAGES);
+          expect(chatActions!.requiresNativePermission).toBe(
+            Permission.MANAGE_MESSAGES
+          );
           expect(chatActions!.configured).toBe(false);
           expect(chatActions!.roleIds).toEqual([OWNER_ROLE_ID]);
           expect(chatActions!.defaultAccess.roleIds).toEqual([OWNER_ROLE_ID]);
@@ -4432,128 +4382,43 @@ describe('plugins router', () => {
           );
         };
 
-        test('should resolve a declared command to the roles that qualify', async () => {
-          const rule = await ruleFor(PluginCapabilityType.COMMAND, 'admin-sum');
+        test('shares one grant across operations and retains their independent native checks', async () => {
+          await restrict('admin-sum', [MODERATOR_ROLE]);
 
-          expect(rule?.roleIds).toEqual([]);
-
-          await tdb.insert(rolePermissions).values({
-            roleId: MODERATOR_ROLE,
-            permission: Permission.MANAGE_MESSAGES,
-            createdAt: Date.now()
-          });
-
-          expect(
-            (await ruleFor(PluginCapabilityType.COMMAND, 'admin-sum'))?.roleIds
-          ).toEqual([MODERATOR_ROLE]);
-        });
-
-        test('should resolve a declared action to the roles that qualify', async () => {
-          const rule = await ruleFor(
+          const command = await ruleFor(
+            PluginCapabilityType.COMMAND,
+            'admin-sum'
+          );
+          const action = await ruleFor(
             PluginCapabilityType.ACTION,
-            'admin-multiply'
+            'admin-sum'
           );
 
-          expect(rule?.roleIds).toEqual([MODERATOR_ROLE]);
-        });
-
-        test('should leave an undeclared capability without a rule', async () => {
-          expect(
-            await ruleFor(PluginCapabilityType.COMMAND, 'sum')
-          ).toBeUndefined();
-        });
-
-        // 'sum' is both a command and an action in plugin-b
-        test('should keep a restriction to the type it was set on', async () => {
-          await restrict('sum', [MODERATOR_ROLE]);
-
-          expect(
-            (await ruleFor(PluginCapabilityType.COMMAND, 'sum'))?.roleIds
-          ).toEqual([MODERATOR_ROLE]);
-
-          expect(
-            await ruleFor(PluginCapabilityType.ACTION, 'sum')
-          ).toBeUndefined();
-        });
-
-        test('should keep a declaration when the other type of the same name is configured', async () => {
-          const { caller } = await initTest();
-
-          await caller.plugins.setCapabilityAccess({
-            pluginId: 'plugin-b',
-            type: PluginCapabilityType.COMMAND,
-            name: 'admin-sum',
-            mode: PluginCapabilityMode.PUBLIC,
-            roleIds: []
+          expect(command).toMatchObject({
+            public: false,
+            roleIds: [MODERATOR_ROLE],
+            requiresNativePermission: Permission.MANAGE_MESSAGES
           });
-
-          expect(
-            (await ruleFor(PluginCapabilityType.ACTION, 'admin-sum'))?.roleIds
-          ).toEqual([MODERATOR_ROLE]);
-        });
-
-        test('should let an admin restriction replace the declared default', async () => {
-          await restrict('admin-sum', [MEMBER_ROLE]);
-
-          expect(
-            (await ruleFor(PluginCapabilityType.COMMAND, 'admin-sum'))?.roleIds
-          ).toEqual([MEMBER_ROLE]);
-        });
-
-        test('should drop the rule when an admin makes a declared command public', async () => {
-          const { caller } = await initTest();
-
-          await caller.plugins.setCapabilityAccess({
-            pluginId: 'plugin-b',
-            type: PluginCapabilityType.COMMAND,
-            name: 'admin-sum',
-            mode: PluginCapabilityMode.PUBLIC,
-            roleIds: []
+          expect(action).toMatchObject({
+            public: false,
+            roleIds: [MODERATOR_ROLE],
+            requiresNativePermission: Permission.MANAGE_USERS
           });
-
-          expect(
-            await ruleFor(PluginCapabilityType.COMMAND, 'admin-sum')
-          ).toBeUndefined();
         });
 
-        // the rules and canUseCapability are two implementations of one
-        // precedence, and this is what catches them drifting apart
-        test('should agree with canUseCapability', async () => {
+        test('drops inactive declarations and restores saved grants on reload', async () => {
           await restrict('sum', [MODERATOR_ROLE]);
+          await pluginManager.unload('plugin-b');
 
-          const cases = [
-            { type: PluginCapabilityType.COMMAND, name: 'sum' },
-            { type: PluginCapabilityType.COMMAND, name: 'admin-sum' },
-            { type: PluginCapabilityType.ACTION, name: 'admin-multiply' },
-            { type: PluginCapabilityType.ACTION, name: 'sum' }
-          ];
+          expect(
+            await ruleFor(PluginCapabilityType.PERMISSION, 'sum')
+          ).toBeUndefined();
 
-          const rules = await getCapabilityAccessRules();
+          await pluginManager.load('plugin-b');
 
-          for (const userId of [1, MODERATOR_USER]) {
-            const roleIds = await getUserRoleIds(userId);
-
-            for (const { type, name } of cases) {
-              const rule = rules.find(
-                (candidate) =>
-                  candidate.pluginId === 'plugin-b' &&
-                  candidate.type === type &&
-                  candidate.name === name
-              );
-
-              const allowedByRules =
-                roleIds.includes(OWNER_ROLE_ID) ||
-                !rule ||
-                rule.roleIds.some((roleId) => roleIds.includes(roleId));
-
-              expect({ userId, name, type, allowed: allowedByRules }).toEqual({
-                userId,
-                name,
-                type,
-                allowed: await canUseCapability(userId, 'plugin-b', type, name)
-              });
-            }
-          }
+          expect(
+            await ruleFor(PluginCapabilityType.PERMISSION, 'sum')
+          ).toMatchObject({ public: false, roleIds: [MODERATOR_ROLE] });
         });
       });
 
@@ -4563,7 +4428,7 @@ describe('plugins router', () => {
         await expect(
           caller.plugins.resetCapabilityAccess({
             pluginId: 'plugin-b',
-            type: PluginCapabilityType.COMMAND,
+            type: PluginCapabilityType.PERMISSION,
             name: 'admin-sum'
           })
         ).rejects.toThrow('Insufficient permissions');
@@ -4587,16 +4452,12 @@ describe('plugins router', () => {
           await expect(
             caller.plugins.setCapabilityAccess({
               pluginId: 'plugin-b',
-              type: PluginCapabilityType.COMMAND,
-              name: 'admin-sum',
+              type: PluginCapabilityType.COMPONENT,
+              name: PluginSlot.CHAT_ACTIONS,
               mode: PluginCapabilityMode.PUBLIC,
               roleIds: []
             })
           ).rejects.toThrow(NOT_HELD_MESSAGE);
-
-          await expect(runAdminSum(MODERATOR_USER)).rejects.toThrow(
-            'do not have access'
-          );
         });
 
         test('should not let them reset a capability gated by a permission they lack', async () => {
@@ -4604,8 +4465,8 @@ describe('plugins router', () => {
 
           await owner.plugins.setCapabilityAccess({
             pluginId: 'plugin-b',
-            type: PluginCapabilityType.COMMAND,
-            name: 'admin-sum',
+            type: PluginCapabilityType.COMPONENT,
+            name: PluginSlot.CHAT_ACTIONS,
             mode: PluginCapabilityMode.PUBLIC,
             roleIds: []
           });
@@ -4615,20 +4476,18 @@ describe('plugins router', () => {
           await expect(
             caller.plugins.resetCapabilityAccess({
               pluginId: 'plugin-b',
-              type: PluginCapabilityType.COMMAND,
-              name: 'admin-sum'
+              type: PluginCapabilityType.COMPONENT,
+              name: PluginSlot.CHAT_ACTIONS
             })
           ).rejects.toThrow(NOT_HELD_MESSAGE);
-
-          expect(await runAdminSum(MODERATOR_USER)).toBeDefined();
         });
 
-        test('should let them manage a capability gated by a permission they hold', async () => {
+        test('allows grant administration without granting the native permission', async () => {
           const { caller } = await initTest(MODERATOR_USER);
 
           await caller.plugins.setCapabilityAccess({
             pluginId: 'plugin-b',
-            type: PluginCapabilityType.ACTION,
+            type: PluginCapabilityType.PERMISSION,
             name: 'admin-multiply',
             mode: PluginCapabilityMode.RESTRICTED,
             roleIds: [MEMBER_ROLE]

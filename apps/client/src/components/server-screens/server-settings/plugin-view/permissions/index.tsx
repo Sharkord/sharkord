@@ -1,29 +1,20 @@
 import { hasUnsavedChanges } from '@/components/server-screens/settings-shell/helpers';
-import { SettingsListEditor } from '@/components/server-screens/settings-shell/list-editor';
 import { useSettingsForm } from '@/components/server-screens/settings-shell/use-settings-form';
 import { usePluginSlotIds } from '@/features/server/plugins/hooks';
 import { useRoles } from '@/features/server/roles/hooks';
 import { getTRPCClient } from '@/lib/trpc';
 import {
   getTrpcError,
-  OWNER_ROLE_ID,
   PluginCapabilityMode,
   PluginCapabilityType,
   type TPluginCapability
 } from '@sharkord/shared';
 import { LoadingCard } from '@sharkord/ui';
-import { Users } from 'lucide-react';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { CapabilitySwitches } from './capability-switches';
-import { RoleList } from './role-list';
-import {
-  capabilityKey,
-  EVERYONE_KEY,
-  toEntry,
-  type TCapabilityAccessMap
-} from './types';
+import { CapabilitySections } from './capability-sections';
+import { capabilityKey, toEntry, type TCapabilityAccessMap } from './types';
 
 type TPluginPermissionsProps = {
   pluginId: string;
@@ -36,7 +27,6 @@ const PluginPermissions = memo(({ pluginId }: TPluginPermissionsProps) => {
 
   const [capabilities, setCapabilities] = useState<TPluginCapability[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedKey, setSelectedKey] = useState<string>(EVERYONE_KEY);
 
   const savedRef = useRef<TCapabilityAccessMap>({});
 
@@ -132,42 +122,30 @@ const PluginPermissions = memo(({ pluginId }: TPluginPermissionsProps) => {
     fetchCapabilities();
   }, [declaredSlots, pluginId, reset, t]);
 
-  const handleToggle = useCallback(
-    (key: string, enabled: boolean) => {
+  const handleModeChange = useCallback(
+    (key: string, mode: PluginCapabilityMode) => {
       setValues((previous) => {
         const entry = previous[key];
 
         if (!entry) return previous;
 
-        if (selectedKey === EVERYONE_KEY) {
-          return {
-            ...previous,
-            [key]: {
-              ...entry,
-              configured: true,
-              mode: enabled
-                ? PluginCapabilityMode.PUBLIC
-                : PluginCapabilityMode.RESTRICTED
-            }
-          };
-        }
-
-        const roleId = Number(selectedKey);
-
-        return {
-          ...previous,
-          [key]: {
-            ...entry,
-            configured: true,
-            roleIds: (enabled
-              ? [...entry.roleIds, roleId]
-              : entry.roleIds.filter((id) => id !== roleId)
-            ).sort((a, b) => a - b)
-          }
-        };
+        return { ...previous, [key]: { ...entry, configured: true, mode } };
       });
     },
-    [selectedKey, setValues]
+    [setValues]
+  );
+
+  const handleRolesChange = useCallback(
+    (key: string, roleIds: number[]) => {
+      setValues((previous) => {
+        const entry = previous[key];
+
+        if (!entry) return previous;
+
+        return { ...previous, [key]: { ...entry, configured: true, roleIds } };
+      });
+    },
+    [setValues]
   );
 
   const handleReset = useCallback(
@@ -186,16 +164,6 @@ const PluginPermissions = memo(({ pluginId }: TPluginPermissionsProps) => {
     [capabilities, setValues]
   );
 
-  const selectableRoles = useMemo(() => {
-    const hasComponents = capabilities.some(
-      (capability) => capability.type === PluginCapabilityType.COMPONENT
-    );
-
-    if (hasComponents) return roles;
-
-    return roles.filter((role) => role.id !== OWNER_ROLE_ID);
-  }, [capabilities, roles]);
-
   if (loading) return <LoadingCard className="h-[600px]" />;
 
   if (capabilities.length === 0) {
@@ -207,25 +175,13 @@ const PluginPermissions = memo(({ pluginId }: TPluginPermissionsProps) => {
   }
 
   return (
-    <SettingsListEditor
-      emptyIcon={Users}
-      emptyTitle={t('pluginAccessSelectAudience')}
-      list={
-        <RoleList
-          roles={selectableRoles}
-          selectedKey={selectedKey}
-          onSelect={setSelectedKey}
-        />
-      }
-      editor={
-        <CapabilitySwitches
-          capabilities={capabilities}
-          access={values}
-          selectedKey={selectedKey}
-          onToggle={handleToggle}
-          onReset={handleReset}
-        />
-      }
+    <CapabilitySections
+      capabilities={capabilities}
+      access={values}
+      roles={roles}
+      onModeChange={handleModeChange}
+      onRolesChange={handleRolesChange}
+      onReset={handleReset}
     />
   );
 });

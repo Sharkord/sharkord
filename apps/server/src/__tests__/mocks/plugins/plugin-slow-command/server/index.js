@@ -10,6 +10,7 @@ const onLoad = (ctx) => {
   });
 
   ctx.actions.register({
+    requiresPermission: null,
     name: 'hang',
     description: 'An action that hangs forever',
     async executes() {

@@ -11,7 +11,7 @@ type TPluginHttpRoute = {
   method: TPluginHttpMethod;
   path: string;
   handler: TPluginHttpRouteHandler;
-  options?: TPluginHttpRouteOptions;
+  options: TPluginHttpRouteOptions;
 };
 
 // a single '*' is only allowed as the last segment, e.g. '/api/*' or '/*'
@@ -39,7 +39,7 @@ class PluginHttpRouteRegistry {
     method: TPluginHttpMethod,
     routePath: string,
     handler: TPluginHttpRouteHandler,
-    options?: TPluginHttpRouteOptions
+    options: TPluginHttpRouteOptions
   ) => {
     if (!isSupportedHttpMethod(method)) {
       throw new Error(`HTTP method '${method}' is not supported.`);
@@ -84,19 +84,6 @@ class PluginHttpRouteRegistry {
     );
   };
 
-  public byPlugin = (): ReadonlyMap<
-    string,
-    ReadonlyMap<string, TPluginHttpRoute>
-  > => this.routes;
-
-  public list = (pluginId: string): TPluginHttpRoute[] =>
-    Array.from(this.routes.get(pluginId)?.values() ?? []);
-
-  public getByKey = (
-    pluginId: string,
-    key: string
-  ): TPluginHttpRoute | undefined => this.routes.get(pluginId)?.get(key);
-
   public get = (
     pluginId: string,
     method: TPluginHttpMethod,
@@ -135,5 +122,5 @@ class PluginHttpRouteRegistry {
   };
 }
 
-export { getRouteKey, PluginHttpRouteRegistry };
+export { PluginHttpRouteRegistry };
 export type { TPluginHttpRoute };

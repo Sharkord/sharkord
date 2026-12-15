@@ -38,7 +38,11 @@ const ActionButtons = () => {
 
   return React.createElement(
     'div',
-    { 'data-testid': 'e2e-plugin-actions' },
+    {
+      'data-testid': 'e2e-plugin-actions',
+      'data-granted': useCanUse('permission', 'ping'),
+      'data-command': useCanUse('command', 'e2e-ping')
+    },
     React.createElement(
       'button',
       {

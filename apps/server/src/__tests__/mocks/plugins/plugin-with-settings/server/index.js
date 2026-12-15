@@ -87,6 +87,7 @@ const onLoad = async (ctx) => {
   ]);
 
   ctx.commands.register({
+    requiresPermission: null,
     name: 'get-settings',
     description: 'Returns current settings values',
     executes: async () => {
@@ -101,6 +102,7 @@ const onLoad = async (ctx) => {
   });
 
   ctx.commands.register({
+    requiresPermission: null,
     name: 'set-greeting',
     description: 'Updates greeting setting',
     args: [{ name: 'value', type: 'string', required: true }],
@@ -111,6 +113,7 @@ const onLoad = async (ctx) => {
   });
 
   ctx.commands.register({
+    requiresPermission: null,
     name: 'set-mode',
     description: 'Updates the mode setting',
     args: [{ name: 'value', type: 'string', required: true }],

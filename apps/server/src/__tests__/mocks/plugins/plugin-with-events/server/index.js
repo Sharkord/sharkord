@@ -44,6 +44,7 @@ const onLoad = (ctx) => {
   });
 
   ctx.commands.register({
+    requiresPermission: null,
     name: 'check-api',
     description: 'Check the optional plugin-a integration',
     async executes() {
@@ -79,6 +80,7 @@ const onLoad = (ctx) => {
   }
 
   ctx.commands.register({
+    requiresPermission: null,
     name: 'get-counts',
     description: 'Get event counts',
     async executes() {
@@ -87,6 +89,7 @@ const onLoad = (ctx) => {
   });
 
   ctx.commands.register({
+    requiresPermission: null,
     name: 'get-last-event',
     description: 'The payload of the last event of a given name',
     args: [{ name: 'name', type: 'string', required: true }],

@@ -204,6 +204,7 @@ describe('plugin-manager', () => {
   ctx.logger.log('My Plugin loaded (updated)');
 
   ctx.commands.register({
+    requiresPermission: null,
     name: 'updated-command',
     description: 'Command from updated plugin file',
     executes: async () => ({ ok: true })

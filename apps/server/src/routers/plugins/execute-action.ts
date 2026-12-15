@@ -25,6 +25,11 @@ const executeActionRoute = protectedProcedure
   .mutation(async ({ ctx, input }) => {
     await ctx.needsPermission(Permission.USE_PLUGINS);
 
+    invariant(pluginManager.hasAction(input.pluginId, input.actionName), {
+      code: 'BAD_REQUEST',
+      message: `Action "${input.actionName}" not found for plugin "${input.pluginId}"`
+    });
+
     invariant(
       await canUseCapability(
         ctx.user.id,
@@ -38,12 +43,9 @@ const executeActionRoute = protectedProcedure
       }
     );
 
-    invariant(pluginManager.hasAction(input.pluginId, input.actionName), {
-      code: 'BAD_REQUEST',
-      message: `Action "${input.actionName}" not found for plugin "${input.pluginId}"`
-    });
-
-    if (input.channelId) await assertChannelAccess(ctx, input.channelId);
+    if (input.channelId) {
+      await assertChannelAccess(ctx, input.channelId);
+    }
 
     try {
       const response = await pluginManager.executeAction(

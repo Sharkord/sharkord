@@ -1,6 +1,8 @@
 import type { Permission } from '../statics/permissions';
 import type { TPluginMessageTarget } from './client-sdk';
 
+export const PLUGIN_PAGES_CAPABILITY = 'pages';
+
 /**
  * Where in the client a plugin component can render. Each is a fixed place in
  * the host's own layout, and a slot can hold components from several plugins.
@@ -68,8 +70,6 @@ export enum PluginSlot {
   CHANNEL_HEADER = 'channel_header',
   /** before the built-in actions on the right side of the main toolbar. */
   TOPBAR_RIGHT = 'topbar_right',
-  /** opens a full-screen view from the sidebar. Deprecated in favor of plugin pages. */
-  FULL_SCREEN = 'full_screen',
   /** in the plugin's own section of user settings. */
   USER_SETTINGS = 'user_settings',
   /** beside the camera and screen sharing controls while connected to voice. */
@@ -140,7 +140,6 @@ export type TPluginSlotProps = {
   /** the channel being read */
   [PluginSlot.CHANNEL_HEADER]: { channelId: number };
   [PluginSlot.TOPBAR_RIGHT]: EmptyProps;
-  [PluginSlot.FULL_SCREEN]: EmptyProps;
   [PluginSlot.USER_SETTINGS]: EmptyProps;
   /**
    * the voice channel the user is connected to. beside the camera and screen
@@ -270,7 +269,9 @@ type TPluginSlots = TPluginContextMenus & {
 /** runs hooks while connected. Export it as Background and return null. */
 export type TPluginBackground = () => null;
 
-export type TPluginSlotRequirements = Partial<Record<PluginSlot, Permission>>;
+export type TPluginSlotRequirements = Partial<
+  Record<PluginSlot | typeof PLUGIN_PAGES_CAPABILITY, Permission>
+>;
 
 /**
  * What a plugin's `client/index.js` exports as `components`.
@@ -384,7 +385,7 @@ export type TPluginPage = {
 /**
  * What a plugin annotates its `pages` export with. Pages render for users
  * holding `USE_PLUGINS`, and all of a plugin's pages share the requirement of
- * its `FULL_SCREEN` slot from `ctx.ui.enable()`.
+ * the `pages` key from `ctx.ui.enable()`.
  *
  * ```tsx
  * export const pages: TPluginPages = [

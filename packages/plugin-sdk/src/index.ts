@@ -25,12 +25,14 @@ import type {
   TJoinedMessage,
   TJoinedPublicUser,
   TJoinedRole,
+  TPluginAccessPolicy,
   TPluginActions,
   TPluginComponentsMapBySlotId,
   TPluginContract,
   TPluginMessageComponent,
   TPluginMessageComponentProps,
   TPluginMessageComponentsMap,
+  TPluginPermissionDefinition,
   TPluginSettingDefinition,
   TPluginSlotProps,
   TPluginSlotRequirements,
@@ -140,9 +142,9 @@ export type TExternalStreamHandle = {
 /** the HTTP methods a plugin route can be registered for */
 export type TPluginHttpMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'OPTIONS';
 
-export type TPluginHttpRouteOptions = {
+export type TPluginHttpRouteOptions = TPluginAccessPolicy & {
+  /** require a signed-in caller even when both permission checks are absent */
   auth?: boolean;
-  requires?: Permission;
 };
 
 export type TPluginHttpRouteContext = {
@@ -523,19 +525,16 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
    * and return type of `executes` follow from it.
    */
   actions: {
-    register<K extends keyof TContractActions<C> & string>(action: {
-      name: K;
-      description?: string;
-      /**
-       * The permission a user needs to call this action. Without it the action
-       * is public; either way a server owner can override the access per role.
-       */
-      requires?: Permission;
-      executes: (
-        ctx: TInvokerContext,
-        payload: TContractActions<C>[K]['payload']
-      ) => Promise<TContractActions<C>[K]['response']>;
-    }): void;
+    register<K extends keyof TContractActions<C> & string>(
+      action: TPluginAccessPolicy & {
+        name: K;
+        description?: string;
+        executes: (
+          ctx: TInvokerContext,
+          payload: TContractActions<C>[K]['payload']
+        ) => Promise<TContractActions<C>[K]['response']>;
+      }
+    ): void;
   };
 
   /**
@@ -696,25 +695,22 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
    * fill in; it is the UI side of the same shape.
    */
   commands: {
-    register<K extends keyof TContractCommands<C> & string>(command: {
-      name: K;
-      description?: string;
-      args?: TCommandArg[];
-      /**
-       * The permission a user needs to run this command. Without it the command
-       * is public; either way a server owner can override the access per role.
-       */
-      requires?: Permission;
-      /**
-       * Answers only the user who ran it, with nothing stored in the channel.
-       * For help, errors and confirmations everyone else does not need to see.
-       */
-      ephemeral?: boolean;
-      executes: (
-        ctx: TInvokerContext,
-        args: TContractCommands<C>[K]['args']
-      ) => Promise<TContractCommands<C>[K]['response']>;
-    }): void;
+    register<K extends keyof TContractCommands<C> & string>(
+      command: TPluginAccessPolicy & {
+        name: K;
+        description?: string;
+        args?: TCommandArg[];
+        /**
+         * Answers only the user who ran it, with nothing stored in the channel.
+         * For help, errors and confirmations everyone else does not need to see.
+         */
+        ephemeral?: boolean;
+        executes: (
+          ctx: TInvokerContext,
+          args: TContractCommands<C>[K]['args']
+        ) => Promise<TContractCommands<C>[K]['response']>;
+      }
+    ): void;
   };
 
   /**
@@ -756,10 +752,9 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
    * at `/plugins/my-plugin/hello`.
    *
    * The handler gets node's raw request and response: body parsing, route
-   * params and content types are yours to do. A route is public unless its
-   * options say otherwise, because a webhook receiver has to be.
-   *
-   * Every plugin route shares one rate limit.
+   * params and content types are yours to do. Without options the route is
+   * public, including anonymous callers. A named grant, native permission or auth flag requires
+   * a signed-in caller.
    */
   http: {
     register(
@@ -801,6 +796,12 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
    * roles and deciding yourself, which drifts the moment the rules change.
    */
   permissions: {
+    /** declare permissions before registering handlers that use them */
+    register(definitions: TPluginPermissionDefinition[]): void;
+    /** check a declared permission against the current role grants */
+    has(userId: number, key: string): Promise<boolean>;
+    /** reject the operation if the caller lacks this plugin permission */
+    requiresPermission(userId: number, key: string): Promise<void>;
     userCan(userId: number, permission: Permission): Promise<boolean>;
     userCanInChannel(
       userId: number,
@@ -1101,12 +1102,14 @@ export type {
   TCommandArg,
   TCommandContract,
   TInvokerContext,
+  TPluginAccessPolicy,
   TPluginActions,
   TPluginComponentsMapBySlotId,
   TPluginContract,
   TPluginMessageComponent,
   TPluginMessageComponentProps,
   TPluginMessageComponentsMap,
+  TPluginPermissionDefinition,
   TPluginSlotProps,
   TPluginSlotRequirements,
   TPluginStore,

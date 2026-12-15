@@ -11,7 +11,7 @@ import { getPluginCapabilityAccess } from '../../db/queries/plugin-capabilities'
 import { getRoles } from '../../db/queries/roles';
 import { getDefaultCapabilityRoleIds } from '../../helpers/plugin-capability-access';
 import { pluginManager } from '../../plugins';
-import { getRouteKey } from '../../plugins/http-route-registry';
+import { pluginPermissions } from '../../plugins/permissions';
 import { protectedProcedure } from '../../utils/trpc';
 
 const getCapabilitiesRoute = protectedProcedure
@@ -25,22 +25,24 @@ const getCapabilitiesRoute = protectedProcedure
     ]);
 
     const resolve = (
-      type: PluginCapabilityType,
+      type: TPluginCapability['type'],
       name: string,
-      description?: string
+      description?: string,
+      ownerOnly = false
     ): TPluginCapability => {
-      const requires = pluginManager.getRequiredPermission(
+      const requiresNativePermission = pluginManager.getRequiredPermission(
         input.pluginId,
         type,
         name
       );
 
       const defaultAccess = {
-        mode: requires
-          ? PluginCapabilityMode.RESTRICTED
-          : PluginCapabilityMode.PUBLIC,
-        roleIds: requires
-          ? getDefaultCapabilityRoleIds(roles, type, requires)
+        mode:
+          requiresNativePermission || ownerOnly
+            ? PluginCapabilityMode.RESTRICTED
+            : PluginCapabilityMode.PUBLIC,
+        roleIds: requiresNativePermission
+          ? getDefaultCapabilityRoleIds(roles, requiresNativePermission)
           : []
       };
 
@@ -54,7 +56,7 @@ const getCapabilitiesRoute = protectedProcedure
           name,
           description,
           configured: false,
-          requires,
+          requiresNativePermission,
           defaultAccess,
           ...defaultAccess
         };
@@ -65,7 +67,7 @@ const getCapabilitiesRoute = protectedProcedure
         name,
         description,
         configured: true,
-        requires,
+        requiresNativePermission,
         defaultAccess,
         mode: stored.mode,
         roleIds: grants
@@ -74,32 +76,23 @@ const getCapabilitiesRoute = protectedProcedure
       };
     };
 
-    const commands = (pluginManager.getCommands()[input.pluginId] ?? []).map(
-      (command) =>
-        resolve(PluginCapabilityType.COMMAND, command.name, command.description)
+    const definitions = pluginPermissions.get(input.pluginId);
+    const permissions = Array.from(definitions?.values() ?? []).map(
+      (definition) => ({
+        ...resolve(
+          PluginCapabilityType.PERMISSION,
+          definition.key,
+          definition.description,
+          definition.defaultAccess !== 'everyone'
+        ),
+        label: definition.name
+      })
     );
-
-    const actions = pluginManager
-      .getActionNames(input.pluginId)
-      .map((name) => resolve(PluginCapabilityType.ACTION, name));
-
-    // described by where it answers, since the name alone is just the method
-    // and the path the plugin registered
-    const httpRoutes = pluginManager
-      .getHttpRoutes(input.pluginId)
-      .map((route) =>
-        resolve(
-          PluginCapabilityType.HTTP_ROUTE,
-          getRouteKey(route.method, route.path),
-          `${route.method} /plugins/${input.pluginId}${route.path}`
-        )
-      );
 
     // a slot is known here when it was configured or declared. one that is
     // neither exists only in the client bundle, so the tab merges those in
-    const declaredSlots = Object.keys(
-      pluginManager.getComponentRequirements().get(input.pluginId) ?? {}
-    );
+    const requirements = pluginManager.getComponentRequirements();
+    const declaredSlots = Object.keys(requirements.get(input.pluginId) ?? {});
 
     const componentNames = new Set([
       ...modes
@@ -118,13 +111,7 @@ const getCapabilitiesRoute = protectedProcedure
     );
 
     return {
-      capabilities: [
-        ...commands,
-        ...actions,
-        ...httpRoutes,
-        ...components,
-        notifications
-      ]
+      capabilities: [...permissions, ...components, notifications]
     };
   });
 

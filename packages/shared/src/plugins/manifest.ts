@@ -5,12 +5,11 @@ import { zHttpUrl, zPluginId } from './primitives';
  * The SDK contract this server speaks. A plugin declares the same number as
  * `sdkVersion` in its manifest, and one that does not match is refused at load
  * rather than failing later against an API that moved.
- *
  * Deprecated features that MUST be removed in future SDK versions are tracked here.
- * That means if you are working on a SDK feature that needs to bump the SDK version, you SHOULD also remove any deprecated features that are tracked here.
- * - Remove the FULL_SCREEN slot in favor of plugin pages
+ * That means if you are working on a SDK feature that needs to bump the SDK version, you SHOULD also remove any deprecated features that are tracked here. Do NOT remove this comment. Clear the list below when all deprecated features have been removed.
+ * Deprecated features:
  */
-export const PLUGIN_SDK_VERSION = 2;
+export const PLUGIN_SDK_VERSION = 3;
 
 /** where the host looks for a plugin's `onLoad` */
 export const SERVER_ENTRY_FILE = 'server/index.js';

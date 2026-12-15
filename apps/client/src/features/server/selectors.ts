@@ -5,6 +5,7 @@ import {
   OWNER_ROLE_ID,
   Permission,
   PLUGIN_NOTIFICATIONS_CAPABILITY,
+  PLUGIN_PAGES_CAPABILITY,
   PluginCapabilityType,
   PluginSlot,
   type TDesktopConnectionState,
@@ -55,7 +56,6 @@ import {
   typingMapSelector
 } from './messages/selectors';
 import {
-  fullscreenPluginIdsSelector,
   pluginComponentsSelector,
   pluginPagesSelector,
   pluginsMetadataSelector
@@ -809,29 +809,18 @@ const DEFAULT_SIDEBAR_PAGES: TSidebarPluginPage[] = [];
 
 export const sidebarPluginPagesSelector = createSelector(
   [
-    fullscreenPluginIdsSelector,
     pluginPagesSelector,
     hiddenPluginComponentsSelector,
     ownUserRolesSelector,
     isOwnUserOwnerSelector
   ],
-  (
-    legacyPluginIds,
-    pluginPages,
-    hidden,
-    ownUserRoles,
-    isOwner
-  ): TSidebarPluginPage[] => {
+  (pluginPages, hidden, ownUserRoles, isOwner): TSidebarPluginPage[] => {
     if (!rolesCan(ownUserRoles, isOwner, Permission.USE_PLUGINS)) {
       return DEFAULT_SIDEBAR_PAGES;
     }
 
     const isVisible = (pluginId: string) =>
-      !hidden.includes(`${pluginId}:${PluginSlot.FULL_SCREEN}`);
-
-    const legacy = legacyPluginIds
-      .filter(isVisible)
-      .map((pluginId) => ({ pluginId, label: pluginId }));
+      !hidden.includes(`${pluginId}:${PLUGIN_PAGES_CAPABILITY}`);
 
     const pages = Object.entries(pluginPages)
       .filter(([pluginId]) => isVisible(pluginId))
@@ -844,7 +833,7 @@ export const sidebarPluginPagesSelector = createSelector(
         }))
       );
 
-    return [...legacy, ...pages];
+    return pages;
   }
 );
 
@@ -918,7 +907,12 @@ export const canUsePluginCapabilitySelector = createCachedSelector(
         candidate.name === name
     );
 
-    if (!rule) return true;
+    if (!rule) {
+      return (
+        type === PluginCapabilityType.COMPONENT ||
+        type === PluginCapabilityType.NOTIFICATION
+      );
+    }
 
     return canUsePluginRule(rule, ownUserRoles, isOwner);
   }

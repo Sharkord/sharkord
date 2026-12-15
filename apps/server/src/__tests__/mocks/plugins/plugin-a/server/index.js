@@ -2,6 +2,11 @@ import fs from 'fs/promises';
 import path from 'path';
 
 const onLoad = async (ctx) => {
+  ctx.permissions.register([
+    { key: 'sum', name: 'Sum', defaultAccess: 'everyone' },
+    { key: 'test-command', name: 'Test-command', defaultAccess: 'everyone' }
+  ]);
+
   ctx.api.expose({
     async greet(name) {
       await ctx.api.emit('greeting', name);
@@ -19,6 +24,7 @@ const onLoad = async (ctx) => {
   // deliberately the same name as one of plugin-b's commands: the access rules
   // are keyed by plugin, and nothing proved that until this collided
   ctx.commands.register({
+    requiresPermission: 'sum',
     name: 'sum',
     description: 'Sum two numbers, from the other plugin',
     args: [

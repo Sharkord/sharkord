@@ -49,6 +49,11 @@ const pluginToggle = (page: Page, name: string) =>
     .filter({ hasText: name })
     .getByRole('switch');
 
+const capabilityRow = (page: Page, label: string) =>
+  page
+    .getByTestId(TestId.PLUGIN_CAPABILITY_ROW)
+    .filter({ has: page.getByText(label, { exact: true }) });
+
 // tab labels are translated, so this keys on the tab's value instead
 const pluginTab = (page: Page, tab: string) =>
   page.locator(`[data-tab="${tab}"]`);
@@ -323,6 +328,48 @@ test('a plugin ui reflects a capability the user may not use', async ({
 
   await expect(restrictedAction(page)).toBeDisabled();
   await expect(openAction(page)).toBeEnabled();
+});
+
+test('a permission change reaches the grant, action and command hooks together', async ({
+  page,
+  browser
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openServerSettings(page);
+  const plugin = settingsEntry(page, 'E2E Plugin');
+  await plugin.click();
+  const permissions = pluginTab(page, 'permissions');
+  await permissions.click();
+
+  const row = capabilityRow(page, 'Ping');
+  const restrict = row.getByRole('tab', { name: 'Specific roles' });
+  const everyone = row.getByRole('tab', { name: 'Everyone' });
+  const save = page.getByRole('button', { name: 'Save Changes', exact: true });
+
+  await withSecondClient(
+    browser,
+    MODERATOR.identity,
+    MODERATOR.password,
+    async (member) => {
+      const actions = member.getByTestId('e2e-plugin-actions');
+
+      await expect(openAction(member)).toBeEnabled();
+
+      await restrict.click();
+      await save.click();
+
+      await expect(actions).toHaveAttribute('data-granted', 'false');
+      await expect(actions).toHaveAttribute('data-command', 'false');
+      await expect(openAction(member)).toBeDisabled();
+
+      await everyone.click();
+      await save.click();
+
+      await expect(actions).toHaveAttribute('data-granted', 'true');
+      await expect(actions).toHaveAttribute('data-command', 'true');
+      await expect(openAction(member)).toBeEnabled();
+    }
+  );
 });
 
 test('plugin dialogs retain form state across updates and follow native dismissal', async ({
@@ -790,32 +837,24 @@ test('background follows component access independently of visible slots', async
   const permissions = pluginTab(page, 'permissions');
   await permissions.click();
 
-  const label = page.getByText('background', { exact: true });
-  const row = label.locator('../..');
-  const toggle = row.getByRole('switch');
+  const row = capabilityRow(page, 'background');
   const save = page.getByRole('button', { name: 'Save Changes', exact: true });
 
-  await toggle.click();
+  await row.getByRole('tab', { name: 'Specific roles' }).click();
   await save.click();
   await expect(instance).toHaveCount(0);
   await expect(topbarSlot(page)).toBeVisible();
 
-  const owner = page.getByRole('button', { name: 'Owner', exact: true });
-  await owner.click();
-  await expect(page.getByText('e2e-ping', { exact: true })).toHaveCount(0);
-  await expect(toggle).not.toBeChecked();
-
-  await toggle.click();
+  await row.getByRole('button', { name: 'Add role' }).click();
+  await page.getByRole('menuitem', { name: 'Owner' }).click();
   await save.press('Enter');
   await expect(instance).toHaveCount(1);
 
-  await toggle.click();
+  await row.getByRole('button', { name: 'Remove Owner role' }).click();
   await save.press('Enter');
   await expect(instance).toHaveCount(0);
 
-  const everyone = page.getByRole('button', { name: /^Everyone/ });
-  await everyone.click();
-  await toggle.click();
+  await row.getByRole('tab', { name: 'Everyone' }).click();
   await save.press('Enter');
   await expect(instance).toHaveCount(1);
 });

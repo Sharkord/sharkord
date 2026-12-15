@@ -60,22 +60,10 @@ describe('sidebarPluginPagesSelector', () => {
     ]);
   });
 
-  // plugins written before pages existed keep their single button
-  test('should list a FULL_SCREEN slot as one button labelled with the id', () => {
-    const pages = sidebarPluginPagesSelector(
-      stateWith({
-        components: { 'plugin-b': { [PluginSlot.FULL_SCREEN]: [Component] } }
-      })
-    );
-
-    expect(pages).toEqual([{ pluginId: 'plugin-b', label: 'plugin-b' }]);
-  });
-
   test('should list nothing for a user without USE_PLUGINS', () => {
     const pages = sidebarPluginPagesSelector(
       stateWith({
         pages: twoPages,
-        components: { 'plugin-b': { [PluginSlot.FULL_SCREEN]: [Component] } },
         roleIds: [3]
       })
     );
@@ -91,16 +79,15 @@ describe('sidebarPluginPagesSelector', () => {
     expect(pages).toHaveLength(2);
   });
 
-  test('should drop every page of a plugin whose FULL_SCREEN is restricted away', () => {
+  test('should drop every page of a plugin whose pages is restricted away', () => {
     const pages = sidebarPluginPagesSelector(
       stateWith({
         pages: twoPages,
-        components: { 'plugin-a': { [PluginSlot.FULL_SCREEN]: [Component] } },
         access: [
           {
             pluginId: 'plugin-a',
             type: PluginCapabilityType.COMPONENT,
-            name: PluginSlot.FULL_SCREEN,
+            name: 'pages',
             roleIds: [9]
           }
         ]
@@ -112,9 +99,7 @@ describe('sidebarPluginPagesSelector', () => {
 });
 
 describe('pluginSlotIdsSelector', () => {
-  // the admin restricts pages through the FULL_SCREEN slot, so a plugin with
-  // pages and no FULL_SCREEN component still needs it listed
-  test('should list FULL_SCREEN for a plugin that only has pages', () => {
+  test('should list pages for a plugin that only has pages', () => {
     const slots = pluginSlotIdsSelector(
       stateWith({
         pages: twoPages,
@@ -123,6 +108,6 @@ describe('pluginSlotIdsSelector', () => {
       'plugin-a'
     );
 
-    expect(slots).toEqual([PluginSlot.HOME_SCREEN, PluginSlot.FULL_SCREEN]);
+    expect(slots).toEqual([PluginSlot.HOME_SCREEN, 'pages']);
   });
 });

@@ -223,6 +223,15 @@ const canUsePluginRule = (
     return true;
   }
 
+  if (
+    rule.requiresNativePermission &&
+    !rolesCan(roles, isOwner, rule.requiresNativePermission)
+  ) {
+    return false;
+  }
+
+  if (rule.public) return true;
+
   return roles.some((role) => rule.roleIds.includes(role.id));
 };
 

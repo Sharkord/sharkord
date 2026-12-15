@@ -11,7 +11,6 @@ import {
   getErrorMessage,
   Permission,
   PluginCapabilityType,
-  PluginSlot,
   ServerEvents,
   zPluginManifest,
   type RegisteredCommand,
@@ -62,7 +61,12 @@ import {
   type THookHandlers,
   type THookName
 } from './hooks-manager';
-import { getRouteKey, PluginHttpRouteRegistry } from './http-route-registry';
+import { PluginHttpRouteRegistry } from './http-route-registry';
+import {
+  createPluginPermissions,
+  pluginPermissions,
+  validatePolicy
+} from './permissions';
 import { pluginLogger } from './plugin-logger';
 import { PluginSettingsManager } from './plugin-settings-manager';
 import { PluginStateStore } from './plugin-state-store';
@@ -70,13 +74,6 @@ import { PluginTasks } from './plugin-tasks';
 import { PluginRegistry } from './registry';
 
 const PLUGIN_WATCH_DEBOUNCE_MS = 2_000;
-
-type TPluginCapabilityRequirement = {
-  pluginId: string;
-  type: PluginCapabilityType;
-  name: string;
-  requires: Permission;
-};
 
 class PluginManager {
   private loadedPlugins = new Map<string, PluginModule>();
@@ -158,89 +155,49 @@ class PluginManager {
     );
   };
 
-  public getActionNames = (pluginId: string): string[] =>
-    Array.from(this.actionRegistry.getByPlugin().get(pluginId)?.keys() ?? []);
-
   public hasAction = (pluginId: string, actionName: string) =>
     this.actionRegistry.has(pluginId, actionName);
+
+  public getOperation = (
+    pluginId: string,
+    type: PluginCapabilityType.COMMAND | PluginCapabilityType.ACTION,
+    name: string
+  ) => {
+    const registry =
+      type === PluginCapabilityType.COMMAND
+        ? this.commandRegistry
+        : this.actionRegistry;
+
+    return registry.get(pluginId, name);
+  };
+
+  public getOperations = () => [
+    {
+      type: PluginCapabilityType.COMMAND,
+      entries: this.commandRegistry.getByPlugin()
+    },
+    {
+      type: PluginCapabilityType.ACTION,
+      entries: this.actionRegistry.getByPlugin()
+    }
+  ];
 
   public getRequiredPermission = (
     pluginId: string,
     type: PluginCapabilityType,
     name: string
   ): Permission | undefined => {
-    if (type === PluginCapabilityType.COMMAND)
-      return this.commandRegistry.get(pluginId, name)?.requires;
+    if (type !== PluginCapabilityType.COMPONENT) return;
 
-    if (type === PluginCapabilityType.ACTION)
-      return this.actionRegistry.get(pluginId, name)?.requires;
+    const slots = this.componentRequirements.get(pluginId);
 
-    if (type === PluginCapabilityType.HTTP_ROUTE)
-      return this.httpRouteRegistry.getByKey(pluginId, name)?.options?.requires;
-
-    return this.componentRequirements.get(pluginId)?.[name as PluginSlot];
+    return slots?.[name as keyof TPluginSlotRequirements];
   };
 
   public getComponentRequirements = (): ReadonlyMap<
     string,
     TPluginSlotRequirements
   > => this.componentRequirements;
-
-  public getCapabilityRequirements = (): TPluginCapabilityRequirement[] => {
-    const requirements: TPluginCapabilityRequirement[] = [];
-
-    const collect = (
-      type: PluginCapabilityType,
-      byPlugin: ReadonlyMap<
-        string,
-        ReadonlyMap<string, { requires?: Permission }>
-      >
-    ) => {
-      for (const [pluginId, entries] of byPlugin) {
-        for (const [name, definition] of entries) {
-          if (!definition.requires) continue;
-
-          requirements.push({
-            pluginId,
-            type,
-            name,
-            requires: definition.requires
-          });
-        }
-      }
-    };
-
-    collect(PluginCapabilityType.COMMAND, this.commandRegistry.getByPlugin());
-    collect(PluginCapabilityType.ACTION, this.actionRegistry.getByPlugin());
-
-    for (const [pluginId, routes] of this.httpRouteRegistry.byPlugin()) {
-      for (const route of routes.values()) {
-        if (!route.options?.requires) continue;
-
-        requirements.push({
-          pluginId,
-          type: PluginCapabilityType.HTTP_ROUTE,
-          name: getRouteKey(route.method, route.path),
-          requires: route.options.requires
-        });
-      }
-    }
-
-    for (const [pluginId, slots] of this.componentRequirements) {
-      for (const [name, requires] of Object.entries(slots)) {
-        if (!requires) continue;
-
-        requirements.push({
-          pluginId,
-          type: PluginCapabilityType.COMPONENT,
-          name,
-          requires
-        });
-      }
-    }
-
-    return requirements;
-  };
 
   public executeAction = <TPayload = unknown>(
     pluginId: string,
@@ -313,9 +270,6 @@ class PluginManager {
 
     return undefined;
   };
-
-  public getHttpRoutes = (pluginId: string) =>
-    this.httpRouteRegistry.list(pluginId);
 
   public getHttpRoute = (
     pluginId: string,
@@ -674,13 +628,21 @@ class PluginManager {
         dataPath,
         setUiEnabled: (enabled, requirements) =>
           this.setUiEnabled(pluginId, enabled, requirements),
-        registerAction: (action) =>
-          this.actionRegistry.register(
-            pluginId,
-            action as ActionDefinition<unknown>
-          ),
-        registerCommand: (command) =>
-          this.registerCommand(pluginId, command as CommandDefinition<unknown>),
+        permissions: createPluginPermissions(pluginId),
+        registerAction: (action) => {
+          validatePolicy(pluginId, action);
+
+          this.actionRegistry.register(pluginId, {
+            ...action
+          } as ActionDefinition<unknown>);
+        },
+        registerCommand: (command) => {
+          validatePolicy(pluginId, command);
+
+          this.registerCommand(pluginId, {
+            ...command
+          } as CommandDefinition<unknown>);
+        },
         // the manager stores definitions untyped, the sdk keys PluginSettings to
         // the literal definitions the plugin passed in
         registerSettings: ((definitions: TPluginSettingDefinition[]) =>
@@ -704,14 +666,17 @@ class PluginManager {
           this.hooksManager.register('beforeProfileUpdate', pluginId, handler),
         registerBeforeChannelDelete: (handler) =>
           this.hooksManager.register('beforeChannelDelete', pluginId, handler),
-        registerHttpRoute: (method, routePath, handler, options) =>
+        registerHttpRoute: (method, routePath, handler, options = {}) => {
+          validatePolicy(pluginId, options);
+
           this.httpRouteRegistry.register(
             pluginId,
             method,
             routePath,
             handler,
-            options
-          )
+            { ...options }
+          );
+        }
       });
 
       const moduleSpecifier = pathToFileURL(
@@ -830,6 +795,7 @@ class PluginManager {
     this.hooksManager.unload(pluginId);
     this.httpRouteRegistry.unload(pluginId);
     this.pluginsWithUi.delete(pluginId);
+    pluginPermissions.delete(pluginId);
     this.componentRequirements.delete(pluginId);
     this.loadedManifests.delete(pluginId);
     this.loadedPlugins.delete(pluginId);

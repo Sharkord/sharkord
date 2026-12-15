@@ -1,6 +1,6 @@
 import { useCan, useHiddenPluginComponents } from '@/features/server/hooks';
 import { usePluginPage } from '@/features/server/plugins/hooks';
-import { Permission, PluginSlot } from '@sharkord/shared';
+import { Permission, PLUGIN_PAGES_CAPABILITY } from '@sharkord/shared';
 import { memo } from 'react';
 import { PluginComponentFrame } from '../plugin-slot-renderer/plugin-component-frame';
 
@@ -16,7 +16,7 @@ const PluginPageRenderer = memo(
     const can = useCan();
 
     const isHidden = hiddenComponents.includes(
-      `${pluginId}:${PluginSlot.FULL_SCREEN}`
+      `${pluginId}:${PLUGIN_PAGES_CAPABILITY}`
     );
 
     if (!page || isHidden || !can(Permission.USE_PLUGINS)) return null;

@@ -1,6 +1,7 @@
 import type { IRootState } from '@/features/store';
 import {
   OWNER_ROLE_ID,
+  Permission,
   PluginCapabilityType,
   PluginSlot,
   type TPluginCapabilityAccessRule
@@ -25,8 +26,8 @@ const stateWith = (
       ownUserId: 1,
       users: [{ id: 1, roleIds }],
       roles: [
-        { id: MEMBER_ROLE },
-        { id: MODERATOR_ROLE },
+        { id: MEMBER_ROLE, permissions: [] },
+        { id: MODERATOR_ROLE, permissions: [Permission.MANAGE_MESSAGES] },
         { id: OWNER_ROLE_ID }
       ]
     }
@@ -48,8 +49,32 @@ const restrictedTo = (roleIds: number[]): TPluginCapabilityAccessRule => ({
 });
 
 describe('canUsePluginCapabilitySelector', () => {
-  test('should allow a capability no rule mentions', () => {
-    expect(canUsePlayMusic(stateWith([]))).toBe(true);
+  test('unknown permissions and operations are unavailable even to owners', () => {
+    const state = stateWith([], [OWNER_ROLE_ID]);
+
+    expect(canUsePlayMusic(state)).toBe(false);
+    expect(
+      canUsePluginCapabilitySelector(
+        state,
+        'plugin-a',
+        PluginCapabilityType.PERMISSION,
+        'skip'
+      )
+    ).toBe(false);
+  });
+
+  test('different roles can grant the plugin and native permissions', () => {
+    const rule = {
+      ...restrictedTo([MEMBER_ROLE]),
+      requiresNativePermission: Permission.MANAGE_MESSAGES
+    };
+
+    expect(canUsePlayMusic(stateWith([rule]))).toBe(false);
+    expect(canUsePlayMusic(stateWith([rule], [MODERATOR_ROLE]))).toBe(false);
+    expect(
+      canUsePlayMusic(stateWith([rule], [MEMBER_ROLE, MODERATOR_ROLE]))
+    ).toBe(true);
+    expect(canUsePlayMusic(stateWith([{ ...rule, public: true }]))).toBe(false);
   });
 
   test('should allow a role the rule grants', () => {
@@ -110,7 +135,7 @@ describe('canUsePluginCapabilitySelector', () => {
   });
 
   test('should not answer for the command of the same name', () => {
-    const state = stateWith([restrictedTo([MODERATOR_ROLE])]);
+    const state = stateWith([restrictedTo([MEMBER_ROLE])]);
 
     expect(
       canUsePluginCapabilitySelector(
@@ -119,11 +144,11 @@ describe('canUsePluginCapabilitySelector', () => {
         PluginCapabilityType.COMMAND,
         'playMusic'
       )
-    ).toBe(true);
+    ).toBe(false);
   });
 
   test('should not answer for another plugin', () => {
-    const state = stateWith([restrictedTo([MODERATOR_ROLE])]);
+    const state = stateWith([restrictedTo([MEMBER_ROLE])]);
 
     expect(
       canUsePluginCapabilitySelector(
@@ -132,7 +157,7 @@ describe('canUsePluginCapabilitySelector', () => {
         PluginCapabilityType.ACTION,
         'playMusic'
       )
-    ).toBe(true);
+    ).toBe(false);
   });
 });
 

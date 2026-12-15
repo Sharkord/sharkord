@@ -1,6 +1,6 @@
 import z from 'zod';
-import type { Permission } from '../statics/permissions';
 import type { TLocale } from '../statics/supported-locales';
+import type { TPluginAccessPolicy } from './capabilities';
 import { zHttpUrl, zPluginId } from './primitives';
 
 /** One argument of a slash command, rendered as a field in the command chip. */
@@ -70,27 +70,25 @@ export type TInvokerContext = {
  *   name: 'roll',
  *   description: 'Roll a die',
  *   args: [{ name: 'sides', type: 'number', required: true }],
- *   requires: Permission.SEND_MESSAGES,
+ *   requiresNativePermission: Permission.SEND_MESSAGES,
  *   async executes(invoker, args) {
  *     return { message: `${1 + Math.floor(Math.random() * args.sides)}` };
  *   }
  * });
  * ```
  */
-export interface CommandDefinition<TArgs = void> {
+export interface CommandDefinition<TArgs = void> extends TPluginAccessPolicy {
   /** what users type after the slash. two plugins cannot share one */
   name: string;
   description?: string;
   args?: TCommandArg[];
-  requires?: Permission;
   ephemeral?: boolean;
   executes(ctx: TInvokerContext, args: TArgs): Promise<unknown>;
 }
 
-export interface ActionDefinition<TPayload = void> {
+export interface ActionDefinition<TPayload = void> extends TPluginAccessPolicy {
   name: string;
   description?: string;
-  requires?: Permission;
   executes: (ctx: TInvokerContext, payload: TPayload) => Promise<unknown>;
 }
 

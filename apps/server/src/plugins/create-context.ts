@@ -106,6 +106,10 @@ type TContextDependencies = {
   dataPath: string;
   scopedLogger: ScopedLogger;
   pluginPath: string;
+  permissions: Pick<
+    PluginContext['permissions'],
+    'register' | 'has' | 'requiresPermission'
+  >;
   registerAction: PluginContext['actions']['register'];
   registerCommand: PluginContext['commands']['register'];
   registerSettings: PluginContext['settings']['register'];
@@ -328,6 +332,7 @@ const createContext = (deps: TContextDependencies): PluginContext => {
       options: bindHttpMethod('OPTIONS')
     },
     permissions: {
+      ...deps.permissions,
       userCan: async (userId: number, permission: Permission) =>
         userCan(userId, permission),
       userCanInChannel: async (

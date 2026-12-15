@@ -2,6 +2,7 @@ const onLoad = (ctx) => {
   ctx.logger.log('Plugin message actions loaded');
 
   ctx.commands.register({
+    requiresPermission: null,
     name: 'send-message',
     description: 'Send a message',
     args: [
@@ -35,6 +36,7 @@ const onLoad = (ctx) => {
   });
 
   ctx.commands.register({
+    requiresPermission: null,
     name: 'edit-message',
     description: 'Edit a message',
     args: [
@@ -56,6 +58,7 @@ const onLoad = (ctx) => {
   });
 
   ctx.commands.register({
+    requiresPermission: null,
     name: 'delete-message',
     description: 'Delete a message',
     args: [
@@ -71,6 +74,7 @@ const onLoad = (ctx) => {
     }
   });
   ctx.commands.register({
+    requiresPermission: null,
     name: 'list-messages',
     description: 'List messages in a channel',
     args: [
@@ -94,6 +98,7 @@ const onLoad = (ctx) => {
   });
 
   ctx.commands.register({
+    requiresPermission: null,
     name: 'get-message',
     description: 'Read one message',
     args: [{ name: 'messageId', type: 'number', required: true }],

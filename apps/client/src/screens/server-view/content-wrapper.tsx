@@ -65,7 +65,7 @@ const ContentWrapper = memo(
       return () => window.removeEventListener('keydown', handleKeyDown);
     }, [isTextChannelBeingShown]);
 
-    if (activeFullscreenPluginId) {
+    if (activeFullscreenPluginId && activePluginPageId) {
       return (
         <>
           <ContentHeader>
@@ -83,17 +83,10 @@ const ContentWrapper = memo(
             )}
           </ContentHeader>
           <div className="flex-col gap-2 min-h-0 flex-1 w-full flex overflow-auto relative bg-background">
-            {activePluginPageId ? (
-              <PluginPageRenderer
-                pluginId={activeFullscreenPluginId}
-                pageId={activePluginPageId}
-              />
-            ) : (
-              <PluginSlotRenderer
-                slotId={PluginSlot.FULL_SCREEN}
-                onlyPluginId={activeFullscreenPluginId}
-              />
-            )}
+            <PluginPageRenderer
+              pluginId={activeFullscreenPluginId}
+              pageId={activePluginPageId}
+            />
           </div>
         </>
       );

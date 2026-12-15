@@ -101,6 +101,10 @@ const usePush = <C extends TPluginContract = TPluginContract>(
 const useUserData = <C extends TPluginContract = TPluginContract>() =>
   store.hooks.useUserData() as TPluginUserData<TContractUserData<C>>;
 
+/** react to changes in the current user's access to a declared plugin permission */
+const usePluginPermission = (key: string) =>
+  store.hooks.useCanUse(PluginCapabilityType.PERMISSION, key);
+
 /**
  * Whether the user may run one of this plugin's actions, so the UI can disable
  * a button rather than let the call fail. Pass the contract to autocomplete the
@@ -274,6 +278,7 @@ export {
   usePlaybackDeviceId,
   usePluginAudio,
   usePluginDialog,
+  usePluginPermission,
   usePluginToast,
   usePush,
   useStoreSelector,
