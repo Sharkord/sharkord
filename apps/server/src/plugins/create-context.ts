@@ -10,6 +10,7 @@ import type {
   UpgradePluginContext
 } from '@sharkord/plugin-sdk';
 import {
+  PluginCapabilityType,
   ServerEvents,
   StreamKind,
   type ChannelPermission,
@@ -29,6 +30,7 @@ import { getRole, getRoles, userCan } from '../db/queries/roles';
 import { getPublicUserById, getPublicUsers } from '../db/queries/users';
 import { getPluginVoiceRuntime } from '../helpers/get-plugin-voice-runtime';
 import { PUBLIC_PATH } from '../helpers/paths';
+import { canUseCapability } from '../helpers/plugin-capability-access';
 import { updateUserProfile } from '../helpers/update-user-profile';
 import {
   disconnectVoiceUser,
@@ -106,10 +108,7 @@ type TContextDependencies = {
   dataPath: string;
   scopedLogger: ScopedLogger;
   pluginPath: string;
-  permissions: Pick<
-    PluginContext['permissions'],
-    'register' | 'has' | 'requiresPermission'
-  >;
+  registerPermissions: PluginContext['permissions']['register'];
   registerAction: PluginContext['actions']['register'];
   registerCommand: PluginContext['commands']['register'];
   registerSettings: PluginContext['settings']['register'];
@@ -332,7 +331,26 @@ const createContext = (deps: TContextDependencies): PluginContext => {
       options: bindHttpMethod('OPTIONS')
     },
     permissions: {
-      ...deps.permissions,
+      register: deps.registerPermissions,
+      has: async (userId: number, key: string) =>
+        canUseCapability(
+          userId,
+          pluginId,
+          PluginCapabilityType.PERMISSION,
+          key
+        ),
+      requiresPermission: async (userId: number, key: string) => {
+        const allowed = await canUseCapability(
+          userId,
+          pluginId,
+          PluginCapabilityType.PERMISSION,
+          key
+        );
+
+        if (!allowed) {
+          throw new Error('Missing plugin permission.');
+        }
+      },
       userCan: async (userId: number, permission: Permission) =>
         userCan(userId, permission),
       userCanInChannel: async (

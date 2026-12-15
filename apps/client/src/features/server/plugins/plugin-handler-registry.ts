@@ -16,12 +16,16 @@ const createPluginHandlerRegistry = (label: string) => {
 
       current.delete(handler);
 
-      if (current.size === 0) handlers.delete(key);
+      if (current.size === 0) {
+        handlers.delete(key);
+      }
     };
   };
 
   const dispatch = (key: string, data: unknown) => {
-    handlers.get(key)?.forEach((handler) => {
+    const current = handlers.get(key);
+
+    current?.forEach((handler) => {
       try {
         handler(data);
       } catch (error) {

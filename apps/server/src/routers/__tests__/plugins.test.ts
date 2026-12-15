@@ -4247,7 +4247,7 @@ describe('plugins router', () => {
             roleIds: []
           });
 
-          expect(await chatActionsRule()).toBeUndefined();
+          expect((await chatActionsRule())?.public).toBe(true);
         });
 
         test('allows components granted by any role the owner holds', async () => {
@@ -4321,7 +4321,7 @@ describe('plugins router', () => {
             roleIds: []
           });
 
-          expect(await chatActionsRule()).toBeUndefined();
+          expect((await chatActionsRule())?.public).toBe(true);
 
           await caller.plugins.resetCapabilityAccess({
             pluginId: 'plugin-b',

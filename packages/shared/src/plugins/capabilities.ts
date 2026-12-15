@@ -40,7 +40,7 @@ export type TPluginCapabilityAccessRule = {
   pluginId: string;
   type: PluginCapabilityType;
   name: string;
-  public?: boolean;
+  public: boolean;
   requiresNativePermission?: Permission;
   roleIds: number[];
 };

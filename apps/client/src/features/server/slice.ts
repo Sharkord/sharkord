@@ -45,6 +45,7 @@ import {
   upsertFollowedThread
 } from './helpers';
 import type {
+  TActivePluginPage,
   TDisconnectInfo,
   TMessagesMap,
   TReconnectState,
@@ -105,8 +106,7 @@ export interface IServerState {
   pluginTabs: TPluginTabsMap;
   pluginPages: TPluginPagesMap;
   pluginCapabilityAccess: TPluginCapabilityAccessRule[];
-  activeFullscreenPluginId: string | undefined;
-  activePluginPageId: string | undefined;
+  activePluginPage: TActivePluginPage | undefined;
   dmsOpen: boolean;
   threadsOpen: boolean;
 }
@@ -171,8 +171,7 @@ const initialState: IServerState = {
   pluginTabs: {},
   pluginPages: {},
   pluginCapabilityAccess: [],
-  activeFullscreenPluginId: undefined,
-  activePluginPageId: undefined,
+  activePluginPage: undefined,
   dmsOpen: false,
   threadsOpen: false,
   hideOwnScreenShare: getLocalStorageItemBool(
@@ -185,8 +184,7 @@ const closeMainViews = (state: IServerState) => {
   state.selectedChannelId = undefined;
   state.dmsOpen = false;
   state.threadsOpen = false;
-  state.activeFullscreenPluginId = undefined;
-  state.activePluginPageId = undefined;
+  state.activePluginPage = undefined;
 };
 
 export const serverSlice = createSlice({
@@ -1021,14 +1019,13 @@ export const serverSlice = createSlice({
     ) => {
       state.pluginMessageComponents = action.payload;
     },
-    setActiveFullscreenPluginId: (
+    setActivePluginPage: (
       state,
-      action: PayloadAction<{ pluginId: string; pageId?: string } | undefined>
+      action: PayloadAction<TActivePluginPage | undefined>
     ) => {
       if (action.payload) closeMainViews(state);
 
-      state.activeFullscreenPluginId = action.payload?.pluginId;
-      state.activePluginPageId = action.payload?.pageId;
+      state.activePluginPage = action.payload;
     },
 
     // OTHERS ------------------------------------------------------------

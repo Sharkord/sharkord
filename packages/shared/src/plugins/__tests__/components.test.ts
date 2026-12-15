@@ -5,7 +5,9 @@ import {
   parsePluginMenuItems,
   parsePluginMessageRenderers,
   parsePluginPages,
-  parsePluginTabs
+  parsePluginSlots,
+  parsePluginTabs,
+  PluginSlot
 } from '../components';
 
 const Component = () => null;
@@ -66,6 +68,54 @@ describe('parsePluginBackground', () => {
     for (const value of [undefined, null, {}, 'invalid', [Component]]) {
       expect(parsePluginBackground(value)).toBeUndefined();
     }
+  });
+});
+
+describe('parsePluginSlots', () => {
+  test('should collect every export under its slot', () => {
+    const renderer = {
+      id: 'mention',
+      type: 'text',
+      pattern: /@\w+/g,
+      component: Component
+    };
+    const preview = { id: 'docs', matches: () => true, component: Component };
+    const menuItem = { id: 'copy', label: 'Copy', onSelect: () => {} };
+
+    const slots: Record<string, unknown> = parsePluginSlots({
+      components: { [PluginSlot.HOME_SCREEN]: [Component] },
+      contextMenus: { [PluginSlot.MESSAGE_CONTEXT_MENU]: [menuItem] },
+      messageRenderers: [renderer],
+      linkPreviews: [preview],
+      Background: Component
+    });
+
+    expect(slots).toEqual({
+      [PluginSlot.HOME_SCREEN]: [Component],
+      [PluginSlot.MESSAGE_CONTEXT_MENU]: [menuItem],
+      [PluginSlot.MESSAGE_RENDERER]: [renderer],
+      [PluginSlot.LINK_PREVIEW]: [preview],
+      [PluginSlot.BACKGROUND]: [Component]
+    });
+  });
+
+  test('should only read menus from contextMenus and renderers from their exports', () => {
+    expect(
+      parsePluginSlots({
+        components: {
+          [PluginSlot.MESSAGE_CONTEXT_MENU]: [Component],
+          [PluginSlot.MESSAGE_RENDERER]: [Component],
+          [PluginSlot.BACKGROUND]: [Component]
+        }
+      })
+    ).toEqual({});
+  });
+
+  test('should leave out empty and missing exports', () => {
+    expect(
+      parsePluginSlots({ components: { [PluginSlot.HOME_SCREEN]: [] } })
+    ).toEqual({});
+    expect(parsePluginSlots({})).toEqual({});
   });
 });
 

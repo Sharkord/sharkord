@@ -5,16 +5,11 @@ import { getPluginBundleUrl } from '@/helpers/get-plugin-bundle-url';
 import { i18n } from '@/i18n';
 import { notify } from '@/lib/notifications';
 import {
-  isPluginMenuSlot,
   parseMessageComponentsExport,
-  parsePluginBackground,
-  parsePluginLinkPreviews,
-  parsePluginMenuItems,
-  parsePluginMessageRenderers,
   parsePluginPages,
+  parsePluginSlots,
   parsePluginTabs,
   PLUGIN_NOTIFICATION_DATA_MAX_LENGTH,
-  PluginSlot,
   type TCommandsMapByPlugin,
   type TPluginCapabilityAccessRule,
   type TPluginComponentsMap,
@@ -122,7 +117,6 @@ export const processPluginComponents = async (pluginIds: string[]) => {
   const pagesMap: TPluginPagesMap = {};
 
   const loadPlugin = async (pluginId: string) => {
-    const slots: TPluginComponentsMap[string] = {};
     const version = pluginVersionByIdSelector(store.getState(), pluginId);
     const moduleUrl = getPluginBundleUrl(pluginId, version);
 
@@ -135,59 +129,9 @@ export const processPluginComponents = async (pluginIds: string[]) => {
 
     logDebug('Loaded plugin module:', { pluginId, mod });
 
-    for (const slotId of Object.values(PluginSlot)) {
-      if (slotId === PluginSlot.LINK_PREVIEW) {
-        const providers = parsePluginLinkPreviews(mod.linkPreviews);
+    const slots = parsePluginSlots(mod);
 
-        if (providers.length) {
-          slots[slotId] = providers;
-        }
-
-        continue;
-      }
-
-      if (slotId === PluginSlot.MESSAGE_RENDERER) {
-        const renderers = parsePluginMessageRenderers(mod.messageRenderers);
-
-        if (renderers.length) {
-          slots[slotId] = renderers;
-        }
-
-        continue;
-      }
-
-      if (isPluginMenuSlot(slotId)) {
-        const items = parsePluginMenuItems<typeof slotId>(
-          mod?.contextMenus?.[slotId]
-        );
-
-        if (items.length) {
-          Object.assign(slots, { [slotId]: items });
-        }
-
-        continue;
-      }
-
-      if (slotId === PluginSlot.BACKGROUND) {
-        const background = parsePluginBackground(mod.Background);
-
-        if (background) {
-          slots[slotId] = [background];
-        }
-
-        continue;
-      }
-
-      const components = mod?.components?.[slotId];
-
-      if (components) {
-        slots[slotId] = components;
-
-        logDebug(`Loaded components for plugin ${pluginId} slot ${slotId}:`, {
-          components
-        });
-      }
-    }
+    logDebug(`Loaded slots for plugin ${pluginId}:`, slots);
 
     tabsMap[pluginId] = parsePluginTabsAndWarn(pluginId, mod?.tabs);
 

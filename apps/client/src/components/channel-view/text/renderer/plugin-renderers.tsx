@@ -71,7 +71,9 @@ const renderText = (
     const { index, pluginId, renderer } = match;
 
     if (index < cursor) continue;
-    if (index > cursor) parts.push(text.slice(cursor, index));
+    if (index > cursor) {
+      parts.push(text.slice(cursor, index));
+    }
 
     const Component = renderer.component;
 
@@ -92,7 +94,9 @@ const renderText = (
     cursor = index + match.text.length;
   }
 
-  if (cursor < text.length) parts.push(text.slice(cursor));
+  if (cursor < text.length) {
+    parts.push(text.slice(cursor));
+  }
 
   return <>{parts}</>;
 };

@@ -1640,7 +1640,7 @@ export { onLoad, onUnload };
     test('should fire when a message is pinned and unpinned', async () => {
       const { caller } = await initTest();
 
-      await caller.messages.togglePin({ messageId: 1 });
+      await caller.messages.setPinned({ messageId: 1, pinned: true });
 
       expect(await lastEvent('message:pinned')).toEqual({
         messageId: 1,
@@ -1648,7 +1648,7 @@ export { onLoad, onUnload };
         userId: 1
       });
 
-      await caller.messages.togglePin({ messageId: 1 });
+      await caller.messages.setPinned({ messageId: 1, pinned: false });
 
       expect(await lastEvent('message:unpinned')).toBeDefined();
     });

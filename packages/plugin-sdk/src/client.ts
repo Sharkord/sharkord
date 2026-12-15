@@ -3,6 +3,7 @@ import type {
   TContractCommands,
   TContractPush,
   TContractUserData,
+  TPluginActions,
   TPluginAttachment,
   TPluginBackground,
   TPluginClientEvents,
@@ -44,7 +45,7 @@ import {
   Permission
 } from '@sharkord/shared/src/statics/permissions';
 import { useSyncExternalStore } from 'react';
-import { createCallAction as bindCallAction, getOwnPluginId } from './actions';
+import { createCallAction as bindCallAction } from './actions';
 
 declare global {
   interface Window {
@@ -59,13 +60,7 @@ const store = window.__SHARKORD_STORE__;
  * Sharkord's own actions: sending a message, selecting a channel, fetching one
  * of your HTTP routes. To call your own server actions use `createCallAction`.
  */
-const actions = {
-  ...store.actions,
-  /** opens one of your plugin's visible pages by its ID in the `pages` export. */
-  openPluginPage: (pageId: string) => {
-    store.actions.openPluginPage(getOwnPluginId(), pageId);
-  }
-};
+const actions: TPluginActions = store.actions;
 
 /**
  * Calls your own server actions, typed by the `TPluginContract` both halves of
@@ -78,7 +73,7 @@ const actions = {
  * Call it once at module scope, not inside a component.
  */
 const createCallAction = <C extends TPluginContract>() =>
-  bindCallAction<C>(store.actions);
+  bindCallAction<C>(actions);
 
 /** listens for live client events while the component is mounted. */
 const useClientEvent = <K extends keyof TPluginClientEvents>(
@@ -102,7 +97,7 @@ const useUserData = <C extends TPluginContract = TPluginContract>() =>
   store.hooks.useUserData() as TPluginUserData<TContractUserData<C>>;
 
 /** react to changes in the current user's access to a declared plugin permission */
-const usePluginPermission = (key: string) =>
+const usePermission = (key: string) =>
   store.hooks.useCanUse(PluginCapabilityType.PERMISSION, key);
 
 /**
@@ -125,26 +120,18 @@ const useCanUseCommand = <C extends TPluginContract = TPluginContract>(
   name: keyof TContractCommands<C> & string
 ) => store.hooks.useCanUse(PluginCapabilityType.COMMAND, name);
 
-/**
- * The audio output the user picked in their device settings, for
- * `audio.setSinkId()`, so what you play comes out where the call does.
- * `undefined` means the system default: leave the sink alone then. The device
- * can be unplugged since it was picked, so catch a failing `setSinkId`.
- */
-const usePlaybackDeviceId = () => store.hooks.usePlaybackDeviceId();
-
 /** reads and edits the draft in CHAT_ACTIONS or COMPOSER_ABOVE using the slot's IDs. */
 const useComposer = (channelId: number, parentMessageId?: number) =>
   store.hooks.useComposer(channelId, parentMessageId);
 
 /** opens, updates and closes a native dialog for this plugin. */
-const usePluginDialog = () => store.hooks.usePluginDialog();
+const useDialog = () => store.hooks.useDialog();
 
 /** shows, updates and dismisses in-app toasts belonging to this plugin. */
-const usePluginToast = () => store.hooks.usePluginToast();
+const useToast = () => store.hooks.useToast();
 
 /** plays local sounds on the selected speaker at a volume from 0 to 100 (default 100). */
-const usePluginAudio = (volume?: number) => store.hooks.usePluginAudio(volume);
+const useAudio = (volume?: number) => store.hooks.useAudio(volume);
 
 /** controls the local call and reacts to individual playback volume changes. */
 const useVoiceControls = () => store.hooks.useVoiceControls();
@@ -266,22 +253,21 @@ export {
   ChannelPermission,
   createCallAction,
   Permission,
+  useAudio,
   useCanUseAction,
   useCanUseCommand,
   useChannelPermission,
   useClientEvent,
   useComposer,
+  useDialog,
   useHotkey,
   useHotkeyBinding,
   useNotificationClick,
   useNotify,
-  usePlaybackDeviceId,
-  usePluginAudio,
-  usePluginDialog,
-  usePluginPermission,
-  usePluginToast,
+  usePermission,
   usePush,
   useStoreSelector,
+  useToast,
   useUserData,
   useVoiceControls,
   useVoiceDevices

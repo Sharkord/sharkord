@@ -42,10 +42,8 @@ export type TPluginStoreState = {
   selectedDmChannelId: number | undefined;
   /** open sidebar thread or the thread selected in the threads view. */
   activeThread: { channelId: number; parentMessageId: number } | undefined;
-  /** plugin showing a full-screen view, including legacy views. */
-  activeFullscreenPluginId: string | undefined;
-  /** page within the active plugin, absent for legacy views. */
-  activePluginPageId: string | undefined;
+  /** plugin page open in the main view. */
+  activePluginPage: { pluginId: string; pageId: string } | undefined;
   /** voice channel joined on this device. */
   currentVoiceChannelId: number | undefined;
   /** local voice controls while connected. silence plugin audio when soundMuted is true. */
@@ -411,8 +409,7 @@ export type TPluginClientEvents = {
     | 'selectedChannelId'
     | 'selectedDmChannelId'
     | 'activeThread'
-    | 'activeFullscreenPluginId'
-    | 'activePluginPageId'
+    | 'activePluginPage'
     | 'threadSidebarOpen'
     | 'voiceChatSidebarOpen'
   >;
@@ -481,7 +478,7 @@ export type TPluginAudio = {
 
 export type TPluginHooks = {
   /** plays local sounds at a reactive volume from 0 to 100. */
-  usePluginAudio: (volume?: number) => TPluginAudio;
+  useAudio: (volume?: number) => TPluginAudio;
   /** controls the local voice session and user playback volumes. */
   useVoiceControls: () => TPluginVoiceControls;
   /** lists and selects local microphone and playback devices. */
@@ -492,15 +489,14 @@ export type TPluginHooks = {
     handler: (data: TPluginClientEvents[K]) => void
   ) => void;
   /** shows and manages this plugin's in-app toasts. */
-  usePluginToast: () => TPluginToast;
+  useToast: () => TPluginToast;
   /** accesses only the draft belonging to this composer slot. */
   useComposer: (channelId: number, parentMessageId?: number) => TPluginComposer;
   /** controls this plugin's dialog. */
-  usePluginDialog: () => TPluginDialog;
+  useDialog: () => TPluginDialog;
   usePush: (handler: (data: unknown) => void) => void;
   useUserData: () => TPluginUserData;
   useCanUse: (type: PluginCapabilityType, name: string) => boolean;
-  usePlaybackDeviceId: () => string | undefined;
   useHotkey: (
     action: TPluginHotkeyAction,
     handler: (phase: TPluginHotkeyPhase) => void

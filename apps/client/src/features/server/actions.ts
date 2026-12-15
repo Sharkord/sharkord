@@ -31,7 +31,11 @@ import {
 import { dismissUnloadedPluginToasts } from './plugins/plugin-toast';
 import { connectedSelector, infoSelector } from './selectors';
 import { serverSliceActions } from './slice';
-import { SoundType, type TDisconnectInfo } from './types';
+import {
+  SoundType,
+  type TActivePluginPage,
+  type TDisconnectInfo
+} from './types';
 
 let unsubscribeFromServer: (() => void) | null = null;
 
@@ -62,15 +66,8 @@ export const setInfo = (info: TServerInfo | undefined) => {
   store.dispatch(serverSliceActions.setInfo(info));
 };
 
-export const setActiveFullscreenPluginId = (
-  pluginId: string | undefined,
-  pageId?: string
-) => {
-  store.dispatch(
-    serverSliceActions.setActiveFullscreenPluginId(
-      pluginId ? { pluginId, pageId } : undefined
-    )
-  );
+export const setActivePluginPage = (page: TActivePluginPage | undefined) => {
+  store.dispatch(serverSliceActions.setActivePluginPage(page));
 };
 
 export const connect = async () => {

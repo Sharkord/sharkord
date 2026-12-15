@@ -1,8 +1,7 @@
 import { PluginPageIcon } from '@/components/plugin-page-icon';
-import { setActiveFullscreenPluginId } from '@/features/server/actions';
+import { setActivePluginPage } from '@/features/server/actions';
 import {
-  useActiveFullscreenPluginId,
-  useActivePluginPageId,
+  useActivePluginPage,
   useSidebarPluginPages
 } from '@/features/server/hooks';
 import type { TSidebarPluginPage } from '@/features/server/selectors';
@@ -12,19 +11,20 @@ import { memo, useCallback } from 'react';
 
 const PluginButton = memo(
   ({ pluginId, pageId, label, icon }: TSidebarPluginPage) => {
-    const activeFullscreenPluginId = useActiveFullscreenPluginId();
-    const activePluginPageId = useActivePluginPageId();
+    const activePluginPage = useActivePluginPage();
+
     const isActive =
-      activeFullscreenPluginId === pluginId && activePluginPageId === pageId;
+      activePluginPage?.pluginId === pluginId &&
+      activePluginPage.pageId === pageId;
 
     const handleClick = useCallback(() => {
       if (isActive) {
-        setActiveFullscreenPluginId(undefined);
+        setActivePluginPage(undefined);
 
         return;
       }
 
-      setActiveFullscreenPluginId(pluginId, pageId);
+      setActivePluginPage({ pluginId, pageId });
     }, [isActive, pluginId, pageId]);
 
     return (

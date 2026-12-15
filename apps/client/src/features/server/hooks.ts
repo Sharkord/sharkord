@@ -2,6 +2,7 @@ import type { TConversation } from '@/types';
 import {
   ChannelPermission,
   Permission,
+  type PluginSlot,
   type TPluginMenuSlot
 } from '@sharkord/shared';
 import { useCallback, useMemo } from 'react';
@@ -15,11 +16,10 @@ import {
 import { channelReadStateByIdSelector } from './channels/selectors';
 import { channelAllows, getConversationKey, rolesCan } from './helpers';
 import {
-  activeFullscreenPluginIdSelector,
   activeLinkPreviewsSelector,
   activeMessageRenderersSelector,
-  activePluginPageIdSelector,
   activePluginPageSelector,
+  activeSidebarPluginPageSelector,
   canUsePluginUiSelector,
   categoryHasUnreadMentionsSelector,
   categoryUnreadMessagesCountSelector,
@@ -50,6 +50,7 @@ import {
   typingUsersByConversationKeySelector,
   userRolesSelector,
   userSettingsPluginsSelector,
+  visiblePluginSlotEntriesSelector,
   voiceUsersByChannelIdSelector,
   webRtcSimulcastEnabledSelector
 } from './selectors';
@@ -87,6 +88,11 @@ export const usePluginMenuEntries = (slot: TPluginMenuSlot) =>
 
 export const useCanOpenPluginDialog = (pluginId: string) =>
   useSelector((state: IRootState) => canUsePluginUiSelector(state, pluginId));
+
+export const useVisiblePluginSlotEntries = (slotId: PluginSlot) =>
+  useSelector((state: IRootState) =>
+    visiblePluginSlotEntriesSelector(state, slotId)
+  );
 
 export const useHiddenPluginComponents = () =>
   useSelector(hiddenPluginComponentsSelector);
@@ -192,11 +198,7 @@ export const useHasUnreadMentions = (channelId: number) =>
     hasUnreadMentionsSelector(state, channelId)
   );
 
-export const useActiveFullscreenPluginId = () =>
-  useSelector(activeFullscreenPluginIdSelector);
-
-export const useActivePluginPageId = () =>
-  useSelector(activePluginPageIdSelector);
+export const useActivePluginPage = () => useSelector(activePluginPageSelector);
 
 export const useSidebarPluginPages = () =>
   useSelector(sidebarPluginPagesSelector);
@@ -205,7 +207,8 @@ export const useDmsOpen = () => useSelector(dmsOpenSelector);
 
 export const useIsNothingOpen = () => useSelector(isNothingOpenSelector);
 
-export const useActivePluginPage = () => useSelector(activePluginPageSelector);
+export const useActiveSidebarPluginPage = () =>
+  useSelector(activeSidebarPluginPageSelector);
 
 export const useActiveLinkPreviews = () =>
   useSelector(activeLinkPreviewsSelector);

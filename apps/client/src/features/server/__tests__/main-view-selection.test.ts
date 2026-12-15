@@ -7,7 +7,7 @@ const openers = {
   channel: serverSliceActions.setSelectedChannelId(5),
   dms: serverSliceActions.setDmsOpen(true),
   threads: serverSliceActions.setThreadsOpen(true),
-  page: serverSliceActions.setActiveFullscreenPluginId({
+  page: serverSliceActions.setActivePluginPage({
     pluginId: 'plugin-a',
     pageId: 'supporters'
   })
@@ -21,7 +21,7 @@ const openViews = (state: TState): TView[] => {
   if (state.selectedChannelId !== undefined) open.push('channel');
   if (state.dmsOpen) open.push('dms');
   if (state.threadsOpen) open.push('threads');
-  if (state.activeFullscreenPluginId !== undefined) open.push('page');
+  if (state.activePluginPage !== undefined) open.push('page');
 
   return open;
 };
@@ -47,11 +47,11 @@ describe('main view selection', () => {
   test('opening a page keeps its page id and clears it again on the next view', () => {
     const onPage = serverSliceReducer(initial, openers.page);
 
-    expect(onPage.activePluginPageId).toBe('supporters');
+    expect(onPage.activePluginPage?.pageId).toBe('supporters');
 
     const onThreads = serverSliceReducer(onPage, openers.threads);
 
-    expect(onThreads.activePluginPageId).toBeUndefined();
+    expect(onThreads.activePluginPage).toBeUndefined();
   });
 
   // closing one view never opens another, the main view is left empty

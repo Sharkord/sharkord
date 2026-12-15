@@ -156,7 +156,7 @@ describe('messages router', () => {
       content: 'pin me'
     });
 
-    await caller.messages.togglePin({ messageId });
+    await caller.messages.setPinned({ messageId, pinned: true });
 
     const pinned = await tdb
       .select({
@@ -172,7 +172,7 @@ describe('messages router', () => {
     expect(pinned?.pinnedAt).toBeGreaterThan(0);
     expect(pinned?.pinnedBy).toBe(1);
 
-    await caller.messages.togglePin({ messageId });
+    await caller.messages.setPinned({ messageId, pinned: false });
 
     const unpinned = await tdb
       .select({
@@ -191,7 +191,7 @@ describe('messages router', () => {
     expect(unpinned?.pinnedBy).toBeNull();
   });
 
-  test('explicit pin state emits events only when it changes', async () => {
+  test('should emit pin events only when the state changes', async () => {
     const { caller } = await initTest();
     const messageId = await sendMessage(caller, {
       channelId: 1,
@@ -212,7 +212,7 @@ describe('messages router', () => {
 
     try {
       for (const pinned of [false, true, true, false, false]) {
-        await caller.messages.togglePin({ messageId, pinned });
+        await caller.messages.setPinned({ messageId, pinned });
 
         const message = await caller.messages.getOne({ messageId });
 
@@ -226,7 +226,7 @@ describe('messages router', () => {
     }
   });
 
-  test('explicit pin state still rejects thread replies', async () => {
+  test('should reject pinning a thread reply', async () => {
     const { caller } = await initTest();
     const messageId = await sendMessage(caller, {
       channelId: 1,
@@ -235,11 +235,11 @@ describe('messages router', () => {
     });
 
     await expect(
-      caller.messages.togglePin({ messageId, pinned: false })
+      caller.messages.setPinned({ messageId, pinned: false })
     ).rejects.toThrow('Cannot pin a thread message');
   });
 
-  test('should throw when user lacks permissions (togglePin)', async () => {
+  test('should throw when user lacks permissions (setPinned)', async () => {
     const { caller: caller1 } = await initTest(1);
     const { caller: caller2 } = await initTest(2);
 
@@ -248,9 +248,9 @@ describe('messages router', () => {
       content: 'pin me'
     });
 
-    await expect(caller2.messages.togglePin({ messageId })).rejects.toThrow(
-      'Insufficient permissions'
-    );
+    await expect(
+      caller2.messages.setPinned({ messageId, pinned: true })
+    ).rejects.toThrow('Insufficient permissions');
 
     const message = await tdb
       .select({ pinned: messages.pinned })
@@ -824,8 +824,14 @@ describe('messages router', () => {
       files: []
     });
 
-    await caller.messages.togglePin({ messageId: firstMessageId });
-    await caller.messages.togglePin({ messageId: thirdMessageId });
+    await caller.messages.setPinned({
+      messageId: firstMessageId,
+      pinned: true
+    });
+    await caller.messages.setPinned({
+      messageId: thirdMessageId,
+      pinned: true
+    });
 
     const pinnedMessages = await caller.messages.getPinned({ channelId: 1 });
 
@@ -2546,9 +2552,9 @@ describe('messages router', () => {
     // User 1 is not a participant in DM channel 3 (message id 2 is from seed)
     const { caller } = await initTest(1);
 
-    await expect(caller.messages.togglePin({ messageId: 2 })).rejects.toThrow(
-      'You are not a participant in this DM channel'
-    );
+    await expect(
+      caller.messages.setPinned({ messageId: 2, pinned: true })
+    ).rejects.toThrow('You are not a participant in this DM channel');
   });
 
   test('should throw when pinning a DM message with DMs disabled', async () => {
@@ -2563,9 +2569,9 @@ describe('messages router', () => {
 
     await tdb.update(settings).set({ directMessagesEnabled: false }).execute();
 
-    await expect(caller.messages.togglePin({ messageId: 2 })).rejects.toThrow(
-      'Direct messages are disabled on this server'
-    );
+    await expect(
+      caller.messages.setPinned({ messageId: 2, pinned: true })
+    ).rejects.toThrow('Direct messages are disabled on this server');
   });
 
   test('should throw when fetching pinned DM messages as non-participant', async () => {

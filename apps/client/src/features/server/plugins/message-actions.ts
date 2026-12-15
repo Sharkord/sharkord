@@ -71,6 +71,6 @@ export const messageActions: TPluginMessageActions = {
   setMessagePinned: async (messageId, pinned) => {
     const trpc = getTRPCClient();
 
-    await trpc.messages.togglePin.mutate({ messageId, pinned });
+    await trpc.messages.setPinned.mutate({ messageId, pinned });
   }
 };

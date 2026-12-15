@@ -1,7 +1,6 @@
 import {
   Permission,
   PLUGIN_NOTIFICATIONS_CAPABILITY,
-  PluginCapabilityMode,
   PluginCapabilityType,
   type TPluginCapability,
   zPluginId
@@ -9,9 +8,11 @@ import {
 import z from 'zod';
 import { getPluginCapabilityAccess } from '../../db/queries/plugin-capabilities';
 import { getRoles } from '../../db/queries/roles';
-import { getDefaultCapabilityRoleIds } from '../../helpers/plugin-capability-access';
+import {
+  getCapabilityDefaults,
+  getDefaultCapabilityAccess
+} from '../../helpers/plugin-capability-access';
 import { pluginManager } from '../../plugins';
-import { pluginPermissions } from '../../plugins/permissions';
 import { protectedProcedure } from '../../utils/trpc';
 
 const getCapabilitiesRoute = protectedProcedure
@@ -27,65 +28,43 @@ const getCapabilitiesRoute = protectedProcedure
     const resolve = (
       type: TPluginCapability['type'],
       name: string,
-      description?: string,
-      ownerOnly = false
+      details: Pick<TPluginCapability, 'label' | 'description'> = {}
     ): TPluginCapability => {
-      const requiresNativePermission = pluginManager.getRequiredPermission(
-        input.pluginId,
-        type,
-        name
-      );
-
-      const defaultAccess = {
-        mode:
-          requiresNativePermission || ownerOnly
-            ? PluginCapabilityMode.RESTRICTED
-            : PluginCapabilityMode.PUBLIC,
-        roleIds: requiresNativePermission
-          ? getDefaultCapabilityRoleIds(roles, requiresNativePermission)
-          : []
-      };
+      const defaults = getCapabilityDefaults(input.pluginId, type, name);
+      const defaultAccess = getDefaultCapabilityAccess(roles, defaults);
 
       const stored = modes.find(
         (row) => row.type === type && row.name === name
       );
 
-      if (!stored) {
-        return {
-          type,
-          name,
-          description,
-          configured: false,
-          requiresNativePermission,
-          defaultAccess,
-          ...defaultAccess
+      let access = defaultAccess;
+
+      if (stored) {
+        access = {
+          mode: stored.mode,
+          roleIds: grants
+            .filter((grant) => grant.type === type && grant.name === name)
+            .map((grant) => grant.roleId)
         };
       }
 
       return {
         type,
         name,
-        description,
-        configured: true,
-        requiresNativePermission,
+        ...details,
+        configured: !!stored,
+        requiresNativePermission: defaults.requiresNativePermission,
         defaultAccess,
-        mode: stored.mode,
-        roleIds: grants
-          .filter((grant) => grant.type === type && grant.name === name)
-          .map((grant) => grant.roleId)
+        ...access
       };
     };
 
-    const definitions = pluginPermissions.get(input.pluginId);
-    const permissions = Array.from(definitions?.values() ?? []).map(
-      (definition) => ({
-        ...resolve(
-          PluginCapabilityType.PERMISSION,
-          definition.key,
-          definition.description,
-          definition.defaultAccess !== 'everyone'
-        ),
-        label: definition.name
+    const definitions = pluginManager.getPermissions(input.pluginId);
+
+    const permissions = definitions.map(({ key, name, description }) =>
+      resolve(PluginCapabilityType.PERMISSION, key, {
+        label: name,
+        description
       })
     );
 

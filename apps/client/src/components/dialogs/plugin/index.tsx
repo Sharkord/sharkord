@@ -21,7 +21,9 @@ const PluginDialog = memo(
     const available = useCanOpenPluginDialog(pluginId);
 
     useEffect(() => {
-      if (isOpen && !available) close();
+      if (isOpen && !available) {
+        close();
+      }
     }, [isOpen, available, close]);
 
     if (!available) return null;

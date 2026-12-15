@@ -1,4 +1,3 @@
-import { useDevices } from '@/components/devices-provider/hooks/use-devices';
 import { store } from '@/features/store';
 import { getPluginRouteUrl } from '@/helpers/get-plugin-route-url';
 import { getSessionStorageItem, SessionStorageKey } from '@/helpers/storage';
@@ -76,28 +75,21 @@ const pluginActions: TPluginActions = {
     onPluginNotificationClick(pluginId, handler)
 };
 
-const usePluginPlaybackDeviceId = () => {
-  const { devices } = useDevices();
-
-  return devices.playbackId;
-};
-
 const pluginStore: TPluginStore = {
   getState: () => mapStateToPluginState(store.getState()),
   subscribe: (listener: () => void) => store.subscribe(listener),
   actions: pluginActions,
   hooks: {
     useClientEvent,
-    usePluginAudio,
+    useAudio: usePluginAudio,
     useVoiceControls: usePluginVoiceControls,
     useVoiceDevices: usePluginVoiceDevices,
     useComposer: usePluginComposer,
-    usePluginDialog,
-    usePluginToast,
+    useDialog: usePluginDialog,
+    useToast: usePluginToast,
     useUserData: usePluginUserData,
     usePush: usePluginPush,
     useCanUse: usePluginCanUse,
-    usePlaybackDeviceId: usePluginPlaybackDeviceId,
     useHotkey: usePluginHotkey,
     useHotkeyBinding: usePluginHotkeyBinding,
     useNotify: usePluginNotify,

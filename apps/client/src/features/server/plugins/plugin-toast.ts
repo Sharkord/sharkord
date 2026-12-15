@@ -39,7 +39,9 @@ const createPluginToast = (
       const active = new Set<string>();
 
       for (const { id } of toasts) {
-        if (typeof id === 'string' && id.startsWith(prefix)) active.add(id);
+        if (typeof id === 'string' && id.startsWith(prefix)) {
+          active.add(id);
+        }
       }
 
       let id = options.id;
@@ -92,7 +94,9 @@ const createPluginToast = (
       const scopedId = prefix + id;
       const toasts = toast.getToasts();
 
-      if (toasts.some((item) => item.id === scopedId)) toast.dismiss(scopedId);
+      if (toasts.some((item) => item.id === scopedId)) {
+        toast.dismiss(scopedId);
+      }
     }
   };
 };

@@ -237,8 +237,7 @@ describe('mapStateToPluginState', () => {
     const keys = Object.keys(snapshot);
 
     expect(keys.sort()).toEqual([
-      'activeFullscreenPluginId',
-      'activePluginPageId',
+      'activePluginPage',
       'activeThread',
       'categories',
       'channelPermissions',

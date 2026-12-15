@@ -22,7 +22,7 @@ const getOwnPluginId = (): string => {
 
   if (!pluginId) {
     throw new Error(
-      'This action can only be used from plugin client code served by Sharkord.'
+      'createCallAction can only be used from plugin client code served by Sharkord.'
     );
   }
 
@@ -45,5 +45,5 @@ const createCallAction = <C extends TPluginContract>(
   return callAction;
 };
 
-export { createCallAction, getOwnPluginId };
+export { createCallAction };
 export type { TActionContract, TypedCallAction };

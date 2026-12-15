@@ -17,8 +17,7 @@ import { setDmsOpen } from '@/features/server/actions';
 import { setSelectedChannelId } from '@/features/server/channels/actions';
 import { useSelectedChannelId } from '@/features/server/channels/hooks';
 import {
-  useActiveFullscreenPluginId,
-  useActivePluginPageId,
+  useActivePluginPage,
   useDmsOpen,
   useIsNothingOpen,
   usePublicServerSettings
@@ -59,12 +58,11 @@ const ServerView = memo(() => {
   const isChannelListHome =
     isNothingOpen &&
     (dmsOpen || threadsOpen || (startOnChannelList && !isHomeOpen));
-  const activeFullscreenPluginId = useActiveFullscreenPluginId();
-  const activePluginPageId = useActivePluginPageId();
+  const activePluginPage = useActivePluginPage();
 
   // whatever is picked in a drawer (a channel, a plugin page, or a dm from a member's card) replaces the
   // content behind it, so the drawers have to get out of the way for it to be seen
-  const navigationKey = `${selectedChannelId}:${selectedDmChannelId}:${selectedThread?.parentMessageId}:${activeFullscreenPluginId}:${activePluginPageId}`;
+  const navigationKey = `${selectedChannelId}:${selectedDmChannelId}:${selectedThread?.parentMessageId}:${activePluginPage?.pluginId}:${activePluginPage?.pageId}`;
   const [prevNavigationKey, setPrevNavigationKey] = useState(navigationKey);
 
   if (navigationKey !== prevNavigationKey) {

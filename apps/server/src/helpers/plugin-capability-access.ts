@@ -4,6 +4,7 @@ import {
   PluginCapabilityType,
   type Permission,
   type TJoinedRole,
+  type TPluginAccessPolicy,
   type TPluginCapabilityAccess,
   type TPluginCapabilityAccessRule
 } from '@sharkord/shared';
@@ -13,54 +14,94 @@ import {
 } from '../db/queries/plugin-capabilities';
 import { getRoles, getUserRoleIds, userCan } from '../db/queries/roles';
 import { pluginManager } from '../plugins';
-import {
-  canInvoke,
-  hasPluginPermission,
-  pluginPermissions
-} from '../plugins/permissions';
 import { invariant } from '../utils/invariant';
 import type { Context } from '../utils/trpc';
 
-const getDefaultCapabilityRoleIds = (
-  roles: TJoinedRole[],
-  requiresNativePermission: Permission
-) => {
-  const eligible = roles.filter(
-    (role) =>
-      role.id === OWNER_ROLE_ID ||
-      role.permissions.includes(requiresNativePermission)
-  );
-
-  return eligible.map((role) => role.id);
+type TCapabilityDefaults = {
+  requiresNativePermission?: Permission;
+  ownerOnly: boolean;
 };
 
-const canUseResolvedCapability = async (
-  userId: number,
+const getCapabilityDefaults = (
   pluginId: string,
   type: PluginCapabilityType,
-  name: string,
-  access: TPluginCapabilityAccess | null
-): Promise<boolean> => {
-  if (!access) {
-    const requires = pluginManager.getRequiredPermission(pluginId, type, name);
+  name: string
+): TCapabilityDefaults => {
+  if (type === PluginCapabilityType.PERMISSION) {
+    const definition = pluginManager.getPermission(pluginId, name);
 
-    return requires ? userCan(userId, requires) : true;
+    return { ownerOnly: definition?.defaultAccess !== 'everyone' };
   }
 
-  if (access.mode === PluginCapabilityMode.PUBLIC) return true;
+  if (type === PluginCapabilityType.COMPONENT) {
+    return {
+      requiresNativePermission: pluginManager.getComponentRequirement(
+        pluginId,
+        name
+      ),
+      ownerOnly: false
+    };
+  }
 
-  const roleIds = await getUserRoleIds(userId);
+  return { ownerOnly: false };
+};
+
+const getDefaultCapabilityAccess = (
+  roles: TJoinedRole[],
+  { requiresNativePermission, ownerOnly }: TCapabilityDefaults
+): TPluginCapabilityAccess => {
+  if (requiresNativePermission) {
+    const eligible = roles.filter(
+      (role) =>
+        role.id === OWNER_ROLE_ID ||
+        role.permissions.includes(requiresNativePermission)
+    );
+
+    return {
+      mode: PluginCapabilityMode.RESTRICTED,
+      roleIds: eligible.map((role) => role.id)
+    };
+  }
+
+  return {
+    mode: ownerOnly
+      ? PluginCapabilityMode.RESTRICTED
+      : PluginCapabilityMode.PUBLIC,
+    roleIds: []
+  };
+};
+
+const isCapabilityGranted = (
+  type: PluginCapabilityType,
+  access: TPluginCapabilityAccess,
+  userRoleIds: number[]
+) => {
+  if (access.mode === PluginCapabilityMode.PUBLIC) return true;
 
   if (
     type !== PluginCapabilityType.COMPONENT &&
-    roleIds.includes(OWNER_ROLE_ID)
+    userRoleIds.includes(OWNER_ROLE_ID)
   ) {
     return true;
   }
 
-  if (access.roleIds.length === 0 || roleIds.length === 0) return false;
+  return userRoleIds.some((roleId) => access.roleIds.includes(roleId));
+};
 
-  return roleIds.some((roleId) => access.roleIds.includes(roleId));
+const resolveCapabilityAccess = async (
+  pluginId: string,
+  type: PluginCapabilityType,
+  name: string
+) => {
+  const stored = await getCapabilityAccess(pluginId, type, name);
+
+  if (stored) return stored;
+
+  const defaults = getCapabilityDefaults(pluginId, type, name);
+
+  const roles = defaults.requiresNativePermission ? await getRoles() : [];
+
+  return getDefaultCapabilityAccess(roles, defaults);
 };
 
 const canUseCapability = async (
@@ -69,10 +110,6 @@ const canUseCapability = async (
   type: PluginCapabilityType,
   name: string
 ): Promise<boolean> => {
-  if (type === PluginCapabilityType.PERMISSION) {
-    return hasPluginPermission(pluginId, userId, name);
-  }
-
   if (
     type === PluginCapabilityType.COMMAND ||
     type === PluginCapabilityType.ACTION
@@ -84,9 +121,44 @@ const canUseCapability = async (
     return canInvoke(userId, pluginId, policy);
   }
 
-  const access = await getCapabilityAccess(pluginId, type, name);
+  // an undeclared key would otherwise fall back to a public default
+  if (
+    type === PluginCapabilityType.PERMISSION &&
+    !pluginManager.getPermission(pluginId, name)
+  ) {
+    return false;
+  }
 
-  return canUseResolvedCapability(userId, pluginId, type, name, access);
+  const [access, userRoleIds] = await Promise.all([
+    resolveCapabilityAccess(pluginId, type, name),
+    getUserRoleIds(userId)
+  ]);
+
+  return isCapabilityGranted(type, access, userRoleIds);
+};
+
+const canInvoke = async (
+  userId: number,
+  pluginId: string,
+  policy: TPluginAccessPolicy
+) => {
+  const { requiresPermission, requiresNativePermission } = policy;
+
+  if (
+    requiresNativePermission &&
+    !(await userCan(userId, requiresNativePermission))
+  ) {
+    return false;
+  }
+
+  if (!requiresPermission) return true;
+
+  return canUseCapability(
+    userId,
+    pluginId,
+    PluginCapabilityType.PERMISSION,
+    requiresPermission
+  );
 };
 
 const getCapabilityAccessRules = async (): Promise<
@@ -94,65 +166,77 @@ const getCapabilityAccessRules = async (): Promise<
 > => {
   const [stored, roles] = await Promise.all([getCapabilityRows(), getRoles()]);
 
-  const rules: TPluginCapabilityAccessRule[] = stored
-    .filter(
-      (row) =>
-        row.type !== PluginCapabilityType.PERMISSION &&
-        row.mode === PluginCapabilityMode.RESTRICTED
-    )
-    .map(({ pluginId, type, name, roleIds }) => ({
+  const rules: TPluginCapabilityAccessRule[] = [];
+
+  const resolve = (
+    pluginId: string,
+    type: PluginCapabilityType,
+    name: string
+  ) => {
+    const row = stored.find(
+      (entry) =>
+        entry.pluginId === pluginId &&
+        entry.type === type &&
+        entry.name === name
+    );
+
+    const access =
+      row ??
+      getDefaultCapabilityAccess(
+        roles,
+        getCapabilityDefaults(pluginId, type, name)
+      );
+
+    const rule = {
       pluginId,
       type,
       name,
-      roleIds
-    }));
+      public: access.mode === PluginCapabilityMode.PUBLIC,
+      roleIds: access.roleIds
+    };
+
+    rules.push(rule);
+
+    return rule;
+  };
+
+  const targets = new Map<string, [string, PluginCapabilityType, string]>();
+
+  const addTarget = (
+    pluginId: string,
+    type: PluginCapabilityType,
+    name: string
+  ) => {
+    targets.set(`${pluginId}:${type}:${name}`, [pluginId, type, name]);
+  };
+
+  for (const row of stored) {
+    if (row.type === PluginCapabilityType.PERMISSION) continue;
+
+    addTarget(row.pluginId, row.type, row.name);
+  }
 
   for (const [pluginId, slots] of pluginManager.getComponentRequirements()) {
-    for (const [name, requires] of Object.entries(slots)) {
-      if (!requires) continue;
-
-      const type = PluginCapabilityType.COMPONENT;
-      const isConfigured = stored.some(
-        (row) =>
-          row.pluginId === pluginId && row.type === type && row.name === name
-      );
-
-      if (isConfigured) continue;
-
-      rules.push({
-        pluginId,
-        type,
-        name,
-        roleIds: getDefaultCapabilityRoleIds(roles, requires)
-      });
+    for (const name of Object.keys(slots)) {
+      addTarget(pluginId, PluginCapabilityType.COMPONENT, name);
     }
+  }
+
+  for (const [pluginId, type, name] of targets.values()) {
+    resolve(pluginId, type, name);
   }
 
   const grants = new Map<string, TPluginCapabilityAccessRule>();
 
-  for (const [pluginId, definitions] of pluginPermissions) {
-    for (const [name, definition] of definitions) {
-      const type = PluginCapabilityType.PERMISSION;
-
-      const row = stored.find(
-        (entry) =>
-          entry.pluginId === pluginId &&
-          entry.type === type &&
-          entry.name === name
+  for (const [
+    pluginId,
+    definitions
+  ] of pluginManager.getPermissionsByPlugin()) {
+    for (const key of definitions.keys()) {
+      grants.set(
+        `${pluginId}:${key}`,
+        resolve(pluginId, PluginCapabilityType.PERMISSION, key)
       );
-
-      const rule = {
-        pluginId,
-        name,
-        type,
-        public: row
-          ? row.mode === PluginCapabilityMode.PUBLIC
-          : definition.defaultAccess === 'everyone',
-        roleIds: row?.roleIds ?? []
-      };
-
-      grants.set(`${pluginId}:${name}`, rule);
-      rules.push(rule);
     }
   }
 
@@ -183,9 +267,7 @@ const assertCanManageCapability = async (
   name: string
 ) => {
   if (type === PluginCapabilityType.PERMISSION) {
-    const definitions = pluginPermissions.get(pluginId);
-
-    invariant(definitions?.has(name), {
+    invariant(pluginManager.getPermission(pluginId, name), {
       code: 'NOT_FOUND',
       message: 'Unknown plugin permission.'
     });
@@ -193,7 +275,9 @@ const assertCanManageCapability = async (
     return;
   }
 
-  const requires = pluginManager.getRequiredPermission(pluginId, type, name);
+  if (type !== PluginCapabilityType.COMPONENT) return;
+
+  const requires = pluginManager.getComponentRequirement(pluginId, name);
 
   if (!requires) return;
 
@@ -206,7 +290,9 @@ const assertCanManageCapability = async (
 
 export {
   assertCanManageCapability,
+  canInvoke,
   canUseCapability,
   getCapabilityAccessRules,
-  getDefaultCapabilityRoleIds
+  getCapabilityDefaults,
+  getDefaultCapabilityAccess
 };

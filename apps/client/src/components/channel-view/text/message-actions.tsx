@@ -163,7 +163,7 @@ const MessageActions = memo(
       const trpc = getTRPCClient();
 
       try {
-        await trpc.messages.togglePin.mutate({ messageId });
+        await trpc.messages.setPinned.mutate({ messageId, pinned: !isPinned });
 
         toast.success(t('messagePinToggled'));
       } catch (error) {
@@ -171,7 +171,7 @@ const MessageActions = memo(
 
         console.error('Error toggling pin status:', error);
       }
-    }, [onActionDone, messageId, t]);
+    }, [onActionDone, messageId, isPinned, t]);
 
     return (
       <div

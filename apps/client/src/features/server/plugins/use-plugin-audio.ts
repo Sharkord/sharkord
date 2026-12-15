@@ -117,7 +117,9 @@ const usePluginAudio = (volume = 100): TPluginAudio => {
 
         return true;
       } catch {
-        if (current.current === audio) stop();
+        if (current.current === audio) {
+          stop();
+        }
 
         return false;
       }

@@ -28,6 +28,11 @@ export enum SoundType {
   REMOTE_USER_STOPPED_SCREENSHARE = 'remote_user_stopped_screenshare'
 }
 
+export type TActivePluginPage = {
+  pluginId: string;
+  pageId: string;
+};
+
 export type TMessagesMap = {
   [conversationKey: string]: TJoinedMessage[];
 };

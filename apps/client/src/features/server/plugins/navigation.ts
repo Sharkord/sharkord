@@ -12,7 +12,7 @@ import {
 } from '@/features/server-screens/actions';
 import { store } from '@/features/store';
 import { ChannelType, type TPluginNavigationActions } from '@sharkord/shared';
-import { jumpToMessage, setActiveFullscreenPluginId } from '../actions';
+import { jumpToMessage, setActivePluginPage } from '../actions';
 import { openDirectMessage } from '../dms/actions';
 import {
   sidebarPluginPagesSelector,
@@ -62,7 +62,9 @@ export const navigationActions: TPluginNavigationActions = {
     const state = store.getState();
     const channel = visibleChannelByIdSelector(state, channelId);
 
-    if (channel) showThread(channelId, parentMessageId);
+    if (channel) {
+      showThread(channelId, parentMessageId);
+    }
   },
   openUserProfile: (userId) => {
     const state = store.getState();
@@ -81,7 +83,7 @@ export const navigationActions: TPluginNavigationActions = {
     if (!page) return;
 
     closeServerScreens();
-    setActiveFullscreenPluginId(pluginId, pageId);
+    setActivePluginPage({ pluginId, pageId });
   },
   openUserSettings: () => openServerScreen(ServerScreen.USER_SETTINGS),
   openDirectMessage: async (userId) => {

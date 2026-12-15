@@ -45,6 +45,7 @@ const restrictedTo = (roleIds: number[]): TPluginCapabilityAccessRule => ({
   pluginId: 'plugin-a',
   type: PluginCapabilityType.ACTION,
   name: 'playMusic',
+  public: false,
   roleIds
 });
 
@@ -99,6 +100,7 @@ describe('canUsePluginCapabilitySelector', () => {
       pluginId: 'plugin-a',
       type: PluginCapabilityType.COMPONENT,
       name: PluginSlot.CHANNEL_LIST_ITEM,
+      public: false,
       roleIds: []
     };
     const state = stateWith([rule], [OWNER_ROLE_ID]);
@@ -116,6 +118,7 @@ describe('canUsePluginCapabilitySelector', () => {
       pluginId: 'plugin-a',
       type: PluginCapabilityType.COMPONENT,
       name: PluginSlot.CHAT_ACTIONS,
+      public: false,
       roleIds: [OWNER_ROLE_ID]
     };
 
@@ -182,6 +185,7 @@ test('menu entries are shared across rows and refresh when access changes', () =
       pluginId: 'plugin-a',
       type: PluginCapabilityType.COMPONENT,
       name: slot,
+      public: false,
       roleIds: []
     }
   ]);

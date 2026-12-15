@@ -88,6 +88,7 @@ describe('sidebarPluginPagesSelector', () => {
             pluginId: 'plugin-a',
             type: PluginCapabilityType.COMPONENT,
             name: 'pages',
+            public: false,
             roleIds: [9]
           }
         ]

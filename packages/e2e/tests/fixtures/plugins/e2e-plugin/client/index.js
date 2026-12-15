@@ -6,8 +6,8 @@ const testable = (testId, label) => () =>
   React.createElement('div', { 'data-testid': testId }, label);
 
 const DialogForm = () => {
-  const { usePluginDialog } = window.__SHARKORD_STORE__.hooks;
-  const { updateDialog, closeDialog } = usePluginDialog();
+  const { useDialog } = window.__SHARKORD_STORE__.hooks;
+  const { updateDialog, closeDialog } = useDialog();
   const rename = () => updateDialog({ title: 'Review draft' });
 
   const viewProfile = () => {
@@ -28,8 +28,8 @@ const DialogForm = () => {
 // mirrors what a real plugin does: ask whether the user may run the action and
 // disable the control rather than let the call fail
 const ActionButtons = () => {
-  const { useCanUse, usePluginDialog } = window.__SHARKORD_STORE__.hooks;
-  const { openDialog, isOpen } = usePluginDialog();
+  const { useCanUse, useDialog } = window.__SHARKORD_STORE__.hooks;
+  const { openDialog, isOpen } = useDialog();
   const showDraft = () => openDialog({
     title: 'Write draft',
     description: 'Plugin draft editor',
@@ -286,9 +286,9 @@ export const tabs = [
 ];
 
 const VoiceDevices = () => {
-  const { useVoiceDevices, usePlaybackDeviceId } = window.__SHARKORD_STORE__.hooks;
+  const { useVoiceDevices } = window.__SHARKORD_STORE__.hooks;
   const devices = useVoiceDevices();
-  const output = usePlaybackDeviceId();
+  const output = devices.playbackId;
   const [accepted, setAccepted] = React.useState('');
 
   const select = () => {
@@ -318,8 +318,8 @@ const VoiceDevices = () => {
 };
 
 const PluginAudio = () => {
-  const { usePluginAudio } = window.__SHARKORD_STORE__.hooks;
-  const audio = usePluginAudio(35);
+  const { useAudio } = window.__SHARKORD_STORE__.hooks;
+  const audio = useAudio(35);
 
   const play = () => {
     // silent PCM sample for real browser playback
@@ -375,8 +375,8 @@ const NavigationPage = () => {
     document.documentElement.dataset.pageMessage = String(id);
   });
 
-  const { usePluginToast } = window.__SHARKORD_STORE__.hooks;
-  const toast = usePluginToast();
+  const { useToast } = window.__SHARKORD_STORE__.hooks;
+  const toast = useToast();
   const id = React.useRef();
   const [result, setResult] = React.useState('');
   const start = () => {
@@ -426,8 +426,8 @@ export const Background = () => {
   const { dataset } = document.documentElement;
   const { usePush, useClientEvent } = window.__SHARKORD_STORE__.hooks;
 
-  useClientEvent('navigation:changed', ({ activePluginPageId, selectedChannelId }) => {
-    dataset.destination = activePluginPageId ?? String(selectedChannelId);
+  useClientEvent('navigation:changed', ({ activePluginPage, selectedChannelId }) => {
+    dataset.destination = activePluginPage?.pageId ?? String(selectedChannelId);
   });
 
   useClientEvent('message:created', ({ id }) => {

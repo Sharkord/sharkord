@@ -95,6 +95,7 @@ describe('userSettingsPluginsSelector', () => {
             pluginId: 'plugin-a',
             type: PluginCapabilityType.COMPONENT,
             name: PluginSlot.USER_SETTINGS,
+            public: false,
             roleIds: [9]
           }
         ]
@@ -113,6 +114,7 @@ describe('userSettingsPluginsSelector', () => {
             pluginId: 'plugin-a',
             type: PluginCapabilityType.COMPONENT,
             name: PluginSlot.USER_SETTINGS,
+            public: false,
             roleIds: [2]
           }
         ]
@@ -131,6 +133,7 @@ describe('userSettingsPluginsSelector', () => {
             pluginId: 'plugin-a',
             type: PluginCapabilityType.COMPONENT,
             name: PluginSlot.USER_SETTINGS,
+            public: false,
             roleIds: [9]
           }
         ],
@@ -188,6 +191,7 @@ describe('inline message renderer access', () => {
           pluginId: 'plugin-a',
           type: PluginCapabilityType.COMPONENT,
           name: PluginSlot.MESSAGE_RENDERER,
+          public: false,
           roleIds: [9]
         }
       ]
@@ -210,6 +214,7 @@ test('link previews require server previews, plugin access and their own slot gr
         pluginId: 'docs',
         type: PluginCapabilityType.COMPONENT,
         name: PluginSlot.LINK_PREVIEW,
+        public: false,
         roleIds: [9]
       }
     ]

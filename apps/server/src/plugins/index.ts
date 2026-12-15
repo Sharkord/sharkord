@@ -62,11 +62,7 @@ import {
   type THookName
 } from './hooks-manager';
 import { PluginHttpRouteRegistry } from './http-route-registry';
-import {
-  createPluginPermissions,
-  pluginPermissions,
-  validatePolicy
-} from './permissions';
+import { PluginPermissionRegistry } from './permission-registry';
 import { pluginLogger } from './plugin-logger';
 import { PluginSettingsManager } from './plugin-settings-manager';
 import { PluginStateStore } from './plugin-state-store';
@@ -92,6 +88,7 @@ class PluginManager {
 
   private readonly tasks = new Map<string, PluginTasks>();
   private readonly apiRegistry = new PluginApiRegistry();
+  private readonly permissionRegistry = new PluginPermissionRegistry();
   private readonly stateStore = new PluginStateStore();
   private readonly pluginLogger = pluginLogger;
   private readonly hooksManager = new HooksManager();
@@ -182,13 +179,18 @@ class PluginManager {
     }
   ];
 
-  public getRequiredPermission = (
+  public getPermission = (pluginId: string, key: string) =>
+    this.permissionRegistry.get(pluginId, key);
+
+  public getPermissions = (pluginId: string) =>
+    this.permissionRegistry.list(pluginId);
+
+  public getPermissionsByPlugin = () => this.permissionRegistry.getByPlugin();
+
+  public getComponentRequirement = (
     pluginId: string,
-    type: PluginCapabilityType,
     name: string
   ): Permission | undefined => {
-    if (type !== PluginCapabilityType.COMPONENT) return;
-
     const slots = this.componentRequirements.get(pluginId);
 
     return slots?.[name as keyof TPluginSlotRequirements];
@@ -652,16 +654,17 @@ class PluginManager {
         dataPath,
         setUiEnabled: (enabled, requirements) =>
           this.setUiEnabled(pluginId, enabled, requirements),
-        permissions: createPluginPermissions(pluginId),
+        registerPermissions: (definitions) =>
+          this.permissionRegistry.register(pluginId, definitions),
         registerAction: (action) => {
-          validatePolicy(pluginId, action);
+          this.permissionRegistry.validatePolicy(pluginId, action);
 
           this.actionRegistry.register(pluginId, {
             ...action
           } as ActionDefinition<unknown>);
         },
         registerCommand: (command) => {
-          validatePolicy(pluginId, command);
+          this.permissionRegistry.validatePolicy(pluginId, command);
 
           this.registerCommand(pluginId, {
             ...command
@@ -691,7 +694,7 @@ class PluginManager {
         registerBeforeChannelDelete: (handler) =>
           this.hooksManager.register('beforeChannelDelete', pluginId, handler),
         registerHttpRoute: (method, routePath, handler, options = {}) => {
-          validatePolicy(pluginId, options);
+          this.permissionRegistry.validatePolicy(pluginId, options);
 
           this.httpRouteRegistry.register(
             pluginId,
@@ -819,7 +822,7 @@ class PluginManager {
     this.hooksManager.unload(pluginId);
     this.httpRouteRegistry.unload(pluginId);
     this.pluginsWithUi.delete(pluginId);
-    pluginPermissions.delete(pluginId);
+    this.permissionRegistry.unload(pluginId);
     this.componentRequirements.delete(pluginId);
     this.loadedManifests.delete(pluginId);
     this.loadedPlugins.delete(pluginId);

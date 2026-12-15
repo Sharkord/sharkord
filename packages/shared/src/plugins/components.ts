@@ -254,7 +254,7 @@ export type TPluginLinkPreview = {
 /** export as linkPreviews with unique IDs in priority order. */
 export type TPluginLinkPreviews = TPluginLinkPreview[];
 
-type TPluginSlots = TPluginContextMenus & {
+export type TPluginSlots = TPluginContextMenus & {
   [PluginSlot.LINK_PREVIEW]?: TPluginLinkPreviews;
   [PluginSlot.MESSAGE_RENDERER]?: TPluginMessageRenderers;
 } & {
@@ -424,8 +424,9 @@ const parseRenderers = <T extends TPluginMessageRenderer | TPluginLinkPreview>(
       !id.trim() ||
       seen.has(id) ||
       !isRenderableComponent(component)
-    )
+    ) {
       return false;
+    }
 
     if (!valid(entry)) return false;
 
@@ -485,6 +486,41 @@ export const parsePluginMenuItems = <S extends TPluginMenuSlot>(
 
 export const parsePluginBackground = (value: unknown) =>
   isRenderableComponent(value) ? (value as TPluginReactComponent) : undefined;
+
+export const parsePluginSlots = (
+  mod: Record<string, unknown>
+): TPluginSlots => {
+  const components = (mod.components ?? {}) as Record<string, unknown[]>;
+  const contextMenus = (mod.contextMenus ?? {}) as Record<string, unknown>;
+
+  const background = parsePluginBackground(mod.Background);
+
+  const fromExports: Partial<Record<PluginSlot, unknown[]>> = {
+    [PluginSlot.LINK_PREVIEW]: parsePluginLinkPreviews(mod.linkPreviews),
+    [PluginSlot.MESSAGE_RENDERER]: parsePluginMessageRenderers(
+      mod.messageRenderers
+    ),
+    [PluginSlot.BACKGROUND]: background ? [background] : []
+  };
+
+  const slots: Partial<Record<PluginSlot, unknown[]>> = {};
+
+  for (const slot of Object.values(PluginSlot)) {
+    let entries = fromExports[slot];
+
+    if (!entries) {
+      entries = isPluginMenuSlot(slot)
+        ? parsePluginMenuItems(contextMenus[slot])
+        : components[slot];
+    }
+
+    if (Array.isArray(entries) && entries.length) {
+      slots[slot] = entries;
+    }
+  }
+
+  return slots as TPluginSlots;
+};
 
 const isValidLabeledComponent = (entry: unknown): entry is TPluginTab => {
   if (!entry || typeof entry !== 'object') return false;

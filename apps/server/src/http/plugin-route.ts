@@ -1,9 +1,9 @@
 import type http from 'http';
 import { getUserByToken } from '../db/queries/users';
 import { getWsInfo } from '../helpers/get-ws-info';
+import { canInvoke } from '../helpers/plugin-capability-access';
 import { getRateLimit } from '../helpers/rate-limits';
 import type { TPluginHttpRoute } from '../plugins/http-route-registry';
-import { canInvoke } from '../plugins/permissions';
 import { createRateLimiter } from '../utils/rate-limiters/rate-limiter';
 import {
   enforceHttpRateLimit,

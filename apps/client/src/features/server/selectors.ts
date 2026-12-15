@@ -12,6 +12,7 @@ import {
   type TJoinedRole,
   type TPluginMenuSlot,
   type TPluginPage,
+  type TPluginReactComponent,
   type TPluginStoreState
 } from '@sharkord/shared';
 import { createCachedSelector } from 're-reselect';
@@ -56,6 +57,7 @@ import {
   typingMapSelector
 } from './messages/selectors';
 import {
+  pluginComponentsBySlotSelector,
   pluginComponentsSelector,
   pluginPagesSelector,
   pluginsMetadataSelector
@@ -104,18 +106,15 @@ export const webRtcSimulcastEnabledSelector = (state: IRootState) =>
 
 export const infoSelector = (state: IRootState) => state.server.info;
 
-export const activeFullscreenPluginIdSelector = (state: IRootState) =>
-  state.server.activeFullscreenPluginId;
-
-export const activePluginPageIdSelector = (state: IRootState) =>
-  state.server.activePluginPageId;
+export const activePluginPageSelector = (state: IRootState) =>
+  state.server.activePluginPage;
 
 export const dmsOpenSelector = (state: IRootState) => state.server.dmsOpen;
 
 // mirrors what the content area renders: true when it has no channel, dm or thread to show
 export const isNothingOpenSelector = createSelector(
   [
-    activeFullscreenPluginIdSelector,
+    activePluginPageSelector,
     threadsOpenSelector,
     selectedThreadSelector,
     dmsOpenSelector,
@@ -123,14 +122,14 @@ export const isNothingOpenSelector = createSelector(
     selectedChannelIdSelector
   ],
   (
-    activeFullscreenPluginId,
+    activePluginPage,
     threadsOpen,
     selectedThread,
     dmsOpen,
     selectedDmChannelId,
     selectedChannelId
   ) => {
-    if (activeFullscreenPluginId) return false;
+    if (activePluginPage) return false;
     if (threadsOpen) return !selectedThread;
     if (dmsOpen) return !selectedDmChannelId;
 
@@ -496,8 +495,6 @@ const pluginTypingSelector = (
     { memoizeOptions: { resultEqualityCheck: shallowEqual } }
   );
 
-const NO_PINS: TPluginStoreState['loadedPinnedMessages'] = [];
-
 const pluginPinsSelector = createSelector(
   (state: IRootState) => {
     const key = pluginChatSelector(state);
@@ -505,12 +502,14 @@ const pluginPinsSelector = createSelector(
 
     if (key && messages[key]) return messages[key];
 
-    return NO_PINS;
+    return DEFAULT_ARRAY as TPluginStoreState['loadedPinnedMessages'];
   },
   (messages) => {
     const pins = messages.filter((message) => message.pinned);
 
-    return pins.length ? pins : NO_PINS;
+    return pins.length
+      ? pins
+      : (DEFAULT_ARRAY as TPluginStoreState['loadedPinnedMessages']);
   },
   { memoizeOptions: { resultEqualityCheck: shallowEqual } }
 );
@@ -596,8 +595,7 @@ export const pluginNavigationSelector = createSelector(
     selectedChannelIdSelector,
     pluginDmSelector,
     pluginThreadSelector,
-    activeFullscreenPluginIdSelector,
-    activePluginPageIdSelector,
+    activePluginPageSelector,
     threadSidebarOpenSelector,
     voiceChatSidebarOpenSelector
   ],
@@ -605,16 +603,14 @@ export const pluginNavigationSelector = createSelector(
     selectedChannelId,
     selectedDmChannelId,
     activeThread,
-    activeFullscreenPluginId,
-    activePluginPageId,
+    activePluginPage,
     threadSidebarOpen,
     voiceChatSidebarOpen
   ) => ({
     selectedChannelId,
     selectedDmChannelId,
     activeThread,
-    activeFullscreenPluginId,
-    activePluginPageId,
+    activePluginPage,
     threadSidebarOpen,
     voiceChatSidebarOpen
   })
@@ -743,6 +739,31 @@ const canUsePluginsSelector = createSelector(
   (roles, owner) => rolesCan(roles, owner, Permission.USE_PLUGINS)
 );
 
+type TPluginSlotEntry = [pluginId: string, components: TPluginReactComponent[]];
+
+const DEFAULT_SLOT_ENTRIES: TPluginSlotEntry[] = [];
+
+export const visiblePluginSlotEntriesSelector = createCachedSelector(
+  [
+    (state: IRootState, slotId: PluginSlot) =>
+      pluginComponentsBySlotSelector(state, slotId),
+    hiddenPluginComponentsSelector,
+    canUsePluginsSelector,
+    (_: IRootState, slotId: PluginSlot) => slotId
+  ],
+  (componentsBySlot, hidden, canUsePlugins, slotId) => {
+    if (slotId !== PluginSlot.CONNECT_SCREEN && !canUsePlugins) {
+      return DEFAULT_SLOT_ENTRIES;
+    }
+
+    const entries = Object.entries(componentsBySlot).filter(
+      ([pluginId]) => !hidden.includes(`${pluginId}:${slotId}`)
+    );
+
+    return entries.length ? entries : DEFAULT_SLOT_ENTRIES;
+  }
+)((_: IRootState, slotId: PluginSlot) => slotId);
+
 const createActiveRenderersSelector = <
   S extends PluginSlot.MESSAGE_RENDERER | PluginSlot.LINK_PREVIEW
 >(
@@ -800,7 +821,7 @@ export const pluginMenuEntriesSelector = createCachedSelector(
 
 export type TSidebarPluginPage = {
   pluginId: string;
-  pageId?: string;
+  pageId: string;
   label: string;
   icon?: TPluginPage['icon'];
 };
@@ -837,16 +858,13 @@ export const sidebarPluginPagesSelector = createSelector(
   }
 );
 
-export const activePluginPageSelector = createSelector(
-  [
-    activeFullscreenPluginIdSelector,
-    activePluginPageIdSelector,
-    sidebarPluginPagesSelector
-  ],
-  (activeFullscreenPluginId, activePluginPageId, sidebarPluginPages) =>
+export const activeSidebarPluginPageSelector = createSelector(
+  [activePluginPageSelector, sidebarPluginPagesSelector],
+  (activePluginPage, sidebarPluginPages) =>
     sidebarPluginPages.find(
       ({ pluginId, pageId }) =>
-        pluginId === activeFullscreenPluginId && pageId === activePluginPageId
+        pluginId === activePluginPage?.pluginId &&
+        pageId === activePluginPage.pageId
     )
 );
 

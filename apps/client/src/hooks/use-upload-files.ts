@@ -77,7 +77,9 @@ const useUploadFiles = (
 
     return () => {
       for (const item of pending.values()) {
-        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+        if (item.previewUrl) {
+          URL.revokeObjectURL(item.previewUrl);
+        }
       }
 
       pending.clear();
@@ -156,7 +158,9 @@ const useUploadFiles = (
 
   const clearFiles = useCallback(() => {
     for (const item of pendingRef.current.values()) {
-      if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      if (item.previewUrl) {
+        URL.revokeObjectURL(item.previewUrl);
+      }
     }
 
     for (const url of Object.values(previewUrlsRef.current)) {

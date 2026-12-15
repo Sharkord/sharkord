@@ -16,6 +16,10 @@ declare const window: { __SHARKORD_STORE__: TPluginStore };
 
 // the seed grants USE_PLUGINS to the moderator role alone, so testmoderator sees
 // plugin UI and testuser does not. the owner sees everything either way
+// tests here disable the plugin and revoke its capabilities for every user,
+// and join the same call as the same user, so they cannot overlap
+test.describe.configure({ mode: 'default' });
+
 const OWNER = { identity: 'testowner', password: 'password123' };
 const MODERATOR = { identity: 'testmoderator', password: 'password123' };
 const PLAIN_USER = { identity: 'testuser', password: 'password123' };
@@ -601,13 +605,12 @@ test('plugin navigation opens visible pages, messages and threads', async ({
   await expect(pluginPage).toBeVisible();
 
   const active = await page.evaluate(() => {
-    const { activeFullscreenPluginId, activePluginPageId } =
-      window.__SHARKORD_STORE__.getState();
+    const { activePluginPage } = window.__SHARKORD_STORE__.getState();
 
-    return [activeFullscreenPluginId, activePluginPageId];
+    return activePluginPage;
   });
 
-  expect(active).toEqual(['e2e-plugin', 'navigation']);
+  expect(active).toEqual({ pluginId: 'e2e-plugin', pageId: 'navigation' });
 
   await page.evaluate(() => {
     const { actions } = window.__SHARKORD_STORE__;
@@ -1163,12 +1166,12 @@ test('plugin voice controls join without navigating, update native audio and lea
     controls.getByRole('button', { name, exact: true }).click();
   const state = () =>
     page.evaluate(() => {
-      const { currentVoiceChannelId, ownVoiceState, activePluginPageId } =
+      const { currentVoiceChannelId, ownVoiceState, activePluginPage } =
         window.__SHARKORD_STORE__.getState();
 
       return {
         channel: currentVoiceChannelId,
-        page: activePluginPageId,
+        page: activePluginPage?.pageId,
         ...ownVoiceState
       };
     });
