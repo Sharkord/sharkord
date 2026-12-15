@@ -61,6 +61,7 @@ import type {
   WebRtcTransport
 } from 'mediasoup/types';
 import type { TPluginApi } from './api';
+import type { TPluginTask } from './tasks';
 
 /** What to consume, and where its packets go. */
 export type TConsumeOptions = {
@@ -470,6 +471,12 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
 
   /** publishes and consumes server plugin APIs and events. */
   api: TPluginApi;
+
+  /** schedules recurring work for the lifetime of this plugin. */
+  tasks: {
+    /** starts after successful load and returns a function that cancels the task. */
+    register: (task: TPluginTask) => () => void;
+  };
 
   /**
    * Writes to the plugin's log, readable by anyone who can manage plugins.
@@ -1121,3 +1128,4 @@ export {
 };
 
 export type { TPluginApi, TPluginApiChange, TPluginApiInfo } from './api';
+export type { TPluginTask } from './tasks';

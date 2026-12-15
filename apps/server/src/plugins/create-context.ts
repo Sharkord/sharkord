@@ -101,6 +101,7 @@ import type { ScopedLogger } from './plugin-logger';
 
 type TContextDependencies = {
   api: PluginContext['api'];
+  tasks: PluginContext['tasks'];
   pluginId: string;
   dataPath: string;
   scopedLogger: ScopedLogger;
@@ -300,6 +301,7 @@ const createContext = (deps: TContextDependencies): PluginContext => {
     pluginId,
     ...createUnloadContext(deps),
     api: deps.api,
+    tasks: deps.tasks,
     events: {
       on: (event, handler) => eventBus.register(pluginId, event, handler),
       off: (event, handler) => eventBus.unregister(pluginId, event, handler)

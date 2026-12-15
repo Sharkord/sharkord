@@ -342,14 +342,18 @@ export { onLoad, onUnload };
       expect(pluginManager.hasAction('plugin-b', 'multiply')).toBe(false);
     });
 
-    test('should unload plugin without onUnload gracefully', async () => {
+    test('should cancel tasks even when the plugin has no onUnload', async () => {
       await pluginManager.togglePlugin('plugin-no-unload', true);
       await pluginManager.load('plugin-no-unload');
       await pluginManager.unload('plugin-no-unload');
 
       const logs = pluginManager.getLogs('plugin-no-unload');
+      const recent = logs.slice(-2);
 
-      expect(logs.length).toBeGreaterThan(0);
+      expect(recent.map(({ message }) => message)).toEqual([
+        'heartbeat started',
+        'heartbeat stopped'
+      ]);
     });
   });
 

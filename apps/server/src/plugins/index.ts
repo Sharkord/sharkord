@@ -66,6 +66,7 @@ import { getRouteKey, PluginHttpRouteRegistry } from './http-route-registry';
 import { pluginLogger } from './plugin-logger';
 import { PluginSettingsManager } from './plugin-settings-manager';
 import { PluginStateStore } from './plugin-state-store';
+import { PluginTasks } from './plugin-tasks';
 import { PluginRegistry } from './registry';
 
 const PLUGIN_WATCH_DEBOUNCE_MS = 2_000;
@@ -92,6 +93,7 @@ class PluginManager {
   private installing = new Set<string>();
   private watchDebounce?: NodeJS.Timeout;
 
+  private readonly tasks = new Map<string, PluginTasks>();
   private readonly apiRegistry = new PluginApiRegistry();
   private readonly stateStore = new PluginStateStore();
   private readonly pluginLogger = pluginLogger;
@@ -658,7 +660,13 @@ class PluginManager {
 
       await ensureDir(dataPath);
 
+      const tasks = new PluginTasks(scopedLogger);
+
+      this.stopTasks(pluginId);
+      this.tasks.set(pluginId, tasks);
+
       const ctx = createContext({
+        tasks: { register: tasks.register },
         api: this.apiRegistry.create(pluginId, this.listPluginApis),
         pluginId,
         scopedLogger,
@@ -751,6 +759,7 @@ class PluginManager {
         return;
       }
 
+      tasks.activate();
       this.apiRegistry.activate(pluginId);
       this.loadErrors.delete(pluginId);
 
@@ -802,7 +811,15 @@ class PluginManager {
     );
   };
 
+  private stopTasks = (pluginId: string) => {
+    const tasks = this.tasks.get(pluginId);
+
+    this.tasks.delete(pluginId);
+    tasks?.unload();
+  };
+
   private forget = (pluginId: string) => {
+    this.stopTasks(pluginId);
     this.apiRegistry.unload(pluginId);
     closePluginVoiceConsumers(pluginId);
     closePluginWebRtcTransports(pluginId);
@@ -832,6 +849,7 @@ class PluginManager {
       return;
     }
 
+    this.stopTasks(pluginId);
     this.apiRegistry.unload(pluginId);
 
     try {
