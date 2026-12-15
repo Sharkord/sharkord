@@ -72,7 +72,11 @@ export const pluginComponentsBySlotSelector = createCachedSelector(
     for (const pluginId in pluginComponents) {
       const slots = pluginComponents[pluginId];
 
-      if (!isPluginMenuSlot(slotId) && slots?.[slotId]) {
+      if (
+        slotId !== PluginSlot.MESSAGE_RENDERER &&
+        !isPluginMenuSlot(slotId) &&
+        slots?.[slotId]
+      ) {
         componentsBySlot[pluginId] = slots[slotId] as TPluginReactComponent[];
       }
     }

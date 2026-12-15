@@ -205,6 +205,35 @@ const slotProps = (slot) => (props) =>
     hidden: true
   });
 
+export const messageRenderers = [
+  {
+    id: 'ticket',
+    type: 'text',
+    pattern: /TICKET-\d+/g,
+    component: ({ text, channelId, userId }) =>
+      React.createElement('span', { 'data-testid': 'ticket' }, `${text} in ${channelId} by ${userId}`)
+  },
+  {
+    id: 'overlap',
+    type: 'text',
+    pattern: /TICKET|CKET|(?=empty)/g,
+    component: () => React.createElement('span', null, 'unexpected overlap')
+  },
+  {
+    id: 'broken',
+    type: 'text',
+    pattern: /BROKEN-21/g,
+    component: () => { throw new Error('test renderer failure'); }
+  },
+  {
+    id: 'example',
+    type: 'link',
+    matches: url => url.hostname === 'example.org' && url.pathname === '/ticket',
+    component: ({ url, text }) =>
+      React.createElement('a', { href: url.href, 'data-testid': 'ticket-link' }, `Open ${text}`)
+  }
+];
+
 export const components = {
   message_author: [slotProps('message_author')],
   message_before_content: [slotProps('message_before_content')],

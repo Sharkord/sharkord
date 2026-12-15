@@ -22,6 +22,8 @@ export enum PluginSlot {
   BACKGROUND = 'background',
   /** beside the author of the first message in a group. */
   MESSAGE_AUTHOR = 'message_author',
+  /** controls access to the messageRenderers export for inline text and links. */
+  MESSAGE_RENDERER = 'message_renderer',
   /** above each message body. */
   MESSAGE_BEFORE_CONTENT = 'message_before_content',
   /** beside the category name in the channel list. */
@@ -100,6 +102,7 @@ export type TPluginSlotProps = {
     channelId: number;
   };
   [PluginSlot.BACKGROUND]: EmptyProps;
+  [PluginSlot.MESSAGE_RENDERER]: EmptyProps;
   [PluginSlot.MESSAGE_AUTHOR]: {
     messageId: number;
     channelId: number;
@@ -195,10 +198,45 @@ export type TPluginContextMenus = {
 export const isPluginMenuSlot = (slot: PluginSlot): slot is TPluginMenuSlot =>
   menuSlots.some((menu) => menu === slot);
 
+/** the original matched text and the message containing it. */
+export type TPluginTextRendererProps = {
+  text: string;
+  messageId: number;
+  channelId: number;
+  userId: number | null;
+};
+
+/** the original link label, destination and message context. */
+export type TPluginLinkRendererProps = TPluginTextRendererProps & {
+  url: URL;
+};
+
+/** replaces matching plain text or HTTP links with inline React content. */
+export type TPluginMessageRenderer =
+  | {
+      id: string;
+      type: 'text';
+      /** global expression applied separately to each plain text node. */
+      pattern: RegExp;
+      component: TPluginReactComponent<TPluginTextRendererProps>;
+    }
+  | {
+      id: string;
+      type: 'link';
+      /** synchronous check for a supported destination. */
+      matches: (url: URL) => boolean;
+      component: TPluginReactComponent<TPluginLinkRendererProps>;
+    };
+
+/** export as messageRenderers with unique IDs in priority order. */
+export type TPluginMessageRenderers = TPluginMessageRenderer[];
+
 type TPluginSlots = TPluginContextMenus & {
-  [S in Exclude<PluginSlot, TPluginMenuSlot>]?: TPluginReactComponent<
-    TPluginSlotProps[S]
-  >[];
+  [PluginSlot.MESSAGE_RENDERER]?: TPluginMessageRenderers;
+} & {
+  [
+    S in Exclude<PluginSlot, TPluginMenuSlot | PluginSlot.MESSAGE_RENDERER>
+  ]?: TPluginReactComponent<TPluginSlotProps[S]>[];
 };
 
 /** runs hooks while connected. Export it as Background and return null. */
@@ -227,7 +265,7 @@ export type TPluginSlotRequirements = Partial<Record<PluginSlot, Permission>>;
  */
 export type TPluginComponentsMapBySlotId = Omit<
   TPluginSlots,
-  PluginSlot.BACKGROUND | TPluginMenuSlot
+  PluginSlot.BACKGROUND | PluginSlot.MESSAGE_RENDERER | TPluginMenuSlot
 >;
 
 export type TPluginComponentsMap = {
@@ -335,6 +373,37 @@ export const RESERVED_PLUGIN_TAB_IDS = ['settings', 'commands', 'logs'];
 const isRenderableComponent = (value: unknown) =>
   typeof value === 'function' ||
   (typeof value === 'object' && value !== null && '$$typeof' in value);
+
+export const parsePluginMessageRenderers = (
+  value: unknown
+): TPluginMessageRenderers => {
+  if (!Array.isArray(value)) return [];
+
+  const seen = new Set<string>();
+
+  return value.filter((entry): entry is TPluginMessageRenderer => {
+    if (!entry || typeof entry !== 'object') return false;
+
+    const { id, type, component, pattern, matches } = entry;
+
+    if (
+      typeof id !== 'string' ||
+      !id.trim() ||
+      seen.has(id) ||
+      !isRenderableComponent(component)
+    )
+      return false;
+
+    const text = type === 'text' && pattern instanceof RegExp && pattern.global;
+    const link = type === 'link' && typeof matches === 'function';
+
+    if (!text && !link) return false;
+
+    seen.add(id);
+
+    return true;
+  });
+};
 
 export const parsePluginMenuItems = <S extends TPluginMenuSlot>(
   value: unknown

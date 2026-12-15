@@ -839,6 +839,37 @@ test('background stops during reconnect and mounts again after joining', async (
   await expect(instance).toHaveCount(1);
 });
 
+test('inline message renderers preserve protected text and fall back on errors', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openChannel(page, 'General');
+
+  await page.evaluate(async () => {
+    const { actions } = window.__SHARKORD_STORE__;
+
+    await actions.sendMessage(
+      1,
+      'inline check TICKET-21 and TICKET-22 <code>TICKET-23</code> BROKEN-21 empty <a href="https://example.org/ticket"><strong>TICKET-24</strong></a> <a href="https://example.org/ticket"><code>TICKET-25</code></a>'
+    );
+  });
+
+  const content = page
+    .locator('.msg-content')
+    .filter({ hasText: 'inline check' });
+  const tickets = content.getByTestId('ticket');
+  const link = content.getByTestId('ticket-link');
+
+  await expect(tickets).toHaveText([
+    'TICKET-21 in 1 by 1',
+    'TICKET-22 in 1 by 1'
+  ]);
+  await expect(content.locator('code')).toHaveText(['TICKET-23', 'TICKET-25']);
+  await expect(content).toContainText('BROKEN-21 empty');
+  await expect(content).not.toContainText('unexpected overlap');
+  await expect(link).toHaveText('Open TICKET-24');
+});
+
 test('chat slots receive the displayed message, author and conversation IDs', async ({
   page
 }) => {

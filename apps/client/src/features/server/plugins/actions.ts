@@ -9,6 +9,7 @@ import {
   parseMessageComponentsExport,
   parsePluginBackground,
   parsePluginMenuItems,
+  parsePluginMessageRenderers,
   parsePluginPages,
   parsePluginTabs,
   PLUGIN_NOTIFICATION_DATA_MAX_LENGTH,
@@ -134,6 +135,16 @@ export const processPluginComponents = async (pluginIds: string[]) => {
     logDebug('Loaded plugin module:', { pluginId, mod });
 
     for (const slotId of Object.values(PluginSlot)) {
+      if (slotId === PluginSlot.MESSAGE_RENDERER) {
+        const renderers = parsePluginMessageRenderers(mod.messageRenderers);
+
+        if (renderers.length) {
+          slots[slotId] = renderers;
+        }
+
+        continue;
+      }
+
       if (isPluginMenuSlot(slotId)) {
         const items = parsePluginMenuItems<typeof slotId>(
           mod?.contextMenus?.[slotId]

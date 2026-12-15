@@ -1,6 +1,7 @@
 import type { IRootState } from '@/features/store';
 import {
   OWNER_ROLE_ID,
+  Permission,
   PluginCapabilityType,
   PluginSlot,
   type TPluginCapabilityAccessRule,
@@ -8,7 +9,10 @@ import {
   type TPluginMetadata
 } from '@sharkord/shared';
 import { describe, expect, test } from 'bun:test';
-import { userSettingsPluginsSelector } from '../selectors';
+import {
+  activeMessageRenderersSelector,
+  userSettingsPluginsSelector
+} from '../selectors';
 
 const Component = () => null;
 
@@ -40,7 +44,11 @@ const stateWith = ({
       pluginCapabilityAccess: access,
       ownUserId: 1,
       users: [{ id: 1, roleIds }],
-      roles: [{ id: 2 }, { id: 9 }, { id: OWNER_ROLE_ID }]
+      roles: [
+        { id: 2, permissions: [Permission.USE_PLUGINS] },
+        { id: 9, permissions: [] },
+        { id: OWNER_ROLE_ID }
+      ]
     }
   }) as unknown as IRootState;
 
@@ -147,5 +155,43 @@ describe('userSettingsPluginsSelector', () => {
     expect(userSettingsPluginsSelector(stateWith({}))).toBe(
       userSettingsPluginsSelector(stateWith({ components: {} }))
     );
+  });
+});
+
+describe('inline message renderer access', () => {
+  const renderer = {
+    id: 'key',
+    type: 'text' as const,
+    pattern: /ABC/g,
+    component: Component
+  };
+  const components = {
+    'plugin-a': { [PluginSlot.MESSAGE_RENDERER]: [renderer] },
+    'plugin-b': { [PluginSlot.MESSAGE_RENDERER]: [renderer] }
+  };
+
+  test('requires use plugins even for an unrestricted renderer', () => {
+    const state = stateWith({ components, roleIds: [9] });
+
+    expect(activeMessageRenderersSelector(state)).toEqual([]);
+  });
+
+  test('filters restricted renderers without creating user settings entries', () => {
+    const state = stateWith({
+      components,
+      access: [
+        {
+          pluginId: 'plugin-a',
+          type: PluginCapabilityType.COMPONENT,
+          name: PluginSlot.MESSAGE_RENDERER,
+          roleIds: [9]
+        }
+      ]
+    });
+
+    expect(activeMessageRenderersSelector(state)).toEqual([
+      { pluginId: 'plugin-b', renderers: [renderer] }
+    ]);
+    expect(userSettingsPluginsSelector(state)).toEqual([]);
   });
 });

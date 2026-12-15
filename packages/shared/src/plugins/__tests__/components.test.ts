@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import {
   parsePluginBackground,
   parsePluginMenuItems,
+  parsePluginMessageRenderers,
   parsePluginPages,
   parsePluginTabs
 } from '../components';
@@ -11,6 +12,34 @@ const Component = () => null;
 // memo, forwardRef and lazy all return objects rather than functions, and this
 // codebase writes every component as memo(...), so they have to be accepted
 const MEMO_LIKE = { $$typeof: Symbol.for('react.memo'), type: Component };
+
+test('message renderers keep valid entries in order and reject duplicate or unusable rules', () => {
+  const text = {
+    id: 'key',
+    type: 'text',
+    pattern: /ABC/g,
+    component: Component
+  };
+  const link = {
+    id: 'url',
+    type: 'link',
+    matches: () => true,
+    component: MEMO_LIKE
+  };
+
+  const parsed = parsePluginMessageRenderers([
+    null,
+    { ...text, pattern: /ABC/ },
+    { ...link, matches: true },
+    { ...text, component: null },
+    { ...link, id: ' ' },
+    text,
+    { ...link, id: 'key' },
+    link
+  ]);
+
+  expect<unknown>(parsed).toEqual([text, link]);
+});
 
 describe('parsePluginBackground', () => {
   test('accepts a single component including memo wrappers', () => {

@@ -738,6 +738,39 @@ export const hiddenPluginComponentsSelector = createSelector(
   }
 );
 
+const visibleMessageRenderersSelector = createSelector(
+  [pluginComponentsSelector, hiddenPluginComponentsSelector],
+  (plugins, hidden) => {
+    const entries = Object.entries(plugins);
+    const slot = PluginSlot.MESSAGE_RENDERER;
+
+    return entries.flatMap(([pluginId, slots]) => {
+      const renderers = slots[slot];
+
+      if (!renderers?.length || hidden.includes(`${pluginId}:${slot}`))
+        return [];
+
+      return [{ pluginId, renderers }];
+    });
+  }
+);
+
+const EMPTY_RENDERERS: ReturnType<typeof visibleMessageRenderersSelector> = [];
+
+export const activeMessageRenderersSelector = createSelector(
+  [
+    visibleMessageRenderersSelector,
+    ownUserRolesSelector,
+    isOwnUserOwnerSelector
+  ],
+  (entries, roles, owner) => {
+    if (!entries.length || !rolesCan(roles, owner, Permission.USE_PLUGINS))
+      return EMPTY_RENDERERS;
+
+    return entries;
+  }
+);
+
 export const pluginMenuEntriesSelector = createCachedSelector(
   pluginComponentsSelector,
   hiddenPluginComponentsSelector,
