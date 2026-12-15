@@ -429,6 +429,23 @@ Bump once per branch: if it is already higher than on `development`, leave it. N
 matches. The shell's own IPC (`IpcChannel`, `window.desktop`) is not the bridge and needs no
 bump.
 
+### Plugin SDK version
+
+Every time `PLUGIN_SDK_VERSION` (`packages/shared/src/plugins/manifest.ts`) changes, add a
+migration guide to the docs in the same branch, in the website repository under
+`content/docs/plugins/migrations/`:
+
+- One page per version, named after the version it migrates to (`v4.mdx` for v3 to v4),
+  listed in that folder's `meta.json` and in the table in `index.mdx`.
+- Cover every breaking change with a before/after example: what was removed or renamed,
+  what replaces it, and which changes need a decision from the plugin author rather than a
+  rename.
+- Say what happens to existing servers on upgrade (disabled plugins, settings that are kept
+  or dropped).
+
+Remove old APIs outright. Don't keep compatibility shims, deprecation types or errors that
+detect leftover usage of a removed API.
+
 ## Style
 
 - Separate logical chunks of code with a blank line. Keep related statements together

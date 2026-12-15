@@ -11,6 +11,9 @@ import { zHttpUrl, zPluginId } from './primitives';
  */
 export const PLUGIN_SDK_VERSION = 3;
 
+export const PLUGIN_MIGRATIONS_URL =
+  'https://sharkord.com/docs/plugins/migrations';
+
 /** where the host looks for a plugin's `onLoad` */
 export const SERVER_ENTRY_FILE = 'server/index.js';
 /** the only file of a plugin the browser can fetch, so bundle the UI into it */
@@ -56,8 +59,14 @@ export type TPluginMetadata = {
 export const assertSdkVersionCompatibility = (sdkVersion: number) => {
   if (sdkVersion === PLUGIN_SDK_VERSION) return;
 
+  if (sdkVersion > PLUGIN_SDK_VERSION) {
+    throw new Error(
+      `This plugin was built for SDK v${sdkVersion}, which is newer than this server's SDK v${PLUGIN_SDK_VERSION}. Update Sharkord to use it.`
+    );
+  }
+
   throw new Error(
-    `Plugin SDK version ${sdkVersion} is not compatible with server SDK version ${PLUGIN_SDK_VERSION}.`
+    `This plugin was built for SDK v${sdkVersion}, but this server runs SDK v${PLUGIN_SDK_VERSION}. The plugin needs to be updated, see ${PLUGIN_MIGRATIONS_URL}.`
   );
 };
 

@@ -29,7 +29,6 @@ const definitionsSchema = z.array(
 
 const validatePolicy = (pluginId: string, policy: TPluginAccessPolicy) => {
   const definitions = pluginPermissions.get(pluginId);
-
   const { requiresPermission } = policy;
 
   if (

@@ -242,7 +242,7 @@ describe('downloadPlugin', () => {
 
     await expect(
       downloadPlugin('plugin-old-sdk', url('/plugin-old-sdk.tar'), checksum)
-    ).rejects.toThrow('is not compatible with server SDK version');
+    ).rejects.toThrow('newer than this server');
 
     expect(
       await Bun.file(

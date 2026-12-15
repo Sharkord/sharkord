@@ -182,7 +182,7 @@ describe('plugin-manager', () => {
       );
 
       expect(info.loadError).toBeDefined();
-      expect(info.loadError).toContain('not compatible');
+      expect(info.loadError).toContain('Update Sharkord');
     });
 
     test('should load updated plugin code after server entry changes', async () => {
