@@ -60,6 +60,7 @@ import type {
   RtpParameters,
   WebRtcTransport
 } from 'mediasoup/types';
+import type { TPluginApi } from './api';
 
 /** What to consume, and where its packets go. */
 export type TConsumeOptions = {
@@ -466,6 +467,9 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
   dataPath: string;
   /** The id from your manifest. */
   pluginId: string;
+
+  /** publishes and consumes server plugin APIs and events. */
+  api: TPluginApi;
 
   /**
    * Writes to the plugin's log, readable by anyone who can manage plugins.
@@ -1115,3 +1119,5 @@ export {
   PLUGIN_SDK_VERSION,
   PluginSlot
 };
+
+export type { TPluginApi, TPluginApiChange, TPluginApiInfo } from './api';

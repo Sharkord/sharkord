@@ -438,6 +438,10 @@ bump.
 - Always start comments with lowercase.
 - Comment edge cases, non-obvious context and **why**. Never restate what the code says.
 - NEVER comment in the middle of a react component's JSX, or inside a type definition.
+- Always use braces and a separate line for the body of an `if`, `else if` or `else`.
+  Only simple control flow such as `if (!ready) return;`, `continue` or `break` may
+  stay inline. Always use braces for function calls, assignments and other side
+  effects, including calls inside a `return`.
 - NEVER nest ternaries. One `a ? b : c` is fine; a ternary inside another one's branches is
   not, in code or in JSX. Use an early return, a lookup object, or an `if`/`else` assigned to a
   `let`. If the branches are what a component renders, split it into two components or pull the

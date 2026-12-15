@@ -44,6 +44,7 @@ import { ensureDir } from '../utils/fs';
 import { pubsub } from '../utils/pubsub';
 import { closePluginVoiceConsumers } from './actions/consume-voice-producer';
 import { closePluginWebRtcTransports } from './actions/create-plugin-webrtc-transport';
+import { PluginApiRegistry } from './api-registry';
 import {
   createContext,
   createUnloadContext,
@@ -91,6 +92,7 @@ class PluginManager {
   private installing = new Set<string>();
   private watchDebounce?: NodeJS.Timeout;
 
+  private readonly apiRegistry = new PluginApiRegistry();
   private readonly stateStore = new PluginStateStore();
   private readonly pluginLogger = pluginLogger;
   private readonly hooksManager = new HooksManager();
@@ -330,6 +332,17 @@ class PluginManager {
     return entries
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name);
+  };
+
+  private listPluginApis = async () => {
+    const ids = await this.getPluginsFromPath();
+
+    return ids.map((id) => ({
+      id,
+      enabled: this.isEnabled(id),
+      loaded: this.loadedPlugins.has(id),
+      available: this.apiRegistry.available(id)
+    }));
   };
 
   public getPluginIdsWithComponents = (): string[] =>
@@ -646,6 +659,7 @@ class PluginManager {
       await ensureDir(dataPath);
 
       const ctx = createContext({
+        api: this.apiRegistry.create(pluginId, this.listPluginApis),
         pluginId,
         scopedLogger,
         pluginPath,
@@ -730,6 +744,14 @@ class PluginManager {
 
       this.loadedPlugins.set(pluginId, mod);
       this.loadedManifests.set(pluginId, manifest);
+
+      if (!this.isEnabled(pluginId)) {
+        await this.unload(pluginId);
+
+        return;
+      }
+
+      this.apiRegistry.activate(pluginId);
       this.loadErrors.delete(pluginId);
 
       this.pluginLogger.log(
@@ -781,6 +803,7 @@ class PluginManager {
   };
 
   private forget = (pluginId: string) => {
+    this.apiRegistry.unload(pluginId);
     closePluginVoiceConsumers(pluginId);
     closePluginWebRtcTransports(pluginId);
     eventBus.unload(pluginId);
@@ -808,6 +831,8 @@ class PluginManager {
 
       return;
     }
+
+    this.apiRegistry.unload(pluginId);
 
     try {
       const unloadCtx = createUnloadContext({

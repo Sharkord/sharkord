@@ -2,6 +2,14 @@ import fs from 'fs/promises';
 import path from 'path';
 
 const onLoad = async (ctx) => {
+  ctx.api.expose({
+    async greet(name) {
+      await ctx.api.emit('greeting', name);
+
+      return 'Hello ' + name;
+    }
+  });
+
   ctx.logger.log('My Plugin loaded');
 
   ctx.events.on('user:joined', ({ userId, username }) => {

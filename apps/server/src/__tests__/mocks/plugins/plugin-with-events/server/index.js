@@ -33,6 +33,28 @@ const RECORDED = [
 ];
 
 const onLoad = (ctx) => {
+  const changes = [];
+
+  ctx.api.onChange(({ pluginId, available }) => {
+    changes.push({ pluginId, available });
+  });
+
+  ctx.api.on('plugin-a', 'greeting', (name) => {
+    lastPayloads.greeting = name;
+  });
+
+  ctx.commands.register({
+    name: 'check-api',
+    description: 'Check the optional plugin-a integration',
+    async executes() {
+      const provider = ctx.api.get('plugin-a');
+      const result = await provider?.greet('World');
+      const plugins = await ctx.api.list();
+
+      return { result, greeting: lastPayloads.greeting, changes: [...changes], plugins };
+    }
+  });
+
   ctx.logger.log('Plugin with events loaded');
 
   ctx.events.on('user:joined', ({ username }) => {

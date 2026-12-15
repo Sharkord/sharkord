@@ -236,6 +236,70 @@ export { onLoad, onUnload };
     });
   });
 
+  test('optional APIs follow load, failure, disable and re-enable across plugins', async () => {
+    const check = () =>
+      pluginManager.executeCommand(
+        'plugin-with-events',
+        'check-api',
+        mockInvokerCtx,
+        {}
+      );
+
+    await pluginManager.load('plugin-with-events');
+    await pluginManager.load('plugin-throws-error');
+
+    const before = await check();
+
+    expect(before).toMatchObject({
+      result: undefined,
+      changes: [],
+      plugins: expect.arrayContaining([
+        {
+          id: 'plugin-throws-error',
+          enabled: true,
+          loaded: false,
+          available: false
+        },
+        {
+          id: 'plugin-before-message-save',
+          enabled: false,
+          loaded: false,
+          available: false
+        }
+      ])
+    });
+
+    await pluginManager.load('plugin-a');
+
+    const active = await check();
+    const up = { pluginId: 'plugin-a', available: true };
+    const down = { pluginId: 'plugin-a', available: false };
+
+    expect(active).toMatchObject({
+      result: 'Hello World',
+      greeting: 'World',
+      changes: [up],
+      plugins: expect.arrayContaining([
+        { id: 'plugin-a', enabled: true, loaded: true, available: true }
+      ])
+    });
+
+    await pluginManager.togglePlugin('plugin-a', false);
+
+    const disabled = await check();
+
+    expect(disabled).toMatchObject({ result: undefined, changes: [up, down] });
+
+    await pluginManager.togglePlugin('plugin-a', true);
+
+    const reloaded = await check();
+
+    expect(reloaded).toMatchObject({
+      result: 'Hello World',
+      changes: [up, down, up]
+    });
+  });
+
   describe('unload', () => {
     test('should unload plugin-a correctly', async () => {
       await pluginManager.load('plugin-a');
