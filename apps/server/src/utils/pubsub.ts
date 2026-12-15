@@ -138,6 +138,7 @@ type Events = {
   [ServerEvents.ROLE_DELETE]: number;
 
   [ServerEvents.SERVER_SETTINGS_UPDATE]: TPublicServerSettings;
+  [ServerEvents.SERVER_ALERTS_CHANGE]: null;
 
   [ServerEvents.CATEGORY_CREATE]: TCategory;
   [ServerEvents.CATEGORY_UPDATE]: TCategory;

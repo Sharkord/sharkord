@@ -165,5 +165,6 @@
   "openInNewTab": "Yeni sekmede aç",
   "tableShowingRange_one": "{{count}} öğeden {{from}} ile {{to}} arası gösteriliyor",
   "tableShowingRange_other": "{{count}} öğeden {{from}} ile {{to}} arası gösteriliyor",
-  "tableNoMatches": "\"{{query}}\" ile eşleşen öğe bulunamadı"
+  "tableNoMatches": "\"{{query}}\" ile eşleşen öğe bulunamadı",
+  "needsAttention": "İlgilenilmesi gerekiyor"
 }

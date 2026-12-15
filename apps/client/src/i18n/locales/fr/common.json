@@ -165,5 +165,6 @@
   "openInNewTab": "Ouvrir dans un nouvel onglet",
   "tableShowingRange_one": "Affichage de {{from}} à {{to}} sur {{count}} élément",
   "tableShowingRange_other": "Affichage de {{from}} à {{to}} sur {{count}} éléments",
-  "tableNoMatches": "Aucun élément ne correspond à « {{query}} »"
+  "tableNoMatches": "Aucun élément ne correspond à « {{query}} »",
+  "needsAttention": "Nécessite votre attention"
 }

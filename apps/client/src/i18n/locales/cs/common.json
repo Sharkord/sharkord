@@ -165,5 +165,6 @@
   "openInNewTab": "Otevřít v nové kartě",
   "tableShowingRange_one": "Zobrazeno {{from}} až {{to}} z {{count}} položky",
   "tableShowingRange_other": "Zobrazeno {{from}} až {{to}} z {{count}} položek",
-  "tableNoMatches": "Nebyly nalezeny žádné položky odpovídající „{{query}}“"
+  "tableNoMatches": "Nebyly nalezeny žádné položky odpovídající „{{query}}“",
+  "needsAttention": "Vyžaduje pozornost"
 }

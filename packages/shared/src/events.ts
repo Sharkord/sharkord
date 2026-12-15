@@ -1,4 +1,6 @@
 export enum ServerEvents {
+  SERVER_ALERTS_CHANGE = 'serverAlertsChange',
+
   NEW_MESSAGE = 'newMessage',
   MESSAGE_UPDATE = 'messageUpdate',
   MESSAGE_DELETE = 'messageDelete',

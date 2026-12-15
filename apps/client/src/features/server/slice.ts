@@ -27,6 +27,7 @@ import type {
   TPluginTabsMap,
   TPublicServerSettings,
   TReadStateMap,
+  TServerAlerts,
   TServerInfo,
   TThreadFollowUpdate,
   TThreadReadState,
@@ -60,6 +61,7 @@ export interface IServerState {
   categories: TCategory[];
   channels: TChannel[];
   emojis: TJoinedEmoji[];
+  alerts: TServerAlerts;
   ownUserId: number | undefined;
   ownUserPasswordSet: boolean;
   selectedChannelId: number | undefined;
@@ -120,6 +122,7 @@ const initialState: IServerState = {
   categories: [],
   channels: [],
   emojis: [],
+  alerts: {},
   selectedChannelId: undefined,
   currentVoiceChannelId: undefined,
   voiceMoveTargetChannelId: undefined,
@@ -768,6 +771,9 @@ export const serverSlice = createSlice({
         ...state.emojis[index],
         ...action.payload.emoji
       };
+    },
+    setServerAlerts: (state, action: PayloadAction<TServerAlerts>) => {
+      state.alerts = action.payload;
     },
     addEmoji: (state, action: PayloadAction<TJoinedEmoji>) => {
       const exists = state.emojis.find((e) => e.id === action.payload.id);

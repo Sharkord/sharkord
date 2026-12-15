@@ -165,5 +165,6 @@
   "openInNewTab": "在新标签页中打开",
   "tableShowingRange_one": "显示第 {{from}} 至 {{to}} 项，共 {{count}} 项",
   "tableShowingRange_other": "显示第 {{from}} 至 {{to}} 项，共 {{count}} 项",
-  "tableNoMatches": "未找到与“{{query}}”匹配的项目"
+  "tableNoMatches": "未找到与“{{query}}”匹配的项目",
+  "needsAttention": "需要关注"
 }

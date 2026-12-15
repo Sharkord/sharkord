@@ -165,5 +165,6 @@
   "openInNewTab": "Abrir em nova aba",
   "tableShowingRange_one": "Mostrando {{from}} a {{to}} de {{count}} item",
   "tableShowingRange_other": "Mostrando {{from}} a {{to}} de {{count}} itens",
-  "tableNoMatches": "Nenhum item encontrado para \"{{query}}\""
+  "tableNoMatches": "Nenhum item encontrado para \"{{query}}\"",
+  "needsAttention": "Requer atenção"
 }

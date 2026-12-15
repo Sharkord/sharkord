@@ -2,6 +2,7 @@ import { TestId } from '@sharkord/shared';
 import { AlertCircle, type LucideIcon } from 'lucide-react';
 import { memo, useCallback, type ReactNode } from 'react';
 import { cn } from '../lib/utils';
+import { AlertDot } from './alert-dot';
 import { Separator } from './separator';
 import { Tooltip } from './tooltip';
 
@@ -12,6 +13,7 @@ type TSettingsEntry = {
   content: ReactNode;
   logo?: string;
   error?: string;
+  alert?: string;
 };
 
 type TSidebarEntryProps = {
@@ -22,7 +24,7 @@ type TSidebarEntryProps = {
 
 const SidebarEntry = memo(
   ({ entry, isSelected, onSelect }: TSidebarEntryProps) => {
-    const { icon: Icon, logo, label, error } = entry;
+    const { icon: Icon, logo, label, error, alert } = entry;
 
     const handleClick = useCallback(
       () => onSelect(entry.id),
@@ -57,6 +59,7 @@ const SidebarEntry = memo(
             />
           </Tooltip>
         )}
+        {!error && alert && <AlertDot label={alert} className="ml-auto" />}
       </button>
     );
   }

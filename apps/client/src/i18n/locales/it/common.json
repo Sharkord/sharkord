@@ -165,5 +165,6 @@
   "openInNewTab": "Apri in una nuova scheda",
   "tableShowingRange_one": "Visualizzati da {{from}} a {{to}} di {{count}} elemento",
   "tableShowingRange_other": "Visualizzati da {{from}} a {{to}} di {{count}} elementi",
-  "tableNoMatches": "Nessun elemento trovato per \"{{query}}\""
+  "tableNoMatches": "Nessun elemento trovato per \"{{query}}\"",
+  "needsAttention": "Richiede attenzione"
 }

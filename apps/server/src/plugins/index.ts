@@ -521,6 +521,10 @@ class PluginManager {
         );
       }
     }
+
+    for (const pluginId of Array.from(this.loadErrors.keys())) {
+      this.setLoadError(pluginId, undefined);
+    }
   };
 
   public togglePlugin = async (pluginId: string, enabled: boolean) => {
@@ -540,8 +544,28 @@ class PluginManager {
       await this.unload(pluginId);
     }
 
+    if (!enabled) {
+      this.setLoadError(pluginId, undefined);
+    }
+
     if (!wasEnabled && enabled && !this.loadedPlugins.has(pluginId)) {
       await this.load(pluginId);
+    }
+  };
+
+  public getLoadErrorCount = () => this.loadErrors.size;
+
+  private setLoadError = (pluginId: string, error: string | undefined) => {
+    const hadError = this.loadErrors.has(pluginId);
+
+    if (error) {
+      this.loadErrors.set(pluginId, error);
+    } else {
+      this.loadErrors.delete(pluginId);
+    }
+
+    if (hadError !== !!error) {
+      pubsub.publish(ServerEvents.SERVER_ALERTS_CHANGE, null);
     }
   };
 
@@ -726,7 +750,7 @@ class PluginManager {
 
       tasks.activate();
       this.apiRegistry.activate(pluginId);
-      this.loadErrors.delete(pluginId);
+      this.setLoadError(pluginId, undefined);
 
       this.pluginLogger.log(
         pluginId,
@@ -736,7 +760,7 @@ class PluginManager {
     } catch (error) {
       const errorMessage = getErrorMessage(error);
 
-      this.loadErrors.set(pluginId, errorMessage);
+      this.setLoadError(pluginId, errorMessage);
 
       this.pluginLogger.log(
         pluginId,
@@ -841,7 +865,7 @@ class PluginManager {
     }
 
     this.forget(pluginId);
-    this.loadErrors.delete(pluginId);
+    this.setLoadError(pluginId, undefined);
     this.invalidateDynamicImportCache(pluginPath);
 
     logger.info(`Plugin unloaded: ${pluginId}`);
@@ -882,7 +906,7 @@ class PluginManager {
 
     // nothing on disk to attribute them to any more
     this.forget(pluginId);
-    this.loadErrors.delete(pluginId);
+    this.setLoadError(pluginId, undefined);
     this.pluginLogger.clear(pluginId);
 
     logger.debug(`Plugin removed: ${pluginId}`);

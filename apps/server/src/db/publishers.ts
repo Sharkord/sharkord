@@ -103,6 +103,10 @@ const publishEmoji = async (
   pubsub.publish(targetEvent, emoji);
 };
 
+const publishServerAlertsChange = () => {
+  pubsub.publish(ServerEvents.SERVER_ALERTS_CHANGE, null);
+};
+
 const publishRole = async (
   roleId: number | undefined,
   type: 'create' | 'update' | 'delete'
@@ -110,6 +114,7 @@ const publishRole = async (
   if (!roleId) return;
 
   publishCapabilityAccess();
+  publishServerAlertsChange();
 
   if (type === 'delete') {
     pubsub.publish(ServerEvents.ROLE_DELETE, roleId);
@@ -544,6 +549,7 @@ export {
   publishMessageDelete,
   publishReplyCount,
   publishRole,
+  publishServerAlertsChange,
   publishSettings,
   publishThreadFollowers,
   publishUser,
