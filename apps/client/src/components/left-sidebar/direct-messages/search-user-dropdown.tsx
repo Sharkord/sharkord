@@ -70,16 +70,20 @@ const SearchUserDropdown = memo(
   }: TSearchUserDropdownProps) => {
     const { t } = useTranslation('sidebar');
     const hasFinePointer = useMediaQuery(MEDIA_QUERY.finePointer);
-    const { allUsers, extraUsers } = useMemo(() => {
+    const { allUsers, extraUsers, plugins } = useMemo(() => {
+      const search = query.toLowerCase();
       const filtered = usersToStartDm.filter((user) =>
-        user.name.toLowerCase().includes(query.toLowerCase())
+        user.name.toLowerCase().includes(search)
       );
 
       return {
         allUsers: filtered.slice(0, MAX_USERS),
-        extraUsers: filtered.length - MAX_USERS
+        extraUsers: filtered.length - MAX_USERS,
+        plugins: pluginsToStartDm.filter((plugin) =>
+          plugin.name.toLowerCase().includes(search)
+        )
       };
-    }, [usersToStartDm, query]);
+    }, [usersToStartDm, pluginsToStartDm, query]);
 
     return (
       <DropdownMenu>
@@ -100,27 +104,25 @@ const SearchUserDropdown = memo(
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder={t('searchUser')}
+                placeholder={t('dmSearch')}
               />
             </AutoFocus>
           </div>
-          {pluginsToStartDm.length > 0 && (
-            <GroupLabel>{t('dmPlugins')}</GroupLabel>
-          )}
-          {pluginsToStartDm.map((plugin) => (
+          {plugins.length > 0 && <GroupLabel>{t('dmPlugins')}</GroupLabel>}
+          {plugins.map((plugin) => (
             <PluginItem
               key={plugin.pluginId}
               plugin={plugin}
               onStartPluginDm={onStartPluginDm}
             />
           ))}
-          {pluginsToStartDm.length > 0 && allUsers.length > 0 && (
+          {plugins.length > 0 && allUsers.length > 0 && (
             <DropdownMenuSeparator />
           )}
           {allUsers.length > 0 && <GroupLabel>{t('dmUsers')}</GroupLabel>}
-          {allUsers.length === 0 && pluginsToStartDm.length === 0 && (
+          {allUsers.length === 0 && plugins.length === 0 && (
             <div className="px-2 pb-2 text-xs text-muted-foreground">
-              {t('noUsersAvailable')}
+              {t('dmNothingFound')}
             </div>
           )}
           {allUsers.map((user) => (
