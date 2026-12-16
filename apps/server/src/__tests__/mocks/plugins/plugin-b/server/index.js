@@ -310,6 +310,49 @@ const onLoad = (ctx) => {
     }
   });
 
+  const toPermissionTarget = (args) =>
+    args.userId ? { userId: args.userId } : { roleId: args.roleId };
+
+  ctx.commands.register({
+    requiresPermission: null,
+    name: 'set-channel-permissions',
+    description: 'Set channel overrides from a JSON list of permissions',
+    args: [
+      { name: 'channelId', type: 'number', required: true },
+      { name: 'roleId', type: 'number', required: false },
+      { name: 'userId', type: 'number', required: false },
+      { name: 'permissions', type: 'string', required: true }
+    ],
+    async executes(invokerCtx, args) {
+      await ctx.channels.setPermissions(
+        args.channelId,
+        toPermissionTarget(args),
+        JSON.parse(args.permissions)
+      );
+
+      return { ok: true };
+    }
+  });
+
+  ctx.commands.register({
+    requiresPermission: null,
+    name: 'clear-channel-permissions',
+    description: 'Clear channel overrides',
+    args: [
+      { name: 'channelId', type: 'number', required: true },
+      { name: 'roleId', type: 'number', required: false },
+      { name: 'userId', type: 'number', required: false }
+    ],
+    async executes(invokerCtx, args) {
+      await ctx.channels.clearPermissions(
+        args.channelId,
+        toPermissionTarget(args)
+      );
+
+      return { ok: true };
+    }
+  });
+
   ctx.commands.register({
     requiresPermission: null,
     name: 'create-role',

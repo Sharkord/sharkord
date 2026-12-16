@@ -78,6 +78,7 @@ import {
   removePluginUserRole
 } from './actions/set-plugin-user-role';
 import {
+  clearPluginChannelPermissions,
   createPluginCategory,
   createPluginChannel,
   deletePluginCategory,
@@ -87,6 +88,7 @@ import {
   listPluginCategories,
   listPluginChannels,
   reorderPluginChannels,
+  setPluginChannelPermissions,
   updatePluginCategory,
   updatePluginChannel
 } from './actions/write-plugin-channels';
@@ -409,7 +411,11 @@ const createContext = (deps: TContextDependencies): PluginContext => {
         updatePluginChannel(channelId, values),
       delete: async (channelId) => deletePluginChannel(channelId),
       reorder: async (categoryId, channelIds) =>
-        reorderPluginChannels(categoryId, channelIds)
+        reorderPluginChannels(categoryId, channelIds),
+      setPermissions: async (channelId, target, permissions) =>
+        setPluginChannelPermissions(channelId, target, permissions),
+      clearPermissions: async (channelId, target) =>
+        clearPluginChannelPermissions(channelId, target)
     },
     invites: {
       create: async (input) => createPluginInvite(input)

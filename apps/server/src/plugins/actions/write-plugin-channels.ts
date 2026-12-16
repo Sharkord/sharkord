@@ -1,4 +1,4 @@
-import type { TCategory, TChannel } from '@sharkord/shared';
+import type { ChannelPermission, TCategory, TChannel } from '@sharkord/shared';
 import { eq } from 'drizzle-orm';
 import { db } from '../../db';
 import { categories, channels } from '../../db/schema';
@@ -7,6 +7,11 @@ import {
   deleteCategory,
   updateCategory
 } from '../../helpers/categories';
+import {
+  clearChannelPermissions,
+  setChannelPermissions,
+  type TChannelPermissionTarget
+} from '../../helpers/channel-permissions';
 import {
   createChannel,
   deleteChannel,
@@ -29,6 +34,17 @@ const deletePluginChannel = (channelId: number) =>
 
 const reorderPluginChannels = (categoryId: number, channelIds: number[]) =>
   reorderChannels(categoryId, channelIds, PLUGIN_ACTOR);
+
+const setPluginChannelPermissions = (
+  channelId: number,
+  target: TChannelPermissionTarget,
+  permissions: ChannelPermission[]
+) => setChannelPermissions(channelId, target, permissions, PLUGIN_ACTOR);
+
+const clearPluginChannelPermissions = (
+  channelId: number,
+  target: TChannelPermissionTarget
+) => clearChannelPermissions(channelId, target, PLUGIN_ACTOR);
 
 const createPluginCategory = (name: string): Promise<TCategory> =>
   createCategory(name, PLUGIN_ACTOR);
@@ -66,6 +82,7 @@ const getPluginCategory = async (
     .get()) as TCategory | undefined;
 
 export {
+  clearPluginChannelPermissions,
   createPluginCategory,
   createPluginChannel,
   deletePluginCategory,
@@ -75,6 +92,7 @@ export {
   listPluginCategories,
   listPluginChannels,
   reorderPluginChannels,
+  setPluginChannelPermissions,
   updatePluginCategory,
   updatePluginChannel
 };

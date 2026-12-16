@@ -1,22 +1,10 @@
-import {
-  ActivityLogType,
-  ChannelPermission,
-  Permission
-} from '@sharkord/shared';
-import { and, eq } from 'drizzle-orm';
+import { Permission } from '@sharkord/shared';
 import { z } from 'zod';
-import { db } from '../../db';
-import { publishChannelAccessChange } from '../../db/publishers';
-import { getAffectedOnlineUserIdsForChannel } from '../../db/queries/channels';
-import { isDirectMessageChannel } from '../../db/queries/dms';
-import {
-  channelRolePermissions,
-  channelUserPermissions
-} from '../../db/schema';
 import { assertChannelAccess } from '../../helpers/assert-channel-access';
-import { stopRevokedVoiceStreams } from '../../helpers/voice-stream-permissions';
-import { enqueueActivityLog } from '../../queues/activity-log';
-import { invariant } from '../../utils/invariant';
+import {
+  assertChannelPermissionTarget,
+  clearChannelPermissions
+} from '../../helpers/channel-permissions';
 import { protectedProcedure } from '../../utils/trpc';
 
 const deletePermissionsRoute = protectedProcedure
@@ -37,54 +25,14 @@ const deletePermissionsRoute = protectedProcedure
   .mutation(async ({ input, ctx }) => {
     await ctx.needsPermission(Permission.MANAGE_CHANNEL_PERMISSIONS);
 
-    const isDmChannel = await isDirectMessageChannel(input.channelId);
+    const target = input.userId
+      ? { userId: input.userId }
+      : { roleId: input.roleId! };
 
-    invariant(!isDmChannel, {
-      code: 'FORBIDDEN',
-      message: 'Cannot delete DM channel permissions'
-    });
-
+    await assertChannelPermissionTarget(input.channelId, target, 'delete');
     await assertChannelAccess(ctx, input.channelId);
 
-    const audienceBefore = await getAffectedOnlineUserIdsForChannel(
-      input.channelId,
-      ChannelPermission.VIEW_CHANNEL
-    );
-
-    db.transaction((tx) => {
-      if (input.userId) {
-        tx.delete(channelUserPermissions)
-          .where(
-            and(
-              eq(channelUserPermissions.channelId, input.channelId),
-              eq(channelUserPermissions.userId, input.userId)
-            )
-          )
-          .run();
-      } else if (input.roleId) {
-        tx.delete(channelRolePermissions)
-          .where(
-            and(
-              eq(channelRolePermissions.channelId, input.channelId),
-              eq(channelRolePermissions.roleId, input.roleId)
-            )
-          )
-          .run();
-      }
-    });
-
-    await publishChannelAccessChange(input.channelId, audienceBefore);
-    await stopRevokedVoiceStreams();
-
-    enqueueActivityLog({
-      type: ActivityLogType.DELETED_CHANNEL_PERMISSIONS,
-      userId: ctx.user.id,
-      details: {
-        channelId: input.channelId,
-        targetUserId: input.userId,
-        targetRoleId: input.roleId
-      }
-    });
+    await clearChannelPermissions(input.channelId, target, ctx.user.id);
   });
 
 export { deletePermissionsRoute };

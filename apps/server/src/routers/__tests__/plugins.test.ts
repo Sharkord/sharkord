@@ -1,5 +1,6 @@
 import {
   ActivityLogType,
+  ChannelPermission,
   ChannelType,
   DEFAULT_LOCALE,
   OWNER_ROLE_ID,
@@ -32,12 +33,17 @@ import {
 } from '../../__tests__/mocks';
 import { tdb, testsBaseUrl } from '../../__tests__/setup';
 import * as publishers from '../../db/publishers';
-import { getChannelsReadStatesForUser } from '../../db/queries/channels';
+import {
+  channelUserCan,
+  getChannelsReadStatesForUser
+} from '../../db/queries/channels';
 import { getRole, getUserRoleIds } from '../../db/queries/roles';
 import {
   activityLog,
   categories,
+  channelRolePermissions,
   channels,
+  channelUserPermissions,
   emojis,
   files,
   invites,
@@ -2265,6 +2271,128 @@ describe('plugins router', () => {
       await expect(run('drop-category', { categoryId: 9999 })).rejects.toThrow(
         'Category not found'
       );
+    });
+
+    const grant = (target: Record<string, number>, list: ChannelPermission[]) =>
+      run('set-channel-permissions', {
+        channelId: 1,
+        ...target,
+        permissions: JSON.stringify(list)
+      });
+
+    const roleOverrides = (channelId: number, roleId: number) =>
+      tdb
+        .select({
+          permission: channelRolePermissions.permission,
+          allow: channelRolePermissions.allow
+        })
+        .from(channelRolePermissions)
+        .where(
+          and(
+            eq(channelRolePermissions.channelId, channelId),
+            eq(channelRolePermissions.roleId, roleId)
+          )
+        );
+
+    const userOverrides = (channelId: number, userId: number) =>
+      tdb
+        .select({
+          permission: channelUserPermissions.permission,
+          allow: channelUserPermissions.allow
+        })
+        .from(channelUserPermissions)
+        .where(
+          and(
+            eq(channelUserPermissions.channelId, channelId),
+            eq(channelUserPermissions.userId, userId)
+          )
+        );
+
+    test('should grant a role what it lists and deny everything else', async () => {
+      await grant({ roleId: 3 }, [
+        ChannelPermission.VIEW_CHANNEL,
+        ChannelPermission.SEND_MESSAGES
+      ]);
+
+      const rows = await roleOverrides(1, 3);
+      const allowed = rows
+        .filter(({ allow }) => allow)
+        .map(({ permission }) => permission);
+
+      expect(rows).toHaveLength(Object.values(ChannelPermission).length);
+      expect(allowed.sort()).toEqual([
+        ChannelPermission.SEND_MESSAGES,
+        ChannelPermission.VIEW_CHANNEL
+      ]);
+    });
+
+    test('should replace the overrides a user already had', async () => {
+      await grant({ userId: 2 }, [ChannelPermission.VIEW_CHANNEL]);
+      await grant({ userId: 2 }, [ChannelPermission.SEND_MESSAGES]);
+
+      const rows = await userOverrides(1, 2);
+      const allowed = rows
+        .filter(({ allow }) => allow)
+        .map(({ permission }) => permission);
+
+      expect(rows).toHaveLength(Object.values(ChannelPermission).length);
+      expect(allowed).toEqual([ChannelPermission.SEND_MESSAGES]);
+    });
+
+    test('should tell the clients whose access changed', async () => {
+      const publish = spyOn(publishers, 'publishChannelAccessChange');
+
+      await grant({ roleId: 3 }, [ChannelPermission.VIEW_CHANNEL]);
+      await run('clear-channel-permissions', { channelId: 1, roleId: 3 });
+
+      expect(publish).toHaveBeenCalledTimes(2);
+      expect(publish.mock.calls[0]![0]).toBe(1);
+    });
+
+    // seed: user 2 is denied viewing channel 5, which the default role may view
+    test('should clear a user override so the defaults apply again', async () => {
+      expect(await channelUserCan(5, 2, ChannelPermission.VIEW_CHANNEL)).toBe(
+        false
+      );
+
+      await run('clear-channel-permissions', { channelId: 5, userId: 2 });
+
+      expect(await userOverrides(5, 2)).toHaveLength(0);
+      expect(await channelUserCan(5, 2, ChannelPermission.VIEW_CHANNEL)).toBe(
+        true
+      );
+    });
+
+    test('should refuse the permissions of a DM channel', async () => {
+      await expect(
+        run('set-channel-permissions', {
+          channelId: 3,
+          roleId: 3,
+          permissions: '[]'
+        })
+      ).rejects.toThrow('Cannot update DM channel permissions');
+
+      await expect(
+        run('clear-channel-permissions', { channelId: 3, roleId: 3 })
+      ).rejects.toThrow('Cannot delete DM channel permissions');
+    });
+
+    test('should refuse a channel, role or user that does not exist', async () => {
+      await expect(
+        run('set-channel-permissions', {
+          channelId: 9999,
+          roleId: 3,
+          permissions: '[]'
+        })
+      ).rejects.toThrow('Channel not found');
+
+      await expect(grant({ roleId: 9999 }, [])).rejects.toThrow(
+        'Role not found'
+      );
+
+      await expect(
+        run('clear-channel-permissions', { channelId: 1, userId: 9999 })
+      ).rejects.toThrow('User not found');
     });
   });
 

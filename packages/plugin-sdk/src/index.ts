@@ -966,6 +966,22 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
      * their order after yours.
      */
     reorder(categoryId: number, channelIds: number[]): Promise<void>;
+    /**
+     * Replaces the role's or user's overrides on the channel: what you list is
+     * allowed and every other permission is denied, the same as saving the
+     * channel permission settings. Grant `VIEW_CHANNEL` to let them see a
+     * private channel. DM channels are refused.
+     */
+    setPermissions(
+      channelId: number,
+      target: { roleId: number } | { userId: number },
+      permissions: ChannelPermission[]
+    ): Promise<void>;
+    /** removes the role's or user's overrides, so the defaults apply again */
+    clearPermissions(
+      channelId: number,
+      target: { roleId: number } | { userId: number }
+    ): Promise<void>;
   };
 
   /**
