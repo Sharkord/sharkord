@@ -643,14 +643,15 @@ describe('messages router', () => {
     expect(result.truncated).toBe(false);
   });
 
-  test('should flag a search that fills the message limit as truncated', async () => {
+  test('should flag a search with more matches than it returns as truncated', async () => {
     const { caller } = await initTest(1);
 
     const now = Date.now();
 
-    // inserted rather than sent: filling the limit through the route trips its rate limiter
+    // inserted rather than sent: filling the limit through the route trips its
+    // rate limiter
     await tdb.insert(messages).values(
-      Array.from({ length: 25 }).map((_, index) => ({
+      Array.from({ length: 26 }).map((_, index) => ({
         channelId: 1,
         userId: 1,
         content: `repeated haystack line ${index}`,
@@ -665,11 +666,133 @@ describe('messages router', () => {
     expect(result.truncated).toBe(true);
   });
 
-  // the sql filter matches raw html and the js filter matches the rendered text, so a term
-  // living only in a link target fills the fetch limit and survives none of it. the flag is
-  // the only thing telling the user that empty list is not the whole story
-  test('should flag a search that fetched its limit but matched nothing', async () => {
+  test('should not flag a search whose matches exactly fill the limit', async () => {
     const { caller } = await initTest(1);
+
+    const now = Date.now();
+
+    await tdb.insert(messages).values(
+      Array.from({ length: 25 }).map((_, index) => ({
+        channelId: 1,
+        userId: 1,
+        content: `repeated haystack line ${index}`,
+        metadata: null,
+        createdAt: now + index
+      }))
+    );
+
+    const result = await caller.messages.search({ query: 'haystack' });
+
+    expect(result.messages.length).toBe(25);
+    expect(result.truncated).toBe(false);
+  });
+
+  // a word in a link target or a tag is not something anyone reads
+  test('should not match words that only appear in the markup', async () => {
+    const { caller } = await initTest(1);
+
+    await sendMessage(caller, {
+      channelId: 1,
+      content: '<p><a href="https://example.com/hiddenterm">a link</a></p>'
+    });
+
+    const result = await caller.messages.search({ query: 'hiddenterm' });
+
+    expect(result.messages).toEqual([]);
+    expect(result.truncated).toBe(false);
+  });
+
+  test('should match text with characters the html escapes', async () => {
+    const { caller } = await initTest(1);
+
+    const messageId = await sendMessage(caller, {
+      channelId: 1,
+      content: '<p>rock &amp; roll &lt;forever&gt;</p>'
+    });
+
+    const result = await caller.messages.search({ query: 'Rock & Roll <for' });
+
+    expect(result.messages.map(({ id }) => id)).toEqual([messageId]);
+    expect(result.messages[0]!.plainContent).toBe('rock & roll <forever>');
+  });
+
+  test('should match a phrase across formatting and line breaks', async () => {
+    const { caller } = await initTest(1);
+
+    const messageId = await sendMessage(caller, {
+      channelId: 1,
+      content: '<p>quick <strong>brown</strong></p><p>fox jumps</p>'
+    });
+
+    const result = await caller.messages.search({ query: 'quick brown fox' });
+
+    expect(result.messages.map(({ id }) => id)).toEqual([messageId]);
+  });
+
+  test('should find a message by its new text after an edit, and not by the old', async () => {
+    const { caller } = await initTest(1);
+
+    const messageId = await sendMessage(caller, {
+      channelId: 1,
+      content: '<p>original wording</p>'
+    });
+
+    await caller.messages.edit({
+      messageId,
+      content: '<p>revised wording</p>'
+    });
+
+    const [before, after] = await Promise.all([
+      caller.messages.search({ query: 'original' }),
+      caller.messages.search({ query: 'revised' })
+    ]);
+
+    expect(before.messages).toEqual([]);
+    expect(after.messages.map(({ id }) => id)).toEqual([messageId]);
+  });
+
+  test('should find a two character query, newest first', async () => {
+    const { caller } = await initTest(1);
+
+    const older = await sendMessage(caller, {
+      channelId: 1,
+      content: '<p>Qz older</p>'
+    });
+    const newer = await sendMessage(caller, {
+      channelId: 1,
+      content: '<p>also <strong>qZ</strong></p>'
+    });
+
+    await tdb
+      .update(messages)
+      .set({ createdAt: 1000 })
+      .where(eq(messages.id, older));
+
+    const result = await caller.messages.search({ query: 'qz' });
+
+    expect(result.messages.map(({ id }) => id)).toEqual([newer, older]);
+  });
+
+  test('should accept a query up to 24 characters and refuse a longer one', async () => {
+    const { caller } = await initTest(1);
+
+    await expect(
+      caller.messages.search({ query: 'x'.repeat(24) })
+    ).resolves.toMatchObject({ messages: [] });
+    await expect(
+      caller.messages.search({ query: 'x'.repeat(25) })
+    ).rejects.toThrow();
+  });
+
+  // a hundred newer messages match the html only in a link target. they used
+  // to fill the whole fetch and hide the one real match behind them
+  test('should keep looking past messages that only match in markup', async () => {
+    const { caller } = await initTest(1);
+
+    const messageId = await sendMessage(caller, {
+      channelId: 1,
+      content: '<p>the hiddenterm is here</p>'
+    });
 
     const now = Date.now();
 
@@ -677,16 +800,16 @@ describe('messages router', () => {
       Array.from({ length: 100 }).map((_, index) => ({
         channelId: 1,
         userId: 1,
-        content: `<a href="https://example.com/hiddenterm">link ${index}</a>`,
+        content: `<p><a href="https://example.com/hiddenterm">link ${index}</a></p>`,
         metadata: null,
-        createdAt: now + index
+        createdAt: now + 1000 + index
       }))
     );
 
     const result = await caller.messages.search({ query: 'hiddenterm' });
 
-    expect(result.messages.length).toBe(0);
-    expect(result.truncated).toBe(true);
+    expect(result.messages.map(({ id }) => id)).toEqual([messageId]);
+    expect(result.truncated).toBe(false);
   });
 
   test('should flag a search that fills the file limit as truncated', async () => {

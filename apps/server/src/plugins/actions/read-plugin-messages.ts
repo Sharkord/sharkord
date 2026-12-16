@@ -6,6 +6,7 @@ import {
   joinMessagesWithRelations
 } from '../../db/queries/messages';
 import {
+  normalizeSearchText,
   SEARCH_QUERY_MAX_LENGTH,
   SEARCH_QUERY_MIN_LENGTH,
   searchMessages
@@ -86,7 +87,7 @@ const searchPluginMessages = async (
     before
   }: TSearchPluginMessagesOptions = {}
 ): Promise<TJoinedMessage[]> => {
-  const normalizedQuery = query.trim().toLowerCase();
+  const normalizedQuery = normalizeSearchText(query);
 
   invariant(
     normalizedQuery.length >= SEARCH_QUERY_MIN_LENGTH &&

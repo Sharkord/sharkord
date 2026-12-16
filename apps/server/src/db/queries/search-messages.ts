@@ -1,5 +1,5 @@
 import { getPlainTextFromHtml } from '@sharkord/shared';
-import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '..';
 import { channels, messages } from '../schema';
 
@@ -12,12 +12,21 @@ import { channels, messages } from '../schema';
 
 const SEARCH_QUERY_MIN_LENGTH = 2; // minimum length for search query to prevent too broad searches
 const SEARCH_QUERY_MAX_LENGTH = 24; // maximum length for search query to prevent performance issues and potential abuse
-const MESSAGE_FETCH_MULTIPLIER = 4; // multiplier to fetch more messages than requested to account for filtering after fetching from the database
-const MAX_MESSAGE_FETCH_LIMIT = 100; // absolute maximum number of messages to fetch from the database before filtering, to prevent performance issues
+const BATCH_SIZE = 1000; // rows read from the database per round
+const MAX_BATCHES = 5; // bounds a search whose glob keeps matching markup only
 
 const GLOB_SPECIAL_CHARS = new Set(['*', '?', '[']);
 
-const buildCaseInsensitiveGlob = (value: string) => {
+const HTML_ESCAPES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;'
+};
+
+const normalizeSearchText = (text: string) =>
+  text.toLowerCase().replace(/\s+/g, ' ').trim();
+
+const buildCaseInsensitiveGlobPart = (value: string) => {
   let pattern = '';
 
   for (const char of value) {
@@ -32,68 +41,111 @@ const buildCaseInsensitiveGlob = (value: string) => {
     }
   }
 
-  return `*${pattern}*`;
+  return pattern;
+};
+
+const buildCaseInsensitiveGlob = (value: string) =>
+  `*${buildCaseInsensitiveGlobPart(value)}*`;
+
+const buildHtmlGlob = (query: string) => {
+  const escaped = query.replace(/[&<>]/g, (char) => HTML_ESCAPES[char]!);
+  const words = escaped.split(' ').map(buildCaseInsensitiveGlobPart);
+
+  return `*${words.join('*')}*`;
 };
 
 type TSearchMessagesOptions = {
-  // trimmed and lowercased
   query: string;
   channelIds: number[];
   limit: number;
   before?: number;
 };
 
-// the glob runs on the stored html, so tags and attributes can match too: the
-// plain text filter afterwards drops those, which is why more rows are fetched
-// than asked for
+type TSearchCursor = { createdAt: number; id: number };
+
+type TSearchMatch = {
+  message: typeof messages.$inferSelect;
+  channelName: string;
+  channelIsDm: boolean;
+  plainContent: string;
+};
+
+// the glob runs on the stored html, so a tag or a link target can match too.
+// the plain text filter drops those, and reading goes on in batches until
+// enough real matches are found, so markup cannot crowd them out
 const searchMessages = async ({
   query,
   channelIds,
   limit,
   before
 }: TSearchMessagesOptions) => {
-  const fetchLimit = Math.min(
-    limit * MESSAGE_FETCH_MULTIPLIER,
-    MAX_MESSAGE_FETCH_LIMIT
-  );
+  const glob = buildHtmlGlob(query);
+  const matches: TSearchMatch[] = [];
+  let cursor: TSearchCursor | undefined;
+  let exhausted = false;
 
-  const conditions = [
-    inArray(messages.channelId, channelIds),
-    sql`${messages.content} GLOB ${buildCaseInsensitiveGlob(query)}`
-  ];
+  for (let batch = 0; batch < MAX_BATCHES && matches.length <= limit; batch++) {
+    const conditions: (SQL | undefined)[] = [
+      inArray(messages.channelId, channelIds),
+      sql`${messages.content} GLOB ${glob}`
+    ];
 
-  if (before !== undefined) {
-    conditions.push(lt(messages.createdAt, before));
+    if (before !== undefined) {
+      conditions.push(lt(messages.createdAt, before));
+    }
+
+    if (cursor) {
+      conditions.push(
+        or(
+          lt(messages.createdAt, cursor.createdAt),
+          and(
+            eq(messages.createdAt, cursor.createdAt),
+            lt(messages.id, cursor.id)
+          )
+        )
+      );
+    }
+
+    const rows = await db
+      .select({
+        message: messages,
+        channelName: channels.name,
+        channelIsDm: channels.isDm
+      })
+      .from(messages)
+      .innerJoin(channels, eq(channels.id, messages.channelId))
+      .where(and(...conditions))
+      .orderBy(desc(messages.createdAt), desc(messages.id))
+      .limit(BATCH_SIZE);
+
+    for (const row of rows) {
+      const plainContent = getPlainTextFromHtml(row.message.content ?? '');
+
+      if (normalizeSearchText(plainContent).includes(query)) {
+        matches.push({ ...row, plainContent });
+      }
+    }
+
+    const last = rows[rows.length - 1];
+
+    if (!last || rows.length < BATCH_SIZE) {
+      exhausted = true;
+
+      break;
+    }
+
+    cursor = { createdAt: last.message.createdAt, id: last.message.id };
   }
 
-  const rows = await db
-    .select({
-      message: messages,
-      channelName: channels.name,
-      channelIsDm: channels.isDm
-    })
-    .from(messages)
-    .innerJoin(channels, eq(channels.id, messages.channelId))
-    .where(and(...conditions))
-    .orderBy(desc(messages.createdAt), desc(messages.id))
-    .limit(fetchLimit);
-
-  const matches = rows
-    .map((row) => ({
-      ...row,
-      plainContent: getPlainTextFromHtml(row.message.content ?? '').trim()
-    }))
-    .filter(({ plainContent }) => plainContent.toLowerCase().includes(query))
-    .slice(0, limit);
-
   return {
-    matches,
-    truncated: rows.length >= fetchLimit || matches.length >= limit
+    matches: matches.slice(0, limit),
+    truncated: matches.length > limit || !exhausted
   };
 };
 
 export {
   buildCaseInsensitiveGlob,
+  normalizeSearchText,
   SEARCH_QUERY_MAX_LENGTH,
   SEARCH_QUERY_MIN_LENGTH,
   searchMessages

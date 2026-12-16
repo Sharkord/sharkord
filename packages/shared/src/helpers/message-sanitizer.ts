@@ -1,4 +1,7 @@
+import { decodeHTML } from 'entities';
 import { MessageNodeType } from '../statics';
+
+const BLOCK_END_PATTERN = /<br\b[^<>]*>|<\/(p|li|blockquote|pre|h[1-6]|div)>/gi;
 
 const stripToText = (
   html: string,
@@ -12,10 +15,12 @@ const stripToText = (
     }
   }
 
-  return result
-    .replace(/<[^<>]*>/g, '')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/\u00A0/g, ' ')
+  const text = result.replace(BLOCK_END_PATTERN, '\n').replace(/<[^<>]*>/g, '');
+
+  return decodeHTML(text)
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ ?\n ?/g, '\n')
+    .replace(/\n+/g, '\n')
     .trim();
 };
 
