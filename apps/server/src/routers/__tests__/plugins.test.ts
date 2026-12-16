@@ -1685,6 +1685,107 @@ describe('plugins router', () => {
       ).toBe(true);
     });
 
+    test('should tell the hook a message is neither in a thread nor a reply', async () => {
+      const { caller } = await initTest();
+
+      await sendMessage(caller, 'contextme');
+
+      expect((await getLastContent(caller)).content).toContain(
+        'parent:null reply:null'
+      );
+    });
+
+    test('should tell the hook which message a reply answers', async () => {
+      const { caller } = await initTest();
+
+      await sendMessage(caller, 'original');
+
+      const originalId = (await getLastContent(caller)).id;
+
+      await caller.messages.send({
+        channelId: 1,
+        content: '<p>contextme</p>',
+        files: [],
+        replyToMessageId: originalId
+      });
+
+      expect((await getLastContent(caller)).content).toContain(
+        `parent:null reply:${originalId}`
+      );
+    });
+
+    test('should tell the hook which thread a message is posted in', async () => {
+      const { caller } = await initTest();
+
+      await sendMessage(caller, 'thread root');
+
+      const rootId = (await getLastContent(caller)).id;
+
+      await caller.messages.send({
+        channelId: 1,
+        content: '<p>contextme</p>',
+        files: [],
+        parentMessageId: rootId
+      });
+
+      const thread = await caller.messages.getThread({
+        parentMessageId: rootId,
+        cursor: null,
+        limit: 1
+      });
+
+      expect(thread.messages[0]!.content).toContain(
+        `parent:${rootId} reply:null`
+      );
+    });
+
+    // an edit carries no ids from the client, the hook gets the stored ones
+    test('should give the hook the thread and reply of the message being edited', async () => {
+      const { caller } = await initTest();
+
+      await sendMessage(caller, 'thread root');
+
+      const rootId = (await getLastContent(caller)).id;
+
+      await caller.messages.send({
+        channelId: 1,
+        content: '<p>first in thread</p>',
+        files: [],
+        parentMessageId: rootId
+      });
+
+      const getThreadMessage = async () => {
+        const thread = await caller.messages.getThread({
+          parentMessageId: rootId,
+          cursor: null,
+          limit: 1
+        });
+
+        return thread.messages[0]!;
+      };
+
+      const firstId = (await getThreadMessage()).id;
+
+      await caller.messages.send({
+        channelId: 1,
+        content: '<p>answer</p>',
+        files: [],
+        parentMessageId: rootId,
+        replyToMessageId: firstId
+      });
+
+      const answer = await getThreadMessage();
+
+      await caller.messages.edit({
+        messageId: answer.id,
+        content: '<p>contextme</p>'
+      });
+
+      expect((await getThreadMessage()).content).toContain(
+        `parent:${rootId} reply:${firstId}`
+      );
+    });
+
     test('should not run while the plugin is disabled', async () => {
       const { caller } = await initTest();
 

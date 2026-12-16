@@ -25,7 +25,9 @@ const messagePayload: TBeforeMessageSavePayload = {
   textContent: 'hi',
   channelId: 1,
   userId: 1,
-  type: MessageSaveType.CREATE
+  type: MessageSaveType.CREATE,
+  parentMessageId: null,
+  replyToMessageId: null
 };
 
 const getMessageHandlers = (hooks: HooksManager, pluginId: string) =>

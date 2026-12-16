@@ -78,6 +78,10 @@ export type TBeforeMessageSavePayload = {
   type: MessageSaveType;
   /** present on an edit, absent on a send */
   messageId?: number;
+  /** the thread this message is posted in, or null outside a thread */
+  parentMessageId: number | null;
+  /** the message this one replies to, or null when it is not a reply */
+  replyToMessageId: number | null;
 };
 
 export type TBeforeMessageSaveUpdate = {

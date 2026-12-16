@@ -173,7 +173,9 @@ const sendMessageRoute = protectedProcedure
         content: targetContent,
         channelId: input.channelId,
         userId: ctx.userId,
-        type: MessageSaveType.CREATE
+        type: MessageSaveType.CREATE,
+        parentMessageId: input.parentMessageId ?? null,
+        replyToMessageId: input.replyToMessageId ?? null
       });
     }
 

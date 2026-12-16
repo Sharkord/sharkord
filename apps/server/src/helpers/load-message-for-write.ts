@@ -12,6 +12,7 @@ type TMessageForWrite = {
   pluginId: string | null;
   channelId: number;
   parentMessageId: number | null;
+  replyToMessageId: number | null;
   editable: boolean | null;
   pinned: boolean | null;
 };
@@ -39,6 +40,7 @@ const loadMessage = async (messageId: number): Promise<TMessageForWrite> => {
       pluginId: messages.pluginId,
       channelId: messages.channelId,
       parentMessageId: messages.parentMessageId,
+      replyToMessageId: messages.replyToMessageId,
       editable: messages.editable,
       pinned: messages.pinned
     })
