@@ -1,5 +1,5 @@
 import type { ChannelPermission, TCategory, TChannel } from '@sharkord/shared';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { db } from '../../db';
 import { categories, channels } from '../../db/schema';
 import {
@@ -58,8 +58,8 @@ const deletePluginCategory = (categoryId: number) =>
 const listPluginCategories = async (): Promise<TCategory[]> =>
   (await db.select().from(categories)) as TCategory[];
 
-// DMs are left out: they are private conversations, and the write API refuses
-// them anyway, so what a plugin can list is what it can act on
+// DMs are left out of the list and of get: they are private conversations,
+// and their names would tell who talks to whom
 const listPluginChannels = async (): Promise<TChannel[]> =>
   (await db
     .select()
@@ -69,8 +69,11 @@ const listPluginChannels = async (): Promise<TChannel[]> =>
 const getPluginChannel = async (
   channelId: number
 ): Promise<TChannel | undefined> =>
-  (await db.select().from(channels).where(eq(channels.id, channelId)).get()) as
-    TChannel | undefined;
+  (await db
+    .select()
+    .from(channels)
+    .where(and(eq(channels.id, channelId), eq(channels.isDm, false)))
+    .get()) as TChannel | undefined;
 
 const getPluginCategory = async (
   categoryId: number

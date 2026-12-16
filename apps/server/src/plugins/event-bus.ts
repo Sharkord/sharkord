@@ -2,6 +2,7 @@ import type { EventPayloads } from '@sharkord/plugin-sdk';
 import { getErrorMessage } from '@sharkord/shared';
 import { logger } from '../logger';
 import { EVENT_HANDLER_TIMEOUT_MS, withTimeout } from './execution-timeout';
+import { isDirectMessagePayload } from './is-direct-message-payload';
 
 type THandler<T> = (payload: T) => void | Promise<void>;
 
@@ -90,6 +91,10 @@ class EventBus<Events = EventPayloads> {
         handlers.push(...(eventHandlers as Set<THandler<Events[E]>>));
       }
     }
+
+    if (handlers.length === 0) return;
+
+    if (await isDirectMessagePayload(payload)) return;
 
     return this.run(event, payload, handlers);
   };

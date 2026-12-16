@@ -338,7 +338,7 @@ const sendMessageRoute = protectedProcedure
       const newFile = await fileManager.saveFile(
         tempFileId,
         ctx.userId,
-        FileSaveType.MESSAGE
+        isDmChannel ? undefined : FileSaveType.MESSAGE
       );
 
       savedFileIds.push(newFile.id);

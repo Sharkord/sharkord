@@ -3,8 +3,8 @@ import { db } from '../../db';
 import { publishMessage } from '../../db/publishers';
 import { getEmojiFileIdByEmojiName } from '../../db/queries/emojis';
 import { messageReactions } from '../../db/schema';
-import { loadMessage } from '../../helpers/load-message-for-write';
 import { eventBus } from '../event-bus';
+import { loadPluginVisibleMessage } from './plugin-channel-access';
 
 const pluginReactionWhere = (
   messageId: number,
@@ -22,7 +22,7 @@ const addPluginReaction = async (
   messageId: number,
   emoji: string
 ) => {
-  const message = await loadMessage(messageId);
+  const message = await loadPluginVisibleMessage(pluginId, messageId);
 
   const existing = await db
     .select({ emoji: messageReactions.emoji })
@@ -59,7 +59,7 @@ const removePluginReaction = async (
   messageId: number,
   emoji: string
 ) => {
-  const message = await loadMessage(messageId);
+  const message = await loadPluginVisibleMessage(pluginId, messageId);
 
   const removed = await db
     .delete(messageReactions)

@@ -16,11 +16,8 @@ import {
   type ChannelPermission,
   type Permission
 } from '@sharkord/shared';
-import path from 'path';
 import { publishVoicePresence } from '../db/publishers';
 import { channelUserCan } from '../db/queries/channels';
-import { getFileNameById } from '../db/queries/files';
-import { getMessage } from '../db/queries/messages';
 import {
   deletePluginUserData,
   getPluginUserData,
@@ -29,7 +26,6 @@ import {
 import { getRole, getRoles, userCan } from '../db/queries/roles';
 import { getPublicUserById, getPublicUsers } from '../db/queries/users';
 import { getPluginVoiceRuntime } from '../helpers/get-plugin-voice-runtime';
-import { PUBLIC_PATH } from '../helpers/paths';
 import { canUseCapability } from '../helpers/plugin-capability-access';
 import { updateUserProfile } from '../helpers/update-user-profile';
 import {
@@ -45,6 +41,7 @@ import { createPluginMessage } from './actions/create-plugin-message';
 import { createPluginWebRtcTransport } from './actions/create-plugin-webrtc-transport';
 import { deletePluginMessage } from './actions/delete-plugin-message';
 import { editPluginMessage } from './actions/edit-plugin-message';
+import { getPluginFilePath } from './actions/get-plugin-file-path';
 import {
   banPluginUser,
   kickPluginUser,
@@ -67,6 +64,7 @@ import {
   removePluginReaction
 } from './actions/react-plugin-message';
 import {
+  getPluginMessage,
   listPluginMessages,
   type TListPluginMessagesOptions
 } from './actions/read-plugin-messages';
@@ -263,12 +261,13 @@ const createUnloadContext = ({
     setComponents: async (messageId, components) =>
       setPluginMessageComponents(pluginId, messageId, components),
     delete: async (messageId) => deletePluginMessage({ pluginId, messageId }),
-    get: async (messageId: number) => getMessage(messageId),
+    get: async (messageId: number) => getPluginMessage(pluginId, messageId),
     list: async (options: TListPluginMessagesOptions) =>
-      listPluginMessages(options),
-    pin: async (messageId: number) => setPluginMessagePinned(messageId, true),
+      listPluginMessages(pluginId, options),
+    pin: async (messageId: number) =>
+      setPluginMessagePinned(pluginId, messageId, true),
     unpin: async (messageId: number) =>
-      setPluginMessagePinned(messageId, false),
+      setPluginMessagePinned(pluginId, messageId, false),
     react: async (messageId: number, emoji: string) =>
       addPluginReaction(pluginId, messageId, emoji),
     unreact: async (messageId: number, emoji: string) =>
@@ -425,11 +424,7 @@ const createContext = (deps: TContextDependencies): PluginContext => {
       delete: async (emojiId) => deletePluginEmoji(emojiId)
     },
     files: {
-      getPath: async (fileId: number) => {
-        const file = await getFileNameById(fileId);
-
-        return file ? path.join(PUBLIC_PATH, file.name) : undefined;
-      }
+      getPath: async (fileId: number) => getPluginFilePath(pluginId, fileId)
     },
     categories: {
       list: async () => listPluginCategories(),

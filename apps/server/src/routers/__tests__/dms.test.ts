@@ -5,12 +5,23 @@ import {
 } from '@sharkord/shared';
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
+import fs from 'fs/promises';
+import path from 'path';
 import { initTest } from '../../__tests__/helpers';
 import { loadMockedPlugins, resetPluginMocks } from '../../__tests__/mocks';
 import { tdb } from '../../__tests__/setup';
 import { getChannelsReadStatesForUser } from '../../db/queries/channels';
-import { directMessages, messages, settings, users } from '../../db/schema';
+import {
+  directMessages,
+  files,
+  messages,
+  settings,
+  users
+} from '../../db/schema';
+import { fileManager } from '../../helpers/file-manager';
+import { PUBLIC_PATH, UPLOADS_PATH } from '../../helpers/paths';
 import { pluginManager } from '../../plugins';
+import { eventBus } from '../../plugins/event-bus';
 import { pubsub } from '../../utils/pubsub';
 
 describe('dms router', () => {
@@ -910,5 +921,259 @@ describe('plugin conversations', () => {
         ])
       ]);
     });
+  });
+});
+
+// seed: channel 3 is the direct message between user 3 and user 4, and
+// message 2 and the file dm.txt are in it
+describe('privacy of direct messages from plugins', () => {
+  const DM_CHANNEL_ID = 3;
+  const DM_MESSAGE_ID = 2;
+
+  const invokerCtx: TInvokerContext = {
+    userId: 1,
+    source: 'api',
+    currentVoiceChannelId: undefined,
+    locale: DEFAULT_LOCALE
+  };
+
+  const run = (
+    pluginId: string,
+    name: string,
+    args: Record<string, unknown> = {}
+  ) => pluginManager.executeCommand(pluginId, name, invokerCtx, args);
+
+  beforeEach(async () => {
+    await loadMockedPlugins();
+    await resetPluginMocks();
+  });
+
+  test('should not tell any plugin about activity in a direct message', async () => {
+    const received: { channelId?: number }[] = [];
+    const events = [
+      'message:created',
+      'message:updated',
+      'message:deleted',
+      'message:pinned',
+      'reaction:added'
+    ] as const;
+
+    for (const event of events) {
+      eventBus.register('privacy-listener', event, (payload) => {
+        received.push(payload);
+      });
+    }
+
+    // routes do not await the emit, so the spy is what lets the test wait for
+    // every handler to have run
+    const emit = spyOn(eventBus, 'emit');
+    const settle = () =>
+      Promise.all(emit.mock.results.map(({ value }) => value));
+
+    const { caller } = await initTest(1);
+    const { channelId } = await caller.dms.open({ userId: 2 });
+
+    await caller.messages.send({
+      channelId,
+      content: '<p>secret</p>',
+      files: []
+    });
+
+    const sent = await caller.messages.get({
+      channelId,
+      cursor: null,
+      limit: 1
+    });
+    const messageId = sent.messages[0]!.id;
+
+    await caller.messages.edit({ messageId, content: '<p>edited</p>' });
+    await caller.messages.toggleReaction({ messageId, emoji: 'wave' });
+    await caller.messages.setPinned({ messageId, pinned: true });
+    await caller.messages.delete({ messageId });
+    await settle();
+
+    expect(received).toEqual([]);
+
+    await caller.messages.send({
+      channelId: 1,
+      content: '<p>public</p>',
+      files: []
+    });
+    await settle();
+
+    expect(received).toEqual([expect.objectContaining({ channelId: 1 })]);
+
+    eventBus.unload('privacy-listener');
+  });
+
+  test('should not run message hooks on a direct message', async () => {
+    await pluginManager.load('plugin-before-message-save');
+
+    const { caller } = await initTest(3);
+
+    await caller.messages.send({
+      channelId: DM_CHANNEL_ID,
+      content: '<p>rejectme rewriteme</p>',
+      files: []
+    });
+
+    const page = await caller.messages.get({
+      channelId: DM_CHANNEL_ID,
+      cursor: null,
+      limit: 1
+    });
+
+    expect(page.messages[0]!.content).toBe('<p>rejectme rewriteme</p>');
+  });
+
+  test('should not run reaction hooks on a direct message', async () => {
+    await pluginManager.load('plugin-before-message-save');
+
+    // seeded members may not react, so the owner opens a conversation of its own
+    const { caller } = await initTest(1);
+    const { channelId } = await caller.dms.open({ userId: 2 });
+
+    await caller.messages.send({ channelId, content: '<p>hi</p>', files: [] });
+
+    const sent = await caller.messages.get({
+      channelId,
+      cursor: null,
+      limit: 1
+    });
+
+    await caller.messages.toggleReaction({
+      messageId: sent.messages[0]!.id,
+      emoji: 'no_entry'
+    });
+
+    const page = await caller.messages.get({
+      channelId,
+      cursor: null,
+      limit: 1
+    });
+
+    expect(page.messages[0]!.reactions.map(({ emoji }) => emoji)).toEqual([
+      'no_entry'
+    ]);
+  });
+
+  test('should not run file hooks on an attachment of a direct message', async () => {
+    await pluginManager.load('plugin-before-file-save');
+
+    const fileName = `dm-attachment-${Date.now()}.txt`;
+    const sourcePath = path.join(UPLOADS_PATH, fileName);
+
+    await fs.writeFile(sourcePath, 'private content');
+
+    const { size } = await fs.stat(sourcePath);
+    const tempFile = await fileManager.addTemporaryFile({
+      filePath: sourcePath,
+      size,
+      originalName: fileName,
+      userId: 3
+    });
+
+    const { caller } = await initTest(3);
+
+    await caller.messages.send({
+      channelId: DM_CHANNEL_ID,
+      content: '<p>attached</p>',
+      files: [tempFile.id]
+    });
+
+    const saved = await tdb
+      .select({ name: files.name })
+      .from(files)
+      .where(eq(files.originalName, fileName))
+      .get();
+    const savedPath = path.join(PUBLIC_PATH, saved!.name);
+
+    expect(await fs.readFile(savedPath, 'utf-8')).toBe('private content');
+
+    await fs.unlink(savedPath);
+  });
+
+  test('should answer reads of a direct message as if it did not exist', async () => {
+    await pluginManager.load('plugin-message-actions');
+
+    expect(
+      await run('plugin-message-actions', 'list-messages', {
+        channelId: DM_CHANNEL_ID
+      })
+    ).toMatchObject({ count: 0 });
+
+    expect(
+      await run('plugin-message-actions', 'get-message', {
+        messageId: DM_MESSAGE_ID
+      })
+    ).toEqual({ found: false, content: null });
+  });
+
+  test('should not hand out the attachments of a direct message', async () => {
+    await pluginManager.load('plugin-b');
+
+    const file = await tdb
+      .select({ id: files.id })
+      .from(files)
+      .where(eq(files.originalName, 'dm.txt'))
+      .get();
+
+    expect(await run('plugin-b', 'read-file', { fileId: file!.id })).toEqual({
+      found: false
+    });
+  });
+
+  test('should not hand out a direct message channel', async () => {
+    await pluginManager.load('plugin-b');
+
+    const result = (await run('plugin-b', 'lookup', {
+      userId: 1,
+      channelId: DM_CHANNEL_ID,
+      categoryId: 1,
+      roleId: 1
+    })) as { channel?: string };
+
+    expect(result.channel).toBeUndefined();
+  });
+
+  test('should refuse pinning or reacting to a direct message', async () => {
+    await pluginManager.load('plugin-b');
+
+    await expect(
+      run('plugin-b', 'pin', { messageId: DM_MESSAGE_ID, pinned: true })
+    ).rejects.toThrow('Message not found');
+
+    await expect(
+      run('plugin-b', 'react', { messageId: DM_MESSAGE_ID, emoji: 'wave' })
+    ).rejects.toThrow('Message not found');
+  });
+
+  test('should still let a plugin read its own conversations', async () => {
+    await pluginManager.load('plugin-message-actions');
+
+    const { channelId } = (await run('plugin-message-actions', 'send-dm', {
+      userId: 1,
+      content: '<p>hello</p>'
+    })) as { channelId: number };
+
+    const list = (await run('plugin-message-actions', 'list-messages', {
+      channelId
+    })) as { contents: string[] };
+
+    expect(list.contents).toEqual(['<p>hello</p>']);
+  });
+
+  test('should keep a conversation with one plugin from the others', async () => {
+    await pluginManager.load('plugin-message-actions');
+    await pluginManager.load('plugin-b');
+
+    const { messageId } = (await run('plugin-message-actions', 'send-dm', {
+      userId: 1,
+      content: '<p>hello</p>'
+    })) as { messageId: number };
+
+    await expect(
+      run('plugin-b', 'react', { messageId, emoji: 'wave' })
+    ).rejects.toThrow('Message not found');
   });
 });
