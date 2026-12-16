@@ -60,6 +60,7 @@ export type TPluginMetadata = {
   version: string;
   avatarUrl?: string;
   directMessages: boolean;
+  settings: Record<string, unknown>;
 };
 
 export const assertSdkVersionCompatibility = (sdkVersion: number) => {

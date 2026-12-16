@@ -252,6 +252,16 @@ export const messageRenderers = [
   }
 ];
 
+const Greeting = () => {
+  const { greeting } = window.__SHARKORD_STORE__.hooks.useSettings();
+
+  return React.createElement(
+    'span',
+    { 'data-testid': 'e2e-plugin-greeting' },
+    String(greeting)
+  );
+};
+
 export const components = {
   message_author: [slotProps('message_author')],
   message_before_content: [slotProps('message_before_content')],
@@ -267,7 +277,11 @@ export const components = {
   server_dropdown: [slotProps('server_dropdown')],
   // the topbar is on screen for the whole session, unlike chat_actions which
   // needs a channel open first
-  topbar_right: [testable('e2e-plugin-topbar', 'topbar'), ActionButtons],
+  topbar_right: [
+    testable('e2e-plugin-topbar', 'topbar'),
+    ActionButtons,
+    Greeting
+  ],
   chat_actions: [testable('e2e-plugin-chat-action', 'chat action'), ChatAction],
   message_actions: [MessageAction],
   message_footer: [MessageFooter],

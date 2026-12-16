@@ -7,6 +7,16 @@ const onLoad = (ctx) => {
   // permissions test then restricts through the admin UI
   ctx.ui.enable();
 
+  ctx.settings.register([
+    {
+      key: 'greeting',
+      name: 'Greeting',
+      type: 'string',
+      defaultValue: 'hello',
+      public: true
+    }
+  ]);
+
   // declares a permission the moderator role does not hold, so the client can be
   // checked against a capability it may not use
   ctx.actions.register({

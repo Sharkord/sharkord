@@ -2,6 +2,7 @@ import type {
   TContractActions,
   TContractCommands,
   TContractPush,
+  TContractSettings,
   TContractUserData,
   TPluginActions,
   TPluginAttachment,
@@ -95,6 +96,14 @@ const usePush = <C extends TPluginContract = TPluginContract>(
  */
 const useUserData = <C extends TPluginContract = TPluginContract>() =>
   store.hooks.useUserData() as TPluginUserData<TContractUserData<C>>;
+
+/**
+ * The settings you registered with `public: true`, with their defaults filled
+ * in, so there is nothing to wait for. Re-renders when an admin changes one.
+ * Pass the contract to type them.
+ */
+const useSettings = <C extends TPluginContract = TPluginContract>() =>
+  store.hooks.useSettings() as TContractSettings<C>;
 
 /** react to changes in the current user's access to a declared plugin permission */
 const usePermission = (key: string) =>
@@ -266,6 +275,7 @@ export {
   useNotify,
   usePermission,
   usePush,
+  useSettings,
   useStoreSelector,
   useToast,
   useUserData,

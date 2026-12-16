@@ -12,6 +12,7 @@ import { createCachedSelector } from 're-reselect';
 // stable empty value, so a plugin with no tabs does not re-render its view on
 // every unrelated dispatch
 const DEFAULT_TABS: TPluginTab[] = [];
+const DEFAULT_SETTINGS: Record<string, unknown> = {};
 
 export const pluginMessageComponentsSelector = (state: IRootState) =>
   state.server.pluginMessageComponents;
@@ -45,6 +46,11 @@ export const pluginNamesSelector = createSelector(
     return map;
   }
 );
+
+export const pluginPublicSettingsByIdSelector = createCachedSelector(
+  pluginMetadataByIdSelector,
+  (metadata) => metadata?.settings ?? DEFAULT_SETTINGS
+)((_state, pluginId) => pluginId);
 
 export const pluginVersionByIdSelector = createCachedSelector(
   pluginMetadataByIdSelector,

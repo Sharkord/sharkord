@@ -496,6 +496,7 @@ export type TPluginHooks = {
   useDialog: () => TPluginDialog;
   usePush: (handler: (data: unknown) => void) => void;
   useUserData: () => TPluginUserData;
+  useSettings: () => Record<string, unknown>;
   useCanUse: (type: PluginCapabilityType, name: string) => boolean;
   useHotkey: (
     action: TPluginHotkeyAction,

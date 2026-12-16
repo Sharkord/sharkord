@@ -1,6 +1,7 @@
 import type { PluginSettings } from '@sharkord/plugin-sdk';
 import {
   getSettingValueError,
+  isPublicSetting,
   isReferenceSetting,
   isSecretSetting,
   type TPluginSettingDefinition,
@@ -22,7 +23,8 @@ class PluginSettingsManager {
 
   constructor(
     private readonly pluginLogger: PluginLogger,
-    private readonly stateStore: PluginStateStore
+    private readonly stateStore: PluginStateStore,
+    private readonly onPublicChange: () => void
   ) {}
 
   private loadFromDb = async (
@@ -107,6 +109,14 @@ class PluginSettingsManager {
     await this.saveToDb(pluginId, values);
 
     eventBus.emitTo(pluginId, 'setting:set', { key, value });
+
+    const definition = this.settingDefinitions
+      .get(pluginId)
+      ?.find((d) => d.key === key);
+
+    if (definition && isPublicSetting(definition)) {
+      this.onPublicChange();
+    }
   };
 
   public register = async (
@@ -124,6 +134,20 @@ class PluginSettingsManager {
 
     // persisted back so a newly added default exists in the database too
     await this.saveToDb(pluginId, merged);
+
+    for (const definition of definitions) {
+      if (definition.public && isSecretSetting(definition)) {
+        this.pluginLogger.log(
+          pluginId,
+          'error',
+          `Setting '${definition.key}' is a secret and is never sent to clients, \`public\` is ignored.`
+        );
+      }
+    }
+
+    if (definitions.some(isPublicSetting)) {
+      this.onPublicChange();
+    }
 
     this.pluginLogger.log(
       pluginId,
@@ -240,6 +264,20 @@ class PluginSettingsManager {
       `Setting '${key}' updated to:`,
       isSecretSetting(definition) ? '****' : value
     );
+  };
+
+  public getPublicValues = (pluginId: string): Record<string, unknown> => {
+    const definitions = this.settingDefinitions.get(pluginId) ?? [];
+    const values = this.settingValues.get(pluginId) ?? {};
+    const visible: Record<string, unknown> = {};
+
+    for (const definition of definitions) {
+      if (!isPublicSetting(definition)) continue;
+
+      visible[definition.key] = values[definition.key];
+    }
+
+    return visible;
   };
 
   public unload = (pluginId: string) => {

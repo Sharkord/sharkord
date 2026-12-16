@@ -24,7 +24,8 @@ const METADATA: TPluginMetadata[] = [
     description: 'first',
     version: '1.0.0',
     avatarUrl: 'https://example.com/a.png',
-    directMessages: false
+    directMessages: false,
+    settings: {}
   }
 ];
 

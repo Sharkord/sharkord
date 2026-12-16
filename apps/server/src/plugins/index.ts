@@ -102,7 +102,8 @@ class PluginManager {
 
   private readonly settingsManager = new PluginSettingsManager(
     this.pluginLogger,
-    this.stateStore
+    this.stateStore,
+    () => this.publishMetadata()
   );
 
   private readonly commandRegistry = new PluginRegistry<
@@ -350,7 +351,8 @@ class PluginManager {
       description: manifest.description,
       version: manifest.version,
       avatarUrl: manifest.logo,
-      directMessages: this.acceptsDirectMessages(pluginId)
+      directMessages: this.acceptsDirectMessages(pluginId),
+      settings: this.settingsManager.getPublicValues(pluginId)
     }));
 
   private publishMetadata = () => {

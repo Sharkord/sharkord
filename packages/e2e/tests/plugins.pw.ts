@@ -1627,3 +1627,38 @@ test('a user messages the plugin directly and gets its answer', async ({
 
   await expect(messageByText(page, `pong ${token}`)).toBeVisible();
 });
+
+test('a public setting reaches other users as soon as it is saved', async ({
+  page,
+  browser
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openServerSettings(page);
+  await settingsEntry(page, 'E2E Plugin').click();
+  await pluginTab(page, 'settings').click();
+
+  // the database outlives a single run, so each run saves a value of its own
+  const greeting = `hi ${Date.now()}`;
+  const field = page
+    .getByText('Greeting', { exact: true })
+    .locator('../../..')
+    .getByRole('textbox');
+
+  await withSecondClient(
+    browser,
+    MODERATOR.identity,
+    MODERATOR.password,
+    async (member) => {
+      const shown = member.getByTestId('e2e-plugin-greeting');
+
+      await expect(shown).toBeVisible();
+
+      await field.fill(greeting);
+      await page
+        .getByRole('button', { name: 'Save Changes', exact: true })
+        .click();
+
+      await expect(shown).toHaveText(greeting);
+    }
+  );
+});

@@ -7,7 +7,8 @@ const onLoad = async (ctx) => {
       name: 'Greeting Message',
       description: 'The message to display when someone joins',
       type: 'string',
-      defaultValue: 'Hello!'
+      defaultValue: 'Hello!',
+      public: true
     },
     {
       key: 'maxRetries',
@@ -28,7 +29,8 @@ const onLoad = async (ctx) => {
       name: 'API Key',
       description: 'Credential for the upstream service',
       type: 'secret',
-      defaultValue: ''
+      defaultValue: '',
+      public: true
     },
     {
       key: 'mode',

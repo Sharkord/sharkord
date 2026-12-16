@@ -3,8 +3,10 @@ import {
   DEFAULT_LOCALE,
   DEFAULT_MESSAGES_LIMIT,
   FileSaveType,
+  ServerEvents,
   STORAGE_MIN_QUOTA_PER_USER,
-  type TInvokerContext
+  type TInvokerContext,
+  type TPluginMetadata
 } from '@sharkord/shared';
 import {
   afterEach,
@@ -26,6 +28,7 @@ import { files, messages, pluginData, settings } from '../../db/schema';
 import { fileManager } from '../../helpers/file-manager';
 import { PLUGINS_PATH, PUBLIC_PATH, UPLOADS_PATH } from '../../helpers/paths';
 import { getPluginDataPath } from '../../helpers/plugin-paths';
+import { pubsub } from '../../utils/pubsub';
 import { handleSocketClose, trackUserSocket } from '../../utils/wss';
 import { deletePluginMessage } from '../actions/delete-plugin-message';
 import { eventBus } from '../event-bus';
@@ -585,7 +588,8 @@ export { onLoad, onUnload };
         description: 'Plugin B with commands',
         version: '1.2.3',
         avatarUrl: 'https://example.com/logo.png',
-        directMessages: false
+        directMessages: false,
+        settings: {}
       });
     });
 
@@ -1201,6 +1205,108 @@ export { onLoad, onUnload };
       ).rejects.toThrow('expects a string');
 
       expect(emitted).toBe(0);
+    });
+  });
+
+  describe('public settings', () => {
+    const publicSettingsOf = (pluginId: string) => {
+      const metadata = pluginManager
+        .getActivePluginMetadata()
+        .find((entry) => entry.pluginId === pluginId);
+
+      return metadata?.settings;
+    };
+
+    // resolves with the settings of the next metadata publish, which a
+    // `settings.set` from the plugin sends only after it has been persisted
+    const nextPublishedSettings = (pluginId: string) =>
+      new Promise<unknown>((resolve) => {
+        spyOn(pubsub, 'publish').mockImplementation(((
+          event: ServerEvents,
+          payload: TPluginMetadata[]
+        ) => {
+          if (event !== ServerEvents.PLUGIN_METADATA_CHANGE) return;
+
+          const metadata = payload.find((entry) => entry.pluginId === pluginId);
+
+          resolve(metadata?.settings);
+        }) as typeof pubsub.publish);
+      });
+
+    test('should send clients only the settings marked public', async () => {
+      await pluginManager.load('plugin-with-settings');
+
+      expect(publicSettingsOf('plugin-with-settings')).toEqual({
+        greeting: 'Hello!'
+      });
+    });
+
+    test('should never send a secret, even marked public', async () => {
+      await pluginManager.load('plugin-with-settings');
+
+      await pluginManager.updatePluginSetting(
+        'plugin-with-settings',
+        'apiKey',
+        'token-123'
+      );
+
+      expect(publicSettingsOf('plugin-with-settings')).not.toHaveProperty(
+        'apiKey'
+      );
+      expect(
+        pluginManager
+          .getLogs('plugin-with-settings')
+          .some(({ message }) =>
+            message.includes("Setting 'apiKey' is a secret")
+          )
+      ).toBe(true);
+    });
+
+    test('should republish when an admin changes a public setting', async () => {
+      await pluginManager.load('plugin-with-settings');
+
+      const published = nextPublishedSettings('plugin-with-settings');
+
+      await pluginManager.updatePluginSetting(
+        'plugin-with-settings',
+        'greeting',
+        'Hi'
+      );
+
+      expect(await published).toEqual({ greeting: 'Hi' });
+    });
+
+    test('should republish when the plugin changes a public setting', async () => {
+      await pluginManager.load('plugin-with-settings');
+
+      const published = nextPublishedSettings('plugin-with-settings');
+
+      await pluginManager.executeCommand(
+        'plugin-with-settings',
+        'set-greeting',
+        mockInvokerCtx,
+        { value: 'From the plugin' }
+      );
+
+      expect(await published).toEqual({ greeting: 'From the plugin' });
+    });
+
+    test('should not republish for a setting that is not public', async () => {
+      await pluginManager.load('plugin-with-settings');
+
+      const publish = spyOn(pubsub, 'publish');
+
+      await pluginManager.updatePluginSetting(
+        'plugin-with-settings',
+        'maxRetries',
+        5
+      );
+
+      expect(
+        publish.mock.calls.some(
+          ([event]) => event === ServerEvents.PLUGIN_METADATA_CHANGE
+        )
+      ).toBe(false);
     });
   });
 
