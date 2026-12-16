@@ -1606,6 +1606,122 @@ export { onLoad, onUnload };
     });
   });
 
+  describe('searching messages', () => {
+    const send = async (channelId: number, content: string) => {
+      const { messageId } = (await pluginManager.executeCommand(
+        'plugin-message-actions',
+        'send-message',
+        mockInvokerCtx,
+        { channelId, content }
+      )) as { messageId: number };
+
+      return messageId;
+    };
+
+    const search = async (args: Record<string, unknown>) =>
+      (await pluginManager.executeCommand(
+        'plugin-message-actions',
+        'search-messages',
+        mockInvokerCtx,
+        args
+      )) as { ids: number[]; createdAt: number[] };
+
+    beforeEach(async () => {
+      await pluginManager.load('plugin-message-actions');
+    });
+
+    test('should find messages by their text, ignoring case, newest first', async () => {
+      const older = await send(1, 'The Quarterly Report is late');
+      const newer = await send(1, 'quarterly report attached');
+
+      await send(1, 'nothing to see');
+      await tdb
+        .update(messages)
+        .set({ createdAt: 1000 })
+        .where(eq(messages.id, older));
+
+      const result = await search({ query: 'QUARTERLY report' });
+
+      expect(result.ids).toEqual([newer, older]);
+    });
+
+    // the stored content is html, a match must be in what people read
+    test('should not match the markup around the text', async () => {
+      await send(1, '<p><strong>bold</strong> words</p>');
+
+      const result = await search({ query: 'strong' });
+
+      expect(result.ids).toEqual([]);
+    });
+
+    test('should search private channels too', async () => {
+      const messageId = await send(5, 'restricted roadmap');
+
+      const result = await search({ query: 'roadmap' });
+
+      expect(result.ids).toEqual([messageId]);
+    });
+
+    test('should narrow the search to one channel', async () => {
+      await send(1, 'release notes in general');
+      const restricted = await send(5, 'release notes in restricted');
+
+      const result = await search({ query: 'release notes', channelId: 5 });
+
+      expect(result.ids).toEqual([restricted]);
+    });
+
+    test('should page backwards with before', async () => {
+      const older = await send(1, 'paged match one');
+      const newer = await send(1, 'paged match two');
+
+      await tdb
+        .update(messages)
+        .set({ createdAt: 1000 })
+        .where(eq(messages.id, older));
+
+      const firstPage = await search({ query: 'paged match', limit: 1 });
+      const secondPage = await search({
+        query: 'paged match',
+        limit: 1,
+        before: firstPage.createdAt[0]
+      });
+
+      expect(firstPage.ids).toEqual([newer]);
+      expect(secondPage.ids).toEqual([older]);
+    });
+
+    // the cap is enforced by the server, not trusted from the plugin
+    test('should clamp an absurd limit', async () => {
+      for (let i = 0; i < 30; i++) {
+        await send(1, `bulk match ${i}`);
+      }
+
+      const result = await search({ query: 'bulk match', limit: 100000 });
+
+      expect(result.ids).toHaveLength(25);
+    });
+
+    test('should refuse a query that is too short or too long', async () => {
+      await expect(search({ query: ' a ' })).rejects.toThrow(
+        'A search needs between 2 and 24 characters.'
+      );
+      await expect(search({ query: 'x'.repeat(25) })).rejects.toThrow(
+        'A search needs between 2 and 24 characters.'
+      );
+    });
+
+    test('should work while search is turned off for users', async () => {
+      await tdb.update(settings).set({ enableSearch: false });
+
+      const messageId = await send(1, 'still searchable');
+
+      const result = await search({ query: 'still searchable' });
+
+      expect(result.ids).toEqual([messageId]);
+    });
+  });
+
   describe('onUpgrade', () => {
     const MANIFEST = path.join(PLUGINS_PATH, 'plugin-upgrade', 'manifest.json');
 

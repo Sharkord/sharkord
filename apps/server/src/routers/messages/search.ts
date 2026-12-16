@@ -1,52 +1,22 @@
-import {
-  getPlainTextFromHtml,
-  RateLimiter,
-  type TFile
-} from '@sharkord/shared';
+import { RateLimiter, type TFile } from '@sharkord/shared';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db';
 import { getChannelsForUser } from '../../db/queries/channels';
+import {
+  buildCaseInsensitiveGlob,
+  SEARCH_QUERY_MAX_LENGTH,
+  SEARCH_QUERY_MIN_LENGTH,
+  searchMessages
+} from '../../db/queries/search-messages';
 import { getSettings } from '../../db/queries/server';
 import { channels, files, messageFiles, messages } from '../../db/schema';
 import { attachFileToken } from '../../helpers/files-crypto';
 import { invariant } from '../../utils/invariant';
 import { protectedProcedure } from '../../utils/trpc';
 
-// this search is pretty basic and it CAN be optimized, however it might not be worth it
-// some things things we can do:
-// check https://sqlite.org/fts5.html for full text search capabilities, but it might be an overkill and add complexity to the codebase
-// save an already pre-processed plain text version of the message content in the database to avoid having to do it in JS and speed up the search (this would require updating the existing messages and keeping it in sync for new messages, but it would make the search much faster and more accurate)
-// for files the same applies, we could save a pre-processed version of the original name in lowercase to speed up the search and make it more accurate
-// however, the quick test I did with close to 10k messages the request was taking around 4-8 ms, which is more than good enough
-
-const SEARCH_QUERY_MIN_LENGTH = 2; // minimum length for search query to prevent too broad searches
-const SEARCH_QUERY_MAX_LENGTH = 24; // maximum length for search query to prevent performance issues and potential abuse
-const MESSAGE_FETCH_MULTIPLIER = 4; // multiplier to fetch more messages than requested to account for filtering after fetching from the database
-const MAX_MESSAGE_FETCH_LIMIT = 100; // absolute maximum number of messages to fetch from the database before filtering, to prevent performance issues
-
 const MESSAGES_LIMIT = 25;
 const FILES_LIMIT = 25;
-
-const GLOB_SPECIAL_CHARS = new Set(['*', '?', '[']);
-
-const buildCaseInsensitiveGlob = (value: string) => {
-  let pattern = '';
-
-  for (const char of value) {
-    const upper = char.toUpperCase();
-
-    if (upper !== char && [...upper].length === 1) {
-      pattern += `[${char}${upper}]`;
-    } else if (GLOB_SPECIAL_CHARS.has(char)) {
-      pattern += `[${char}]`;
-    } else {
-      pattern += char;
-    }
-  }
-
-  return `*${pattern}*`;
-};
 
 const searchMessagesRoute = protectedProcedure
   .meta({ rateLimit: RateLimiter.SEARCH })
@@ -82,29 +52,15 @@ const searchMessagesRoute = protectedProcedure
       };
     }
 
-    const globPattern = buildCaseInsensitiveGlob(input.query);
-    const messageFetchLimit = Math.min(
-      MESSAGES_LIMIT * MESSAGE_FETCH_MULTIPLIER,
-      MAX_MESSAGE_FETCH_LIMIT
-    );
-
-    const [messageRows, fileRows] = await Promise.all([
-      db
-        .select({
-          message: messages,
-          channelName: channels.name,
-          channelIsDm: channels.isDm
-        })
-        .from(messages)
-        .innerJoin(channels, eq(channels.id, messages.channelId))
-        .where(
-          and(
-            inArray(messages.channelId, accessibleChannelIds),
-            sql`${messages.content} GLOB ${globPattern}`
-          )
-        )
-        .orderBy(desc(messages.createdAt))
-        .limit(messageFetchLimit),
+    const [
+      { matches: matchedMessages, truncated: messagesTruncated },
+      fileRows
+    ] = await Promise.all([
+      searchMessages({
+        query: input.query,
+        channelIds: accessibleChannelIds,
+        limit: MESSAGES_LIMIT
+      }),
       db
         .select({
           file: files,
@@ -122,32 +78,12 @@ const searchMessagesRoute = protectedProcedure
         .where(
           and(
             inArray(messages.channelId, accessibleChannelIds),
-            sql`${files.originalName} GLOB ${globPattern}`
+            sql`${files.originalName} GLOB ${buildCaseInsensitiveGlob(input.query)}`
           )
         )
         .orderBy(desc(messages.createdAt))
         .limit(FILES_LIMIT)
     ]);
-
-    const matchedMessages = messageRows
-      .map((row) => {
-        const plainContent = getPlainTextFromHtml(
-          row.message.content ?? ''
-        ).trim();
-
-        return {
-          ...row,
-          plainContent
-        };
-      })
-      .filter((row) => {
-        if (!row.plainContent) {
-          return false;
-        }
-
-        return row.plainContent.toLowerCase().includes(input.query);
-      })
-      .slice(0, MESSAGES_LIMIT);
 
     const matchedMessageIds = matchedMessages.map((row) => row.message.id);
 
@@ -211,10 +147,7 @@ const searchMessagesRoute = protectedProcedure
       };
     });
 
-    const truncated =
-      messageRows.length >= messageFetchLimit ||
-      fileRows.length >= FILES_LIMIT ||
-      matchedMessages.length >= MESSAGES_LIMIT;
+    const truncated = messagesTruncated || fileRows.length >= FILES_LIMIT;
 
     return {
       messages: matchedMessagesWithFiles,

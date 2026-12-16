@@ -1109,6 +1109,31 @@ describe('privacy of direct messages from plugins', () => {
     ).toEqual({ found: false, content: null });
   });
 
+  test('should never find a direct message in a search', async () => {
+    await pluginManager.load('plugin-message-actions');
+
+    const { caller } = await initTest(3);
+
+    await caller.messages.send({
+      channelId: DM_CHANNEL_ID,
+      content: '<p>private needle</p>',
+      files: []
+    });
+
+    expect(
+      await run('plugin-message-actions', 'search-messages', {
+        query: 'private needle'
+      })
+    ).toEqual({ ids: [], createdAt: [] });
+
+    expect(
+      await run('plugin-message-actions', 'search-messages', {
+        query: 'private needle',
+        channelId: DM_CHANNEL_ID
+      })
+    ).toEqual({ ids: [], createdAt: [] });
+  });
+
   test('should not hand out the attachments of a direct message', async () => {
     await pluginManager.load('plugin-b');
 

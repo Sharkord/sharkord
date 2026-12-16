@@ -137,6 +137,30 @@ const onLoad = (ctx) => {
 
   ctx.commands.register({
     requiresPermission: null,
+    name: 'search-messages',
+    description: 'Search messages',
+    args: [
+      { name: 'query', type: 'string', required: true },
+      { name: 'channelId', type: 'number', required: false },
+      { name: 'limit', type: 'number', required: false },
+      { name: 'before', type: 'number', required: false }
+    ],
+    async executes(invokerCtx, args) {
+      const messages = await ctx.messages.search(args.query, {
+        channelId: args.channelId,
+        limit: args.limit,
+        before: args.before
+      });
+
+      return {
+        ids: messages.map((message) => message.id),
+        createdAt: messages.map((message) => message.createdAt)
+      };
+    }
+  });
+
+  ctx.commands.register({
+    requiresPermission: null,
     name: 'get-message',
     description: 'Read one message',
     args: [{ name: 'messageId', type: 'number', required: true }],

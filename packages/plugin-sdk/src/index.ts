@@ -693,8 +693,8 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
     react(messageId: number, emoji: string): Promise<void>;
     unreact(messageId: number, emoji: string): Promise<void>;
     /**
-     * Newest first. `before` is a message id to page backwards from, so a
-     * second call passes the last id it received.
+     * Newest first. `before` is a `createdAt` to page backwards from, so a
+     * second call passes the `createdAt` of the last message it received.
      */
     list(options: {
       channelId: number;
@@ -702,6 +702,18 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
       before?: number;
       parentMessageId?: number;
     }): Promise<TJoinedMessage[]>;
+    /**
+     * Finds messages whose text contains `query`, ignoring case, newest first.
+     * The query needs between 2 and 24 characters. Direct messages are never
+     * searched, not even the plugin's own conversations, which `list` reads.
+     *
+     * `limit` defaults to and is capped at 25. `before` is a `createdAt` to
+     * page backwards from, like `list`.
+     */
+    search(
+      query: string,
+      options?: { channelId?: number; limit?: number; before?: number }
+    ): Promise<TJoinedMessage[]>;
   };
 
   /**

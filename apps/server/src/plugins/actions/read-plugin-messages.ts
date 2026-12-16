@@ -5,8 +5,22 @@ import {
   getMessage,
   joinMessagesWithRelations
 } from '../../db/queries/messages';
-import { messages } from '../../db/schema';
+import {
+  SEARCH_QUERY_MAX_LENGTH,
+  SEARCH_QUERY_MIN_LENGTH,
+  searchMessages
+} from '../../db/queries/search-messages';
+import { channels, messages } from '../../db/schema';
+import { invariant } from '../../utils/invariant';
 import { canPluginSeeChannel } from './plugin-channel-access';
+
+const SEARCH_RESULTS_LIMIT = 25;
+
+type TSearchPluginMessagesOptions = {
+  channelId?: number;
+  limit?: number;
+  before?: number;
+};
 
 type TListPluginMessagesOptions = {
   channelId: number;
@@ -64,5 +78,52 @@ const getPluginMessage = async (
   return visible ? message : undefined;
 };
 
-export { getPluginMessage, listPluginMessages };
-export type { TListPluginMessagesOptions };
+const searchPluginMessages = async (
+  query: string,
+  {
+    channelId,
+    limit = SEARCH_RESULTS_LIMIT,
+    before
+  }: TSearchPluginMessagesOptions = {}
+): Promise<TJoinedMessage[]> => {
+  const normalizedQuery = query.trim().toLowerCase();
+
+  invariant(
+    normalizedQuery.length >= SEARCH_QUERY_MIN_LENGTH &&
+      normalizedQuery.length <= SEARCH_QUERY_MAX_LENGTH,
+    {
+      code: 'BAD_REQUEST',
+      message: `A search needs between ${SEARCH_QUERY_MIN_LENGTH} and ${SEARCH_QUERY_MAX_LENGTH} characters.`
+    }
+  );
+
+  const conditions = [eq(channels.isDm, false)];
+
+  if (channelId !== undefined) {
+    conditions.push(eq(channels.id, channelId));
+  }
+
+  const searchable = await db
+    .select({ id: channels.id })
+    .from(channels)
+    .where(and(...conditions));
+
+  if (searchable.length === 0) return [];
+
+  const safeLimit = Math.min(
+    Math.max(Math.trunc(limit) || 1, 1),
+    SEARCH_RESULTS_LIMIT
+  );
+
+  const { matches } = await searchMessages({
+    query: normalizedQuery,
+    channelIds: searchable.map(({ id }) => id),
+    limit: safeLimit,
+    before
+  });
+
+  return joinMessagesWithRelations(matches.map(({ message }) => message));
+};
+
+export { getPluginMessage, listPluginMessages, searchPluginMessages };
+export type { TListPluginMessagesOptions, TSearchPluginMessagesOptions };
