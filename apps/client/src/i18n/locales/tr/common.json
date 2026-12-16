@@ -111,6 +111,7 @@
   "searchResults": "Arama sonuçları ({{count}})",
   "wasReactedBy": "tepki verenler: {{reacters}}.",
   "andMore": "ve {{count}} kişi daha",
+  "pluginUnavailable": "Bu eklenti şu anda kullanılamıyor",
   "typeAMessage": "Bir mesaj yazın...",
   "messageChannel": "\"{{name}}\" kanalına mesaj gönder",
   "toggleParticipants": "Katılımcıları göster/gizle",

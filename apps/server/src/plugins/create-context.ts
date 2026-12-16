@@ -70,6 +70,7 @@ import {
   listPluginMessages,
   type TListPluginMessagesOptions
 } from './actions/read-plugin-messages';
+import { sendPluginDirectMessage } from './actions/send-plugin-direct-message';
 import { sendPluginVoiceReaction } from './actions/send-plugin-voice-reaction';
 import { setPluginMessageComponents } from './actions/set-plugin-message-components';
 import {
@@ -111,6 +112,7 @@ type TContextDependencies = {
   registerPermissions: PluginContext['permissions']['register'];
   registerAction: PluginContext['actions']['register'];
   registerCommand: PluginContext['commands']['register'];
+  registerDirectMessageHandler: PluginContext['dms']['onMessage'];
   registerSettings: PluginContext['settings']['register'];
   registerBeforeFileSave: PluginContext['hooks']['onBeforeFileSave'];
   registerBeforeMessageSave: PluginContext['hooks']['onBeforeMessageSave'];
@@ -311,6 +313,11 @@ const createContext = (deps: TContextDependencies): PluginContext => {
     },
     actions: { register: deps.registerAction },
     commands: { register: deps.registerCommand },
+    dms: {
+      onMessage: deps.registerDirectMessageHandler,
+      send: async (userId, content, options) =>
+        sendPluginDirectMessage(pluginId, userId, content, options)
+    },
     settings: { register: deps.registerSettings },
     hooks: {
       onBeforeFileSave: deps.registerBeforeFileSave,

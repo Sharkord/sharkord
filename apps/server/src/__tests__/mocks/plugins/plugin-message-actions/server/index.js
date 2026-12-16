@@ -1,6 +1,44 @@
 const onLoad = (ctx) => {
   ctx.logger.log('Plugin message actions loaded');
 
+  // users can message the plugin, and it answers in the same conversation
+  const stopDms = ctx.dms.onMessage(async (message) => {
+    await ctx.messages.send(
+      message.channelId,
+      `<p>echo: ${message.textContent}</p>`
+    );
+  });
+
+  ctx.commands.register({
+    requiresPermission: null,
+    name: 'send-dm',
+    description: 'Send a direct message to a user',
+    args: [
+      {
+        name: 'userId',
+        type: 'number',
+        required: true
+      },
+      {
+        name: 'content',
+        type: 'string',
+        required: true
+      }
+    ],
+    async executes(invokerCtx, args) {
+      return ctx.dms.send(args.userId, args.content);
+    }
+  });
+
+  ctx.commands.register({
+    requiresPermission: null,
+    name: 'stop-dms',
+    description: 'Stop taking direct messages',
+    async executes() {
+      stopDms();
+    }
+  });
+
   ctx.commands.register({
     requiresPermission: null,
     name: 'send-message',

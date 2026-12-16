@@ -111,6 +111,7 @@
   "searchResults": "Résultats de la recherche ({{count}})",
   "wasReactedBy": "{{reacters}} a réagi.",
   "andMore": "et {{count}} autres",
+  "pluginUnavailable": "Ce plugin n'est pas disponible pour le moment",
   "typeAMessage": "Écrivez un message...",
   "messageChannel": "Message dans « {{name}} »",
   "toggleParticipants": "Afficher/masquer les participants",

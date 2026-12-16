@@ -1,10 +1,16 @@
-import { ServerEvents } from '@sharkord/shared';
-import { describe, expect, test } from 'bun:test';
+import {
+  DEFAULT_LOCALE,
+  ServerEvents,
+  type TInvokerContext
+} from '@sharkord/shared';
+import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { initTest } from '../../__tests__/helpers';
+import { loadMockedPlugins, resetPluginMocks } from '../../__tests__/mocks';
 import { tdb } from '../../__tests__/setup';
 import { getChannelsReadStatesForUser } from '../../db/queries/channels';
-import { directMessages, settings } from '../../db/schema';
+import { directMessages, messages, settings, users } from '../../db/schema';
+import { pluginManager } from '../../plugins';
 import { pubsub } from '../../utils/pubsub';
 
 describe('dms router', () => {
@@ -106,6 +112,7 @@ describe('dms router', () => {
         payload: {
           channelId,
           userId: 2,
+          pluginId: null,
           lastMessageAt: expect.any(Number),
           closedAt: null
         }
@@ -115,6 +122,7 @@ describe('dms router', () => {
         payload: {
           channelId,
           userId: 1,
+          pluginId: null,
           lastMessageAt: expect.any(Number),
           closedAt: expect.any(Number)
         }
@@ -387,6 +395,7 @@ describe('dms router', () => {
         {
           channelId,
           userId: 2,
+          pluginId: null,
           lastMessageAt: expect.any(Number),
           closedAt: expect.any(Number)
         }
@@ -523,5 +532,383 @@ describe('direct message visibility', () => {
     await expect(caller.dms.close({ channelId: 1 })).rejects.toThrow(
       'Conversation not found'
     );
+  });
+});
+
+describe('plugin conversations', () => {
+  // plugin-message-actions takes direct messages and echoes every one back
+  const PLUGIN_ID = 'plugin-message-actions';
+
+  const invokerCtx: TInvokerContext = {
+    userId: 1,
+    source: 'api',
+    currentVoiceChannelId: undefined,
+    locale: DEFAULT_LOCALE
+  };
+
+  const runCommand = (name: string, args: Record<string, unknown> = {}) =>
+    pluginManager.executeCommand(PLUGIN_ID, name, invokerCtx, args);
+
+  const sendDm = async (userId: number, content: string) =>
+    (await runCommand('send-dm', { userId, content })) as {
+      channelId: number;
+      messageId: number;
+    };
+
+  const getConversation = async (userId: number, channelId: number) => {
+    const { initialData } = await initTest(userId);
+
+    return initialData.directMessages.find((dm) => dm.channelId === channelId);
+  };
+
+  const isVisible = (dm: { closedAt: number | null; lastMessageAt: number }) =>
+    dm.closedAt === null || dm.lastMessageAt > dm.closedAt;
+
+  const getRow = (channelId: number) =>
+    tdb
+      .select()
+      .from(directMessages)
+      .where(eq(directMessages.channelId, channelId))
+      .get();
+
+  beforeEach(async () => {
+    await loadMockedPlugins();
+    await resetPluginMocks();
+    await pluginManager.load(PLUGIN_ID);
+  });
+
+  describe('opening', () => {
+    test('should open a conversation with the plugin, shown to the user right away', async () => {
+      const { caller } = await initTest(1);
+
+      const published: unknown[] = [];
+
+      const subscription = pubsub
+        .subscribeFor(1, ServerEvents.CHANNEL_CREATE)
+        .subscribe({ next: (payload) => published.push(payload) });
+
+      const { channelId } = await caller.dms.openPlugin({
+        pluginId: PLUGIN_ID
+      });
+
+      subscription.unsubscribe();
+
+      expect(await getRow(channelId)).toEqual(
+        expect.objectContaining({
+          userOneId: 1,
+          userTwoId: null,
+          pluginId: PLUGIN_ID,
+          userOneClosedAt: null
+        })
+      );
+      expect(published).toEqual([expect.objectContaining({ id: channelId })]);
+      expect(await getConversation(1, channelId)).toEqual({
+        channelId,
+        userId: null,
+        pluginId: PLUGIN_ID,
+        lastMessageAt: expect.any(Number),
+        closedAt: null
+      });
+    });
+
+    test('should reuse the conversation and bring it back once closed', async () => {
+      const { caller } = await initTest(1);
+
+      const { channelId } = await caller.dms.openPlugin({
+        pluginId: PLUGIN_ID
+      });
+
+      await caller.dms.close({ channelId });
+
+      const reopened = await caller.dms.openPlugin({ pluginId: PLUGIN_ID });
+
+      expect(reopened.channelId).toBe(channelId);
+      expect((await getRow(channelId))!.userOneClosedAt).toBeNull();
+    });
+
+    test('should reject a user without the use plugins permission', async () => {
+      const { caller } = await initTest(2);
+
+      await expect(
+        caller.dms.openPlugin({ pluginId: PLUGIN_ID })
+      ).rejects.toThrow('Insufficient permissions');
+    });
+
+    test('should answer the same for a missing plugin and one that takes no messages', async () => {
+      const { caller } = await initTest(1);
+
+      await pluginManager.load('plugin-a');
+
+      await expect(
+        caller.dms.openPlugin({ pluginId: 'plugin-a' })
+      ).rejects.toThrow('Plugin not found');
+      await expect(
+        caller.dms.openPlugin({ pluginId: 'plugin-missing' })
+      ).rejects.toThrow('Plugin not found');
+    });
+
+    test('should reject a plugin that stopped taking messages', async () => {
+      const { caller } = await initTest(1);
+
+      await runCommand('stop-dms');
+
+      await expect(
+        caller.dms.openPlugin({ pluginId: PLUGIN_ID })
+      ).rejects.toThrow('Plugin not found');
+    });
+
+    test('should reject when direct messages are disabled', async () => {
+      const { caller } = await initTest(1);
+
+      await tdb.update(settings).set({ directMessagesEnabled: false });
+
+      await expect(
+        caller.dms.openPlugin({ pluginId: PLUGIN_ID })
+      ).rejects.toThrow('Direct messages are disabled on this server');
+    });
+
+    test('should reject an invalid plugin id', async () => {
+      const { caller } = await initTest(1);
+
+      await expect(caller.dms.openPlugin({ pluginId: '' })).rejects.toThrow();
+    });
+  });
+
+  describe('messaging the plugin', () => {
+    test('should deliver a user message to the plugin, which answers in the conversation', async () => {
+      const { caller } = await initTest(1);
+      const deliver = spyOn(pluginManager, 'deliverDirectMessage');
+
+      const { channelId } = await caller.dms.openPlugin({
+        pluginId: PLUGIN_ID
+      });
+
+      const messageId = await caller.messages.send({
+        channelId,
+        content: 'hello plugin',
+        files: []
+      });
+
+      expect(deliver).toHaveBeenCalledTimes(1);
+      expect(deliver).toHaveBeenCalledWith(PLUGIN_ID, {
+        messageId: messageId!,
+        channelId,
+        userId: 1,
+        content: 'hello plugin',
+        textContent: 'hello plugin',
+        parentMessageId: null,
+        replyToMessageId: null,
+        fileIds: []
+      });
+
+      // the route does not wait for the plugin, the test does
+      await deliver.mock.results[0]!.value;
+
+      const reply = await tdb
+        .select()
+        .from(messages)
+        .where(eq(messages.channelId, channelId))
+        .all();
+
+      expect(reply).toEqual([
+        expect.objectContaining({ userId: 1, pluginId: null }),
+        expect.objectContaining({
+          userId: null,
+          pluginId: PLUGIN_ID,
+          content: '<p>echo: hello plugin</p>'
+        })
+      ]);
+
+      // the plugin's own answer is never handed back to it
+      expect(deliver).toHaveBeenCalledTimes(1);
+    });
+
+    test('should not deliver messages from conversations between users', async () => {
+      const { caller } = await initTest(1);
+      const deliver = spyOn(pluginManager, 'deliverDirectMessage');
+
+      const { channelId } = await caller.dms.open({ userId: 2 });
+
+      await caller.messages.send({ channelId, content: 'hi', files: [] });
+
+      expect(deliver).not.toHaveBeenCalled();
+    });
+
+    test('should reject a message once the plugin stopped taking them', async () => {
+      const { caller } = await initTest(1);
+
+      const { channelId } = await caller.dms.openPlugin({
+        pluginId: PLUGIN_ID
+      });
+
+      await runCommand('stop-dms');
+
+      await expect(
+        caller.messages.send({ channelId, content: 'anyone?', files: [] })
+      ).rejects.toThrow('This plugin is not available.');
+    });
+
+    test('should reject a message once the plugin is disabled, keeping the history readable', async () => {
+      const { caller } = await initTest(1);
+
+      const { channelId } = await caller.dms.openPlugin({
+        pluginId: PLUGIN_ID
+      });
+
+      await pluginManager.togglePlugin(PLUGIN_ID, false);
+
+      await expect(
+        caller.messages.send({ channelId, content: 'anyone?', files: [] })
+      ).rejects.toThrow('This plugin is not available.');
+      await expect(
+        caller.messages.get({ channelId, cursor: null, limit: 50 })
+      ).resolves.toBeDefined();
+    });
+
+    test('should reject a reply from a user without the use plugins permission', async () => {
+      const { caller } = await initTest(2);
+
+      const { channelId } = await sendDm(2, 'hello');
+
+      await expect(
+        caller.messages.send({ channelId, content: 'hi', files: [] })
+      ).rejects.toThrow('Insufficient permissions');
+    });
+
+    test('should keep everyone else out of the conversation, the owner included', async () => {
+      const { channelId } = await sendDm(2, 'only for user 2');
+      const { caller } = await initTest(1);
+
+      await expect(
+        caller.messages.get({ channelId, cursor: null, limit: 50 })
+      ).rejects.toThrow('You are not a participant in this DM channel');
+      await expect(
+        caller.messages.send({ channelId, content: 'hi', files: [] })
+      ).rejects.toThrow('Insufficient channel permissions');
+    });
+  });
+
+  describe('the plugin sending', () => {
+    test('should create the conversation with the message, hidden until it arrives', async () => {
+      const { channelId, messageId } = await sendDm(2, '<p>welcome</p>');
+
+      const message = await tdb
+        .select()
+        .from(messages)
+        .where(eq(messages.id, messageId))
+        .get();
+
+      expect(message).toEqual(
+        expect.objectContaining({
+          channelId,
+          userId: null,
+          pluginId: PLUGIN_ID,
+          content: '<p>welcome</p>'
+        })
+      );
+      expect(isVisible((await getConversation(2, channelId))!)).toBe(true);
+    });
+
+    test('should leave no visible conversation when the message is rejected', async () => {
+      await expect(sendDm(2, '   ')).rejects.toThrow(
+        'Plugin message content cannot be empty.'
+      );
+
+      const row = await tdb
+        .select()
+        .from(directMessages)
+        .where(eq(directMessages.pluginId, PLUGIN_ID))
+        .get();
+
+      expect(isVisible((await getConversation(2, row!.channelId))!)).toBe(
+        false
+      );
+    });
+
+    test('should reuse the conversation and bring it back after the user closed it', async () => {
+      const { caller } = await initTest(1);
+
+      const { channelId } = await sendDm(1, 'first');
+
+      await caller.dms.close({ channelId });
+
+      expect(isVisible((await getConversation(1, channelId))!)).toBe(false);
+
+      await Bun.sleep(2);
+
+      const second = await sendDm(1, 'second');
+
+      expect(second.channelId).toBe(channelId);
+      expect(isVisible((await getConversation(1, channelId))!)).toBe(true);
+    });
+
+    test('should reject a missing or banned user', async () => {
+      await tdb.update(users).set({ banned: true }).where(eq(users.id, 2));
+
+      await expect(sendDm(999, 'hi')).rejects.toThrow('User not found');
+      await expect(sendDm(2, 'hi')).rejects.toThrow('User not found');
+    });
+
+    test('should reject when direct messages are disabled', async () => {
+      await tdb.update(settings).set({ directMessagesEnabled: false });
+
+      await expect(sendDm(1, 'hi')).rejects.toThrow(
+        'Direct messages are disabled on this server'
+      );
+    });
+
+    test('should refuse to send before the plugin takes messages, creating nothing', async () => {
+      await runCommand('stop-dms');
+
+      await expect(sendDm(1, 'hi')).rejects.toThrow(
+        'Register ctx.dms.onMessage before sending direct messages.'
+      );
+
+      const rows = await tdb
+        .select()
+        .from(directMessages)
+        .where(eq(directMessages.pluginId, PLUGIN_ID))
+        .all();
+
+      expect(rows).toEqual([]);
+    });
+
+    test('should refuse to post into a conversation between users', async () => {
+      // seeded channel 3 is the DM between users 3 and 4
+      await expect(
+        runCommand('send-message', { channelId: 3, content: 'hijack' })
+      ).rejects.toThrow('Plugins can only send to their own direct messages.');
+    });
+  });
+
+  describe('metadata', () => {
+    const getMetadata = () =>
+      pluginManager
+        .getActivePluginMetadata()
+        .find((entry) => entry.pluginId === PLUGIN_ID);
+
+    test('should tell clients the plugin takes messages until it stops', async () => {
+      expect(getMetadata()!.directMessages).toBe(true);
+
+      const published: unknown[] = [];
+
+      const subscription = pubsub
+        .subscribe(ServerEvents.PLUGIN_METADATA_CHANGE)
+        .subscribe({ next: (payload) => published.push(payload) });
+
+      await runCommand('stop-dms');
+
+      subscription.unsubscribe();
+
+      expect(getMetadata()!.directMessages).toBe(false);
+      expect(published).toEqual([
+        expect.arrayContaining([
+          expect.objectContaining({
+            pluginId: PLUGIN_ID,
+            directMessages: false
+          })
+        ])
+      ]);
+    });
   });
 });

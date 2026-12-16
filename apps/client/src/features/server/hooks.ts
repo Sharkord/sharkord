@@ -25,6 +25,7 @@ import {
   categoryUnreadMessagesCountSelector,
   connectedSelector,
   desktopConnectionStateSelector,
+  directMessagePluginsSelector,
   disconnectInfoSelector,
   dmsOpenSelector,
   hasSharingScreenUsersSelector,
@@ -32,6 +33,7 @@ import {
   hasVisibleChannelsInCategorySelector,
   hiddenPluginComponentsSelector,
   infoSelector,
+  isDirectMessageUnavailableSelector,
   isNothingOpenSelector,
   isOwnUserOwnerSelector,
   ownUserRolesSelector,
@@ -218,3 +220,11 @@ export const useActiveMessageRenderers = () =>
 
 export const useUserSettingsPlugins = () =>
   useSelector(userSettingsPluginsSelector);
+
+export const useDirectMessagePlugins = () =>
+  useSelector(directMessagePluginsSelector);
+
+export const useIsDirectMessageUnavailable = (channelId: number) =>
+  useSelector((state: IRootState) =>
+    isDirectMessageUnavailableSelector(state, channelId)
+  );

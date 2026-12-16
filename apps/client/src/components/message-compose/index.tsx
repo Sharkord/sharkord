@@ -11,6 +11,7 @@ import { useChannelById } from '@/features/server/channels/hooks';
 import {
   useCan,
   useChannelCan,
+  useIsDirectMessageUnavailable,
   usePublicServerSettings
 } from '@/features/server/hooks';
 import { useFlatPluginCommands } from '@/features/server/plugins/hooks';
@@ -108,12 +109,15 @@ const MessageCompose = memo(
       pluginId: replyTarget?.pluginId ?? ''
     });
 
+    const isDirectMessageUnavailable = useIsDirectMessageUnavailable(channelId);
+
     const canSendMessages = useMemo(() => {
       return (
         can(Permission.SEND_MESSAGES) &&
-        channelCan(ChannelPermission.SEND_MESSAGES)
+        channelCan(ChannelPermission.SEND_MESSAGES) &&
+        !isDirectMessageUnavailable
       );
-    }, [can, channelCan]);
+    }, [can, channelCan, isDirectMessageUnavailable]);
 
     const canUploadFiles = useMemo(() => {
       const canShareFilesInDm =
@@ -128,11 +132,15 @@ const MessageCompose = memo(
     }, [can, channelCan, channel, publicSettings]);
 
     const placeholder = useMemo(() => {
+      if (isDirectMessageUnavailable) {
+        return t('pluginUnavailable');
+      }
+
       if (channel && !isThread && !channel.isDm) {
         return t('messageChannel', { name: channel.name });
       }
       return t('typeAMessage');
-    }, [channel, isThread, t]);
+    }, [channel, isDirectMessageUnavailable, isThread, t]);
 
     const pluginCommands = useMemo(
       () => (can(Permission.USE_PLUGINS) ? allPluginCommands : undefined),

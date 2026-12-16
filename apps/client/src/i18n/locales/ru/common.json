@@ -111,6 +111,7 @@
   "searchResults": "Результаты поиска ({{count}})",
   "wasReactedBy": "на это отреагировали {{reacters}}.",
   "andMore": "и еще {{count}}",
+  "pluginUnavailable": "Этот плагин сейчас недоступен",
   "typeAMessage": "Введите сообщение...",
   "messageChannel": "Сообщение в «{{name}}»",
   "toggleParticipants": "Показать/скрыть участников",

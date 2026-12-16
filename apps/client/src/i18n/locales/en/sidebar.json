@@ -52,6 +52,8 @@
   "startNewConversation": "Start new conversation",
   "searchUser": "Search user",
   "noUsersAvailable": "No users available",
+  "dmPlugins": "Plugins",
+  "dmUsers": "Users",
   "andMore": "And {{count}} more...",
   "externalStream": "External Stream",
   "externalStreamPlugin": "External Stream ({{pluginId}})",

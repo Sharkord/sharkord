@@ -52,6 +52,8 @@
   "startNewConversation": "Начать новый разговор",
   "searchUser": "Найти пользователя",
   "noUsersAvailable": "Нет доступных пользователей",
+  "dmPlugins": "Плагины",
+  "dmUsers": "Пользователи",
   "andMore": "И {{count}} еще...",
   "externalStream": "Внешний стрим",
   "externalStreamPlugin": "Внешний стрим ({{pluginId}})",

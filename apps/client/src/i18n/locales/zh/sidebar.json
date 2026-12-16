@@ -52,6 +52,8 @@
   "startNewConversation": "开始新对话",
   "searchUser": "搜索用户",
   "noUsersAvailable": "暂无可用用户",
+  "dmPlugins": "插件",
+  "dmUsers": "用户",
   "andMore": "还有 {{count}} 人...",
   "externalStream": "外部流",
   "externalStreamPlugin": "外部流 ({{pluginId}})",

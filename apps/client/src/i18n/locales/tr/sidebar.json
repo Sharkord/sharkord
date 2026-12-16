@@ -52,6 +52,8 @@
   "startNewConversation": "Yeni konuşma başlat",
   "searchUser": "Kullanıcı ara",
   "noUsersAvailable": "Kullanılabilir kullanıcı yok",
+  "dmPlugins": "Eklentiler",
+  "dmUsers": "Kullanıcılar",
   "andMore": "Ve {{count}} tane daha...",
   "externalStream": "Harici Yayın",
   "externalStreamPlugin": "Harici Yayın ({{pluginId}})",

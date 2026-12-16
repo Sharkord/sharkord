@@ -584,7 +584,8 @@ export { onLoad, onUnload };
         name: 'plugin-b',
         description: 'Plugin B with commands',
         version: '1.2.3',
-        avatarUrl: 'https://example.com/logo.png'
+        avatarUrl: 'https://example.com/logo.png',
+        directMessages: false
       });
     });
 

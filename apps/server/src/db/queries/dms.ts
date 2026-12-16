@@ -100,6 +100,7 @@ const getDirectMessageConversations = async (
     return {
       channelId: row.channelId,
       userId: otherUserId,
+      pluginId: row.pluginId,
       lastMessageAt,
       closedAt: row[getClosedAtKey(row, userId)]
     };
@@ -191,8 +192,35 @@ const getDirectMessageChannelParticipantIds = async (
     .get();
 
   if (!dm) return [];
+  if (dm.userTwoId === null) return [dm.userOneId];
 
   return [dm.userOneId, dm.userTwoId];
+};
+
+const getPluginDirectMessage = async (userId: number, pluginId: string) =>
+  db
+    .select()
+    .from(directMessages)
+    .where(
+      and(
+        eq(directMessages.userOneId, userId),
+        eq(directMessages.pluginId, pluginId)
+      )
+    )
+    .limit(1)
+    .get();
+
+const getDirectMessagePluginId = async (
+  channelId: number
+): Promise<string | null> => {
+  const dm = await db
+    .select({ pluginId: directMessages.pluginId })
+    .from(directMessages)
+    .where(eq(directMessages.channelId, channelId))
+    .limit(1)
+    .get();
+
+  return dm?.pluginId ?? null;
 };
 
 export {
@@ -202,6 +230,8 @@ export {
   getDirectMessageChannelIdsForUser,
   getDirectMessageChannelParticipantIds,
   getDirectMessageConversations,
+  getDirectMessagePluginId,
+  getPluginDirectMessage,
   isDirectMessageChannel,
   isUserDmParticipant,
   normalizePair

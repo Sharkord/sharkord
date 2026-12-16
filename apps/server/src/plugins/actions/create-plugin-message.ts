@@ -7,6 +7,7 @@ import { eq } from 'drizzle-orm';
 import { pluginManager } from '..';
 import { db } from '../../db';
 import { publishMessage, publishReplyCount } from '../../db/publishers';
+import { getDirectMessagePluginId } from '../../db/queries/dms';
 import { getSettings } from '../../db/queries/server';
 import { channels, messageFiles, messages } from '../../db/schema';
 import { fileManager } from '../../helpers/file-manager';
@@ -62,6 +63,15 @@ const createPluginMessage = async (
     code: 'NOT_FOUND',
     message: 'Channel not found'
   });
+
+  if (channel.isDm) {
+    const dmPluginId = await getDirectMessagePluginId(channelId);
+
+    invariant(dmPluginId === pluginId, {
+      code: 'FORBIDDEN',
+      message: 'Plugins can only send to their own direct messages.'
+    });
+  }
 
   if (parentMessageId) {
     const parentMessage = await db

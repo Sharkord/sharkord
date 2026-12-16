@@ -61,7 +61,9 @@ const usePluginVoiceControls = (): TPluginVoiceControls => {
   );
 
   const leave = useCallback(async () => {
-    if (available()) await leaveVoice();
+    if (available()) {
+      await leaveVoice();
+    }
   }, [available]);
 
   const setMicMuted = useCallback(

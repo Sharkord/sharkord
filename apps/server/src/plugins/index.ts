@@ -3,6 +3,7 @@ import type {
   CommandDefinition,
   PluginContext,
   PluginModule,
+  TPluginDirectMessage,
   TPluginHttpMethod,
   TUpgradeInfo
 } from '@sharkord/plugin-sdk';
@@ -49,7 +50,7 @@ import {
   createUnloadContext,
   createUpgradeContext
 } from './create-context';
-import { eventBus } from './event-bus';
+import { eventBus, EventBus } from './event-bus';
 import {
   ACTION_EXECUTION_TIMEOUT_MS,
   COMMAND_EXECUTION_TIMEOUT_MS,
@@ -92,6 +93,9 @@ class PluginManager {
   private readonly stateStore = new PluginStateStore();
   private readonly pluginLogger = pluginLogger;
   private readonly hooksManager = new HooksManager();
+  private readonly directMessageBus = new EventBus<{
+    message: TPluginDirectMessage;
+  }>();
   private readonly httpRouteRegistry = new PluginHttpRouteRegistry(
     this.pluginLogger
   );
@@ -178,6 +182,32 @@ class PluginManager {
       entries: this.actionRegistry.getByPlugin()
     }
   ];
+
+  public acceptsDirectMessages = (pluginId: string) =>
+    this.isEnabled(pluginId) && this.directMessageBus.hasPlugin(pluginId);
+
+  public deliverDirectMessage = (
+    pluginId: string,
+    message: TPluginDirectMessage
+  ) => this.directMessageBus.emitTo(pluginId, 'message', message);
+
+  private registerDirectMessageHandler = (
+    pluginId: string,
+    handler: (message: TPluginDirectMessage) => void | Promise<void>
+  ) => {
+    const unregister = this.directMessageBus.register(
+      pluginId,
+      'message',
+      handler
+    );
+
+    this.publishMetadata();
+
+    return () => {
+      unregister();
+      this.publishMetadata();
+    };
+  };
 
   public getPermission = (pluginId: string, key: string) =>
     this.permissionRegistry.get(pluginId, key);
@@ -319,15 +349,20 @@ class PluginManager {
       name: manifest.name,
       description: manifest.description,
       version: manifest.version,
-      avatarUrl: manifest.logo
+      avatarUrl: manifest.logo,
+      directMessages: this.acceptsDirectMessages(pluginId)
     }));
 
-  public publishPlugins = () => {
-    pubsub.publish(ServerEvents.PLUGIN_COMMANDS_CHANGE, this.getCommands());
+  private publishMetadata = () => {
     pubsub.publish(
       ServerEvents.PLUGIN_METADATA_CHANGE,
       this.getActivePluginMetadata()
     );
+  };
+
+  public publishPlugins = () => {
+    pubsub.publish(ServerEvents.PLUGIN_COMMANDS_CHANGE, this.getCommands());
+    this.publishMetadata();
     pubsub.publish(
       ServerEvents.PLUGIN_COMPONENTS_CHANGE,
       this.getPluginIdsWithComponents()
@@ -670,8 +705,8 @@ class PluginManager {
             ...command
           } as CommandDefinition<unknown>);
         },
-        // the manager stores definitions untyped, the sdk keys PluginSettings to
-        // the literal definitions the plugin passed in
+        registerDirectMessageHandler: (handler) =>
+          this.registerDirectMessageHandler(pluginId, handler),
         registerSettings: ((definitions: TPluginSettingDefinition[]) =>
           this.settingsManager.register(
             pluginId,
@@ -816,6 +851,7 @@ class PluginManager {
     closePluginVoiceConsumers(pluginId);
     closePluginWebRtcTransports(pluginId);
     eventBus.unload(pluginId);
+    this.directMessageBus.unload(pluginId);
     this.commandRegistry.unload(pluginId);
     this.actionRegistry.unload(pluginId);
     this.settingsManager.unload(pluginId);

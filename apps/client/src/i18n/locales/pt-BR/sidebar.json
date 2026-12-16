@@ -52,6 +52,8 @@
   "startNewConversation": "Iniciar nova conversa",
   "searchUser": "Buscar usuário",
   "noUsersAvailable": "Nenhum usuário disponível",
+  "dmPlugins": "Plugins",
+  "dmUsers": "Usuários",
   "andMore": "E mais {{count}}...",
   "externalStream": "Transmissão Externa",
   "externalStreamPlugin": "Transmissão Externa ({{pluginId}})",

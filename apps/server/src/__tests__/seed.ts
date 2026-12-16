@@ -351,6 +351,7 @@ const seedTestDb = async (
   const directMessage: TDirectMessage = {
     userOneId: insertedUserA!.id,
     userTwoId: insertedUserB!.id,
+    pluginId: null,
     userOneClosedAt: null,
     userTwoClosedAt: null,
     channelId: 3,

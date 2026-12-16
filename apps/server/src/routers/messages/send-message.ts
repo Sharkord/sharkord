@@ -20,7 +20,10 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db';
 import { publishMessage, publishReplyCount } from '../../db/publishers';
-import { assertDmChannel } from '../../db/queries/dms';
+import {
+  assertDmChannel,
+  getDirectMessagePluginId
+} from '../../db/queries/dms';
 import { getSettings } from '../../db/queries/server';
 import { messageFiles, messages } from '../../db/schema';
 import { fileManager } from '../../helpers/file-manager';
@@ -117,6 +120,19 @@ const sendMessageRoute = protectedProcedure
     ]);
 
     const { storageMaxFilesPerMessage, enablePlugins } = settings;
+
+    const dmPluginId = isDmChannel
+      ? await getDirectMessagePluginId(input.channelId)
+      : null;
+
+    if (dmPluginId) {
+      await ctx.needsPermission(Permission.USE_PLUGINS);
+
+      invariant(pluginManager.acceptsDirectMessages(dmPluginId), {
+        code: 'FORBIDDEN',
+        message: 'This plugin is not available.'
+      });
+    }
 
     invariant(input.files.length <= Math.max(0, storageMaxFilesPerMessage), {
       code: 'BAD_REQUEST',
@@ -386,6 +402,19 @@ const sendMessageRoute = protectedProcedure
       replyToMessageId: message.replyToMessageId,
       fileIds: savedFileIds
     });
+
+    if (dmPluginId) {
+      pluginManager.deliverDirectMessage(dmPluginId, {
+        messageId: message.id,
+        channelId: input.channelId,
+        userId: ctx.userId,
+        content: targetContent,
+        textContent: plainText,
+        parentMessageId: message.parentMessageId,
+        replyToMessageId: message.replyToMessageId,
+        fileIds: savedFileIds
+      });
+    }
 
     return message.id;
   });

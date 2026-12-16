@@ -5,7 +5,6 @@ import {
 } from '@/helpers/storage';
 import { useMediaQuery } from '@sharkord/ui';
 import { useEffect, useState } from 'react';
-
 import {
   ThemeProviderContext,
   type TTheme,

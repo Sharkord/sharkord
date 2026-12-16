@@ -14,10 +14,7 @@ import {
   useSelectedChannelId,
   useSelectedChannelType
 } from '@/features/server/channels/hooks';
-import {
-  useActivePluginPage,
-  useActiveSidebarPluginPage
-} from '@/features/server/hooks';
+import { useActiveSidebarPluginPage } from '@/features/server/hooks';
 import { useThreadsOpen } from '@/features/server/threads/hooks';
 import { ChannelType, PluginSlot } from '@sharkord/shared';
 import { MessageCircleMore, MessageSquareText } from 'lucide-react';
@@ -37,14 +34,13 @@ const ContentWrapper = memo(
     const activeSidebarPluginPage = useActiveSidebarPluginPage();
     const selectedChannelId = useSelectedChannelId();
     const selectedChannelType = useSelectedChannelType();
-    const activePluginPage = useActivePluginPage();
     const threadsOpen = useThreadsOpen();
     const selectedThread = useSelectedThread();
 
     const onCloseThread = useCallback(() => setSelectedThread(undefined), []);
 
     const isTextChannelBeingShown =
-      !activePluginPage &&
+      !activeSidebarPluginPage &&
       !threadsOpen &&
       !isDmMode &&
       selectedChannelType === ChannelType.TEXT;
@@ -63,28 +59,20 @@ const ContentWrapper = memo(
       return () => window.removeEventListener('keydown', handleKeyDown);
     }, [isTextChannelBeingShown]);
 
-    if (activePluginPage) {
+    if (activeSidebarPluginPage) {
+      const { pluginId, pageId, icon, label } = activeSidebarPluginPage;
+
       return (
         <>
           <ContentHeader>
-            {activeSidebarPluginPage && (
-              <ContentHeaderTitle
-                icon={
-                  <PluginPageIcon
-                    pluginId={activeSidebarPluginPage.pluginId}
-                    icon={activeSidebarPluginPage.icon}
-                  />
-                }
-              >
-                {activeSidebarPluginPage.label}
-              </ContentHeaderTitle>
-            )}
+            <ContentHeaderTitle
+              icon={<PluginPageIcon pluginId={pluginId} icon={icon} />}
+            >
+              {label}
+            </ContentHeaderTitle>
           </ContentHeader>
           <div className="flex-col gap-2 min-h-0 flex-1 w-full flex overflow-auto relative bg-background">
-            <PluginPageRenderer
-              pluginId={activePluginPage.pluginId}
-              pageId={activePluginPage.pageId}
-            />
+            <PluginPageRenderer pluginId={pluginId} pageId={pageId} />
           </div>
         </>
       );

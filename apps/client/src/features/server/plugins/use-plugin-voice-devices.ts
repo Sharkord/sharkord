@@ -53,9 +53,7 @@ const usePluginVoiceDevices = (): TPluginVoiceDevices => {
         !connectedSelector(state) ||
         !canUsePluginUiSelector(state, pluginId)
       ) {
-        {
-          return false;
-        }
+        return false;
       }
 
       const choices = key === 'microphoneId' ? inputDevices : playbackDevices;

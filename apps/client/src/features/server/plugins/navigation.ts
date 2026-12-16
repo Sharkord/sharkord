@@ -44,6 +44,7 @@ export const navigationActions: TPluginNavigationActions = {
     if (parentMessageId !== undefined) {
       showThread(channelId, parentMessageId);
       setMessageJumpTarget(target);
+
       return;
     }
 

@@ -139,6 +139,45 @@ export type TExternalStreamHandle = {
   }) => void;
 };
 
+/** how `messages.send` and `dms.send` post a message */
+export type TPluginMessageSendOptions = {
+  /** the thread root, to post a reply in its thread */
+  parentMessageId?: number;
+  /** the message to quote, as an inline reply */
+  replyToMessageId?: number;
+  files?: { name: string; data: Uint8Array }[];
+  /**
+   * Whether the host looks up the links in the message. On by default.
+   *
+   * Turn it off and the message renders as written: no link cards, and
+   * no inline image or video for a link that points at one. Worth doing
+   * when the message is already formatted the way you want it, or when
+   * you would rather the server not fetch the url at all.
+   */
+  previews?: boolean;
+  /**
+   * Components from your client bundle's `messageComponents`, rendered
+   * after the message text, in this order. Each one is a `name` from that
+   * export and the `props` it receives. Every client that can read the
+   * message receives the props, so they are not a place for secrets. At
+   * most 5 components and 16 KB.
+   */
+  components?: TPluginMessageComponent[];
+};
+
+/** a message a user sent to the plugin, see `dms.onMessage` */
+export type TPluginDirectMessage = {
+  messageId: number;
+  /** the conversation, for `messages.send` and `messages.list` */
+  channelId: number;
+  userId: number;
+  content: string;
+  textContent: string;
+  parentMessageId: number | null;
+  replyToMessageId: number | null;
+  fileIds: number[];
+};
+
 /** the HTTP methods a plugin route can be registered for */
 export type TPluginHttpMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'OPTIONS';
 
@@ -619,28 +658,7 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
     send(
       channelId: number,
       content: string,
-      options?: {
-        parentMessageId?: number; // used for threads
-        replyToMessageId?: number; // used for inline replies
-        files?: { name: string; data: Uint8Array }[];
-        /**
-         * Whether the host looks up the links in the message. On by default.
-         *
-         * Turn it off and the message renders as written: no link cards, and
-         * no inline image or video for a link that points at one. Worth doing
-         * when the message is already formatted the way you want it, or when
-         * you would rather the server not fetch the url at all.
-         */
-        previews?: boolean;
-        /**
-         * Components from your client bundle's `messageComponents`, rendered
-         * after the message text, in this order. Each one is a `name` from that
-         * export and the `props` it receives. Every client that can read the
-         * message receives the props, so they are not a place for secrets. At
-         * most 5 components and 16 KB.
-         */
-        components?: TPluginMessageComponent[];
-      }
+      options?: TPluginMessageSendOptions
     ): Promise<{ messageId: number }>;
     /**
      * Any message, not only the plugin's own. An edit looks the links up
@@ -753,8 +771,10 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
    *
    * The handler gets node's raw request and response: body parsing, route
    * params and content types are yours to do. Without options the route is
-   * public, including anonymous callers. A named grant, native permission or auth flag requires
-   * a signed-in caller.
+   * public, including anonymous callers. A named grant, native permission or
+   * auth flag requires a signed-in caller.
+   *
+   * Every plugin route shares one rate limit.
    */
   http: {
     register(
@@ -849,6 +869,35 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
      * the channel is empty, rather than throwing like the `voice` methods.
      */
     toVoiceChannel(channelId: number, data: TContractPush<C>): void;
+  };
+
+  /**
+   * Conversations between a user and the plugin. Registering `onMessage` is
+   * what lets users open one: the plugin shows up next to people in their
+   * direct messages until it is disabled. Read history and edit, delete or
+   * react with `messages`, using the conversation's `channelId`.
+   */
+  dms: {
+    /**
+     * Receives every message a user sends to the plugin, never the plugin's
+     * own. Returns a function that stops listening; with no handler left the
+     * plugin can no longer be messaged.
+     */
+    onMessage(
+      handler: (message: TPluginDirectMessage) => void | Promise<void>
+    ): () => void;
+    /**
+     * Sends to the conversation with `userId`, creating it the first time. A
+     * conversation the user had closed shows up again with the message.
+     * Needs an `onMessage` handler, so the user can answer. Fails when direct
+     * messages are disabled on the server, or the user does not exist or is
+     * banned.
+     */
+    send(
+      userId: number,
+      content: string,
+      options?: TPluginMessageSendOptions
+    ): Promise<{ channelId: number; messageId: number }>;
   };
 
   /**

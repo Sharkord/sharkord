@@ -13,6 +13,7 @@ import {
 } from '@sharkord/shared';
 import { sql } from 'drizzle-orm';
 import {
+  check,
   index,
   integer,
   primaryKey,
@@ -598,9 +599,10 @@ const directMessages = sqliteTable(
     userOneId: integer('user_one_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    userTwoId: integer('user_two_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    userTwoId: integer('user_two_id').references(() => users.id, {
+      onDelete: 'cascade'
+    }),
+    pluginId: text('plugin_id'),
     userOneClosedAt: integer('user_one_closed_at'),
     userTwoClosedAt: integer('user_two_closed_at'),
     createdAt: integer('created_at').notNull()
@@ -608,6 +610,14 @@ const directMessages = sqliteTable(
   (t) => [
     primaryKey({ columns: [t.channelId] }),
     uniqueIndex('direct_messages_pair_unique_idx').on(t.userOneId, t.userTwoId),
+    uniqueIndex('direct_messages_plugin_unique_idx').on(
+      t.userOneId,
+      t.pluginId
+    ),
+    check(
+      'direct_messages_participant_check',
+      sql`(user_two_id IS NULL) <> (plugin_id IS NULL)`
+    ),
     index('direct_messages_user_one_idx').on(t.userOneId),
     index('direct_messages_user_two_idx').on(t.userTwoId)
   ]

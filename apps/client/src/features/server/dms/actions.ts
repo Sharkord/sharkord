@@ -15,6 +15,16 @@ export const openDirectMessage = async (userId: number) => {
   return channelId;
 };
 
+export const openPluginDirectMessage = async (pluginId: string) => {
+  const trpc = getTRPCClient();
+  const { channelId } = await trpc.dms.openPlugin.mutate({ pluginId });
+
+  setDmsOpen(true);
+  setSelectedDmChannelId(channelId);
+
+  return channelId;
+};
+
 export const upsertDirectMessage = (
   conversation: TDirectMessageConversation
 ) => {

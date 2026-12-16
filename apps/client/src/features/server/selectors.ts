@@ -11,6 +11,7 @@ import {
   type TDesktopConnectionState,
   type TJoinedRole,
   type TPluginMenuSlot,
+  type TPluginMetadata,
   type TPluginPage,
   type TPluginReactComponent,
   type TPluginStoreState
@@ -41,6 +42,7 @@ import {
   currentVoiceChannelIdSelector,
   selectedChannelIdSelector
 } from './channels/selectors';
+import { directMessageByChannelIdSelector } from './dms/selectors';
 import { emojisSelector } from './emojis/selectors';
 import {
   canUsePluginRule,
@@ -110,32 +112,6 @@ export const activePluginPageSelector = (state: IRootState) =>
   state.server.activePluginPage;
 
 export const dmsOpenSelector = (state: IRootState) => state.server.dmsOpen;
-
-// mirrors what the content area renders: true when it has no channel, dm or thread to show
-export const isNothingOpenSelector = createSelector(
-  [
-    activePluginPageSelector,
-    threadsOpenSelector,
-    selectedThreadSelector,
-    dmsOpenSelector,
-    selectedDmChannelIdSelector,
-    selectedChannelIdSelector
-  ],
-  (
-    activePluginPage,
-    threadsOpen,
-    selectedThread,
-    dmsOpen,
-    selectedDmChannelId,
-    selectedChannelId
-  ) => {
-    if (activePluginPage) return false;
-    if (threadsOpen) return !selectedThread;
-    if (dmsOpen) return !selectedDmChannelId;
-
-    return !selectedChannelId;
-  }
-);
 
 export const ownUserRolesSelector = createSelector(
   [ownUserSelector, rolesSelector],
@@ -533,7 +509,9 @@ const pluginVoiceSelector = createSelector(
     const visible: TPluginStoreState['voiceMap'] = {};
 
     for (const { id } of channels) {
-      if (voice[id]) visible[id] = voice[id];
+      if (voice[id]) {
+        visible[id] = voice[id];
+      }
     }
 
     return visible;
@@ -739,6 +717,32 @@ const canUsePluginsSelector = createSelector(
   (roles, owner) => rolesCan(roles, owner, Permission.USE_PLUGINS)
 );
 
+const DEFAULT_DIRECT_MESSAGE_PLUGINS: TPluginMetadata[] = [];
+
+export const directMessagePluginsSelector = createSelector(
+  [pluginsMetadataSelector, canUsePluginsSelector],
+  (pluginsMetadata, canUsePlugins) => {
+    if (!canUsePlugins) return DEFAULT_DIRECT_MESSAGE_PLUGINS;
+
+    return pluginsMetadata.filter(({ directMessages }) => directMessages);
+  }
+);
+
+export const isDirectMessageUnavailableSelector = createCachedSelector(
+  [
+    directMessagePluginsSelector,
+    (state: IRootState, channelId: number) =>
+      directMessageByChannelIdSelector(state, channelId)
+  ],
+  (directMessagePlugins, directMessage) => {
+    if (!directMessage?.pluginId) return false;
+
+    return !directMessagePlugins.some(
+      ({ pluginId }) => pluginId === directMessage.pluginId
+    );
+  }
+)((_: IRootState, channelId: number) => channelId);
+
 type TPluginSlotEntry = [pluginId: string, components: TPluginReactComponent[]];
 
 const DEFAULT_SLOT_ENTRIES: TPluginSlotEntry[] = [];
@@ -866,6 +870,31 @@ export const activeSidebarPluginPageSelector = createSelector(
         pluginId === activePluginPage?.pluginId &&
         pageId === activePluginPage.pageId
     )
+);
+
+export const isNothingOpenSelector = createSelector(
+  [
+    activeSidebarPluginPageSelector,
+    threadsOpenSelector,
+    selectedThreadSelector,
+    dmsOpenSelector,
+    selectedDmChannelIdSelector,
+    selectedChannelIdSelector
+  ],
+  (
+    activePluginPage,
+    threadsOpen,
+    selectedThread,
+    dmsOpen,
+    selectedDmChannelId,
+    selectedChannelId
+  ) => {
+    if (activePluginPage) return false;
+    if (threadsOpen) return !selectedThread;
+    if (dmsOpen) return !selectedDmChannelId;
+
+    return !selectedChannelId;
+  }
 );
 
 export const canUsePluginUiSelector = createCachedSelector(

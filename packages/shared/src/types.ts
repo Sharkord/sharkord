@@ -249,7 +249,8 @@ export type TThreadFollowUpdate = TThreadReadState & {
 
 export type TDirectMessageConversation = {
   channelId: number;
-  userId: number;
+  userId: number | null;
+  pluginId: string | null;
   lastMessageAt: number;
   closedAt: number | null;
 };

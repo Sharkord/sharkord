@@ -5,7 +5,7 @@ import { expect, loginAs, test } from './fixtures';
 import { openChannel } from './helpers/channels';
 import { withSecondClient } from './helpers/clients';
 import { confirmDialog } from './helpers/dialogs';
-import { dmItem } from './helpers/dms';
+import { dmItem, openDmPanel } from './helpers/dms';
 import {
   clickMessageAction,
   messageByText,
@@ -1601,4 +1601,29 @@ test('chat actions target their own composer in the sidebar and full thread view
   await expect(main).toHaveCount(0);
   await expect(reply).toHaveText('thread:1');
   await expect(posted).toBeVisible();
+});
+
+test('a user messages the plugin directly and gets its answer', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openDmPanel(page);
+
+  const conversation = dmItem(page, 'E2E Plugin');
+
+  // the database outlives a single run, so a retry finds the conversation open
+  if ((await conversation.count()) === 0) {
+    await page.getByRole('button', { name: 'Start new conversation' }).click();
+    await page.getByRole('menuitem', { name: 'E2E Plugin' }).click();
+  } else {
+    await conversation.click();
+  }
+
+  await expect(conversation).toBeVisible();
+
+  const token = Date.now();
+
+  await sendMessage(page, `ping ${token}`);
+
+  await expect(messageByText(page, `pong ${token}`)).toBeVisible();
 });

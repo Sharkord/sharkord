@@ -58,6 +58,7 @@ const FileCard = ({
   onRemove
 }: TFileCardProps) => {
   const menu = usePluginMenu(PluginSlot.ATTACHMENT_CONTEXT_MENU, attachment);
+
   const onRemoveClick = useCallback(
     (e: React.MouseEvent) => {
       if (onRemove) {

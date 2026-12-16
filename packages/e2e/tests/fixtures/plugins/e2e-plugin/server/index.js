@@ -28,6 +28,15 @@ const onLoad = (ctx) => {
     }
   });
 
+  // users can message the plugin, which answers a ping with a pong. the answer
+  // must not contain the question, or the test would find both
+  ctx.dms.onMessage(async ({ channelId, textContent }) => {
+    await ctx.messages.send(
+      channelId,
+      `<p>${textContent.replace('ping', 'pong')}</p>`
+    );
+  });
+
   ctx.commands.register({
     requiresPermission: 'ping',
     name: 'e2e-ping',
