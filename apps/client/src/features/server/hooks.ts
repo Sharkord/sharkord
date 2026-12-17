@@ -3,7 +3,8 @@ import {
   ChannelPermission,
   Permission,
   type PluginSlot,
-  type TPluginMenuSlot
+  type TPluginMenuSlot,
+  type TPluginMessageComponent
 } from '@sharkord/shared';
 import { useCallback, useMemo } from 'react';
 import { useSelector } from 'react-redux';
@@ -15,6 +16,7 @@ import {
 } from './channels/hooks';
 import { channelReadStateByIdSelector } from './channels/selectors';
 import { channelAllows, getConversationKey, rolesCan } from './helpers';
+import { pluginMessageComponentsSelector } from './plugins/selectors';
 import {
   activeLinkPreviewsSelector,
   activeMessageRenderersSelector,
@@ -214,6 +216,23 @@ export const useActiveSidebarPluginPage = () =>
 
 export const useActiveLinkPreviews = () =>
   useSelector(activeLinkPreviewsSelector);
+
+export const useRendersPluginMessageComponents = (
+  pluginId: string | null,
+  components: TPluginMessageComponent[] | null
+) => {
+  const can = useCan();
+  const messageComponents = useSelector(pluginMessageComponentsSelector);
+
+  if (!pluginId || !components?.length) return false;
+  if (!can(Permission.USE_PLUGINS)) return false;
+
+  const pluginComponents = messageComponents[pluginId];
+
+  if (!pluginComponents) return false;
+
+  return components.some(({ name }) => name in pluginComponents);
+};
 
 export const useActiveMessageRenderers = () =>
   useSelector(activeMessageRenderersSelector);

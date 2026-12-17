@@ -1,0 +1,1 @@
+ALTER TABLE `messages` ADD `command_plugin_id` text;

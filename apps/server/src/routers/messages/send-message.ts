@@ -181,6 +181,7 @@ const sendMessageRoute = protectedProcedure
     }
 
     let editable = true;
+    let commandPluginId: string | null = null;
     let commandExecutor: ((messageId: number) => void) | undefined = undefined;
 
     // derived from the sanitized html, not the raw input: otherwise the command
@@ -276,6 +277,7 @@ const sendMessageRoute = protectedProcedure
           const pluginLogo = pluginManager.getPluginLogo(foundCommand.pluginId);
 
           editable = false;
+          commandPluginId = foundCommand.pluginId;
           targetContent = toDomCommand(
             { ...foundCommand, imageUrl: pluginLogo, status: 'pending' },
             args
@@ -359,6 +361,7 @@ const sendMessageRoute = protectedProcedure
           userId: ctx.userId,
           content: targetContent,
           editable,
+          commandPluginId,
           parentMessageId: input.parentMessageId ?? null,
           replyToMessageId: input.replyToMessageId ?? null,
           createdAt: Date.now()

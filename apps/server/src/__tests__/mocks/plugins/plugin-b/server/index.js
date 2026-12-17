@@ -235,6 +235,22 @@ const onLoad = (ctx) => {
 
   ctx.commands.register({
     requiresPermission: null,
+    name: 'render-result',
+    description: 'Render its result as a component on the message it ran from',
+    args: [{ name: 'text', type: 'string' }],
+    async executes(invokerCtx, args) {
+      if (invokerCtx.messageId) {
+        await ctx.messages.setComponents(invokerCtx.messageId, [
+          { name: 'card', props: { text: args.text ?? '' } }
+        ]);
+      }
+
+      return 'card sent';
+    }
+  });
+
+  ctx.commands.register({
+    requiresPermission: null,
     name: 'edit-text',
     description: 'Edit the text of a message',
     args: [{ name: 'messageId', type: 'number', required: true }],

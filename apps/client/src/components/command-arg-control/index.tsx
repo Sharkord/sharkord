@@ -78,6 +78,8 @@ export const CommandArgControl = memo(
     const choices = 'choices' in arg ? arg.choices : undefined;
     const pickedId = value ? Number(value) : null;
 
+    const pickerPlaceholder = arg.required ? placeholder : undefined;
+
     if (choices) {
       return (
         <Select value={value || NONE_VALUE} onValueChange={handleSelect}>
@@ -116,7 +118,8 @@ export const CommandArgControl = memo(
           id={id}
           value={pickedId}
           onChange={handlePick}
-          placeholder={placeholder}
+          placeholder={pickerPlaceholder}
+          required={arg.required}
           className={cn('w-full', className)}
         />
       );
@@ -129,7 +132,8 @@ export const CommandArgControl = memo(
           value={pickedId}
           onChange={handlePick}
           filter={channelFilter}
-          placeholder={placeholder}
+          placeholder={pickerPlaceholder}
+          required={arg.required}
           className={cn('w-full', className)}
         />
       );
@@ -141,7 +145,8 @@ export const CommandArgControl = memo(
           id={id}
           value={pickedId}
           onChange={handlePick}
-          placeholder={placeholder}
+          placeholder={pickerPlaceholder}
+          required={arg.required}
           className={cn('w-full', className)}
         />
       );

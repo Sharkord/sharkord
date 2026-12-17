@@ -3762,6 +3762,103 @@ describe('plugins router', () => {
       ).rejects.toThrow('You do not have permission to edit this message');
     });
 
+    describe('on a command message', () => {
+      // the command runs in the background, so wait for the handler itself
+      const runChatCommand = async (content: string) => {
+        const { caller } = await initTest();
+        const execute = spyOn(pluginManager, 'executeCommand');
+
+        await caller.messages.send({ channelId: 1, content, files: [] });
+        await execute.mock.results[0]!.value;
+
+        const { messages: sent } = await caller.messages.get({
+          channelId: 1,
+          cursor: null,
+          limit: 1
+        });
+
+        return sent[0]!.id;
+      };
+
+      test('should remember which plugin a chat command belongs to', async () => {
+        const messageId = await runChatCommand('<p>/render-result hi</p>');
+        const message = await storedMessage(messageId);
+
+        expect(message!.commandPluginId).toBe('plugin-b');
+        expect(message!.pluginId).toBeNull();
+        expect(message!.userId).toBe(1);
+      });
+
+      test('should not mark a normal message as a command', async () => {
+        const { caller } = await initTest();
+
+        await caller.messages.send({
+          channelId: 1,
+          content: '<p>just text</p>',
+          files: []
+        });
+
+        const { messages: sent } = await caller.messages.get({
+          channelId: 1,
+          cursor: null,
+          limit: 1
+        });
+
+        expect((await storedMessage(sent[0]!.id))!.commandPluginId).toBeNull();
+      });
+
+      test('should let a command render components on the message it ran from', async () => {
+        const messageId = await runChatCommand('<p>/render-result hi</p>');
+        const { caller } = await initTest();
+
+        const message = await caller.messages.getOne({ messageId });
+
+        expect(message.pluginComponents).toEqual([
+          { name: 'card', props: { text: 'hi' } }
+        ]);
+        expect(message.commandPluginId).toBe('plugin-b');
+      });
+
+      test('should let the plugin update those components later', async () => {
+        const messageId = await runChatCommand('<p>/render-result hi</p>');
+        const updated = { name: 'card', props: { text: 'shuffled' } };
+
+        await run('set-components', {
+          messageId,
+          components: JSON.stringify([updated])
+        });
+
+        expect((await storedMessage(messageId))!.pluginComponents).toEqual([
+          updated
+        ]);
+      });
+
+      test("should refuse components on another plugin's command message", async () => {
+        const messageId = await runChatCommand('<p>/render-result hi</p>');
+
+        await tdb
+          .update(messages)
+          .set({ commandPluginId: 'plugin-a' })
+          .where(eq(messages.id, messageId));
+
+        await expect(
+          run('set-components', {
+            messageId,
+            components: JSON.stringify([poll])
+          })
+        ).rejects.toThrow('You do not have permission to edit this message');
+      });
+
+      // the text is what the user ran, the plugin only gets to render the result
+      test('should refuse editing the text of a command message', async () => {
+        const messageId = await runChatCommand('<p>/render-result hi</p>');
+
+        await expect(run('edit-text', { messageId })).rejects.toThrow(
+          'You do not have permission to edit this message'
+        );
+      });
+    });
+
     test('should refuse changing the components of a missing message', async () => {
       await expect(
         run('set-components', {

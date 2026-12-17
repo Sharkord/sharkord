@@ -7,7 +7,8 @@ import { invariant } from '../../utils/invariant';
 const loadOwnPluginMessage = async (
   pluginId: string,
   messageId: number,
-  action: 'edit'
+  action: 'edit',
+  { includeCommandMessages = false }: { includeCommandMessages?: boolean } = {}
 ) => {
   invariant(pluginManager.isEnabled(pluginId), {
     code: 'FORBIDDEN',
@@ -17,6 +18,7 @@ const loadOwnPluginMessage = async (
   const message = await db
     .select({
       pluginId: messages.pluginId,
+      commandPluginId: messages.commandPluginId,
       channelId: messages.channelId,
       parentMessageId: messages.parentMessageId
     })
@@ -30,7 +32,10 @@ const loadOwnPluginMessage = async (
     message: 'Message not found'
   });
 
-  invariant(message.pluginId === pluginId, {
+  const ownsCommandMessage =
+    includeCommandMessages && message.commandPluginId === pluginId;
+
+  invariant(message.pluginId === pluginId || ownsCommandMessage, {
     code: 'FORBIDDEN',
     message: `You do not have permission to ${action} this message`
   });

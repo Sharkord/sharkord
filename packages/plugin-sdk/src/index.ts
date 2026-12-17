@@ -724,6 +724,11 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
      * Replaces the components of one of your own messages, or removes them
      * with `null`. Not an edit of what the message says, so it leaves no
      * "edited" mark: the way to update a poll's counts on every vote.
+     *
+     * Also works on the message one of your commands created in chat
+     * (`invoker.messageId`): the components then replace the default command
+     * card, and what `executes` returns becomes the fallback for readers who
+     * cannot see plugin components.
      */
     setComponents(
       messageId: number,

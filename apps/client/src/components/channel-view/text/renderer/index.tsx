@@ -6,7 +6,8 @@ import { useDisableEmbeds } from '@/features/app/hooks';
 import { requestConfirmation } from '@/features/dialogs/actions';
 import {
   useActiveLinkPreviews,
-  useActiveMessageRenderers
+  useActiveMessageRenderers,
+  useRendersPluginMessageComponents
 } from '@/features/server/hooks';
 import { useOwnUserId, useUserById } from '@/features/server/users/hooks';
 import { getFileUrl } from '@/helpers/get-file-url';
@@ -20,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FileCard } from '../file-card';
 import { MessageReactions } from '../message-reactions';
+import { CommandResultContext } from '../overrides/command-context';
 import {
   getIsEmojiOnly,
   getMessageLinkHrefs,
@@ -71,6 +73,12 @@ const MessageRenderer = memo(
     );
 
     const renderers = useActiveMessageRenderers();
+    const componentsPluginId = message.pluginId ?? message.commandPluginId;
+    const rendersComponents = useRendersPluginMessageComponents(
+      componentsPluginId,
+      message.pluginComponents
+    );
+    const showsComponents = rendersComponents && !disablePluginComponents;
 
     const messageHtml = useMemo(
       () =>
@@ -149,7 +157,9 @@ const MessageRenderer = memo(
               <MessageRenderFallback error={error} reset={reset} />
             )}
           >
-            {messageHtml}
+            <CommandResultContext.Provider value={showsComponents}>
+              {messageHtml}
+            </CommandResultContext.Provider>
           </ErrorBoundary>
           {message.editedAt && (
             <Tooltip
@@ -175,16 +185,14 @@ const MessageRenderer = memo(
           )}
         </div>
 
-        {message.pluginId &&
-          message.pluginComponents &&
-          !disablePluginComponents && (
-            <PluginMessageComponents
-              pluginId={message.pluginId}
-              messageId={message.id}
-              channelId={message.channelId}
-              components={message.pluginComponents}
-            />
-          )}
+        {showsComponents && componentsPluginId && message.pluginComponents && (
+          <PluginMessageComponents
+            pluginId={componentsPluginId}
+            messageId={message.id}
+            channelId={message.channelId}
+            components={message.pluginComponents}
+          />
+        )}
 
         <Media media={shownMedia} />
         {!disableEmbeds && embeds.length > 0 && (

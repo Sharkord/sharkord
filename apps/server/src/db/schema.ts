@@ -321,6 +321,7 @@ const messages = sqliteTable(
     pluginComponents: text('plugin_components', {
       mode: 'json'
     }).$type<TPluginMessageComponent[] | null>(),
+    commandPluginId: text('command_plugin_id'),
     channelId: integer('channel_id')
       .notNull()
       .references(() => channels.id, { onDelete: 'cascade' }),
