@@ -7,6 +7,7 @@ import type {
   TPluginActions,
   TPluginAttachment,
   TPluginBackground,
+  TPluginChannelPickerProps,
   TPluginClientEvents,
   TPluginComponentsMapBySlotId,
   TPluginComposer,
@@ -29,24 +30,30 @@ import type {
   TPluginMessageRenderer,
   TPluginMessageRenderers,
   TPluginMessageTarget,
+  TPluginMultiPickerProps,
   TPluginNotification,
   TPluginPages,
+  TPluginPickerProps,
+  TPluginRolePickerProps,
+  TPluginSinglePickerProps,
   TPluginStore,
   TPluginStoreState,
   TPluginTabs,
   TPluginTextRendererProps,
   TPluginToast,
   TPluginToastOptions,
-  TPluginUserData
+  TPluginUserData,
+  TPluginUserPickerProps
 } from '@sharkord/shared';
 // deep import: the barrel is tree shakeable now that the package declares
 // itself side effect free, and this does not rely on the bundler honouring it
 import { PluginCapabilityType } from '@sharkord/shared/src/plugins/capabilities';
+import { ChannelType } from '@sharkord/shared/src/statics/channel-type';
 import {
   ChannelPermission,
   Permission
 } from '@sharkord/shared/src/statics/permissions';
-import { useSyncExternalStore } from 'react';
+import { createElement, useSyncExternalStore } from 'react';
 import { createCallAction as bindCallAction } from './actions';
 
 declare global {
@@ -231,6 +238,28 @@ const useNotificationClick = (handler: (data: unknown) => void) =>
   store.hooks.useNotificationClick(handler);
 
 /**
+ * Sharkord's own searchable pickers. They list what the signed-in user can
+ * see, keep up with the store and follow the theme. A single picker hands
+ * `onChange` an id or `null` for none, `multiple` hands it a list.
+ *
+ * ```tsx
+ * <ChannelPicker value={channelId} onChange={setChannelId} />
+ * <RolePicker multiple value={roleIds} onChange={setRoleIds} />
+ * ```
+ *
+ * `filter` narrows the list and gets the whole user, channel or role. Only
+ * valid inside a component Sharkord renders, like the hooks.
+ */
+const UserPicker = (props: TPluginUserPickerProps) =>
+  createElement(store.components.UserPicker, props);
+
+const ChannelPicker = (props: TPluginChannelPickerProps) =>
+  createElement(store.components.ChannelPicker, props);
+
+const RolePicker = (props: TPluginRolePickerProps) =>
+  createElement(store.components.RolePicker, props);
+
+/**
  * Reads a slice of Sharkord's state and re-renders when it changes.
  *
  * The selector must return a stable reference for unchanged state: reading a
@@ -270,8 +299,11 @@ export type {
 export {
   actions,
   ChannelPermission,
+  ChannelPicker,
+  ChannelType,
   createCallAction,
   Permission,
+  RolePicker,
   useAudio,
   useCanUseAction,
   useCanUseCommand,
@@ -285,6 +317,7 @@ export {
   useNotify,
   usePermission,
   usePush,
+  UserPicker,
   useSettings,
   useStoreSelector,
   useToast,
@@ -296,6 +329,7 @@ export {
 export type {
   TPluginAttachment,
   TPluginBackground,
+  TPluginChannelPickerProps,
   TPluginClientEvents,
   TPluginComponentsMapBySlotId,
   TPluginComposer,
@@ -317,11 +351,16 @@ export type {
   TPluginMessageRenderer,
   TPluginMessageRenderers,
   TPluginMessageTarget,
+  TPluginMultiPickerProps,
   TPluginNotification,
   TPluginPages,
+  TPluginPickerProps,
+  TPluginRolePickerProps,
+  TPluginSinglePickerProps,
   TPluginStoreState,
   TPluginTabs,
   TPluginTextRendererProps,
   TPluginToast,
-  TPluginToastOptions
+  TPluginToastOptions,
+  TPluginUserPickerProps
 };

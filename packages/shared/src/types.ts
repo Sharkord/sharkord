@@ -2,11 +2,6 @@ import { z } from 'zod';
 import { ChannelPermission, type TFile, type TSettings, type TUser } from '.';
 import type { WithOptional } from './type-utils';
 
-export enum ChannelType {
-  TEXT = 'TEXT',
-  VOICE = 'VOICE'
-}
-
 export enum StreamKind {
   AUDIO = 'audio',
   VIDEO = 'video',

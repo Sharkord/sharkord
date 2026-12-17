@@ -1281,6 +1281,8 @@ export type {
   TCommandArg,
   TCommandContract,
   TInvokerContext,
+  TJoinedPublicUser,
+  TJoinedRole,
   TPluginAccessPolicy,
   TPluginActions,
   TPluginComponentsMapBySlotId,

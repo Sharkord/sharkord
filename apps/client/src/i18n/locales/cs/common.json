@@ -167,5 +167,9 @@
   "tableShowingRange_one": "Zobrazeno {{from}} až {{to}} z {{count}} položky",
   "tableShowingRange_other": "Zobrazeno {{from}} až {{to}} z {{count}} položek",
   "tableNoMatches": "Nebyly nalezeny žádné položky odpovídající „{{query}}“",
-  "needsAttention": "Vyžaduje pozornost"
+  "needsAttention": "Vyžaduje pozornost",
+  "pickerNone": "Žádné",
+  "pickerSearch": "Hledat...",
+  "pickerEmpty": "Žádné výsledky",
+  "pickerUnknown": "Neznámé"
 }

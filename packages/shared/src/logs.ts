@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-empty-object-type */
+import type { ChannelType } from './statics/channel-type';
 import type { TChannel, TRole, TSettings } from './tables';
-import type { ChannelType } from './types';
 
 export enum ActivityLogType {
   SERVER_STARTED = 'SERVER_STARTED',

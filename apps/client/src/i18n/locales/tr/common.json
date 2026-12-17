@@ -167,5 +167,9 @@
   "tableShowingRange_one": "{{count}} öğeden {{from}} ile {{to}} arası gösteriliyor",
   "tableShowingRange_other": "{{count}} öğeden {{from}} ile {{to}} arası gösteriliyor",
   "tableNoMatches": "\"{{query}}\" ile eşleşen öğe bulunamadı",
-  "needsAttention": "İlgilenilmesi gerekiyor"
+  "needsAttention": "İlgilenilmesi gerekiyor",
+  "pickerNone": "Yok",
+  "pickerSearch": "Ara...",
+  "pickerEmpty": "Sonuç yok",
+  "pickerUnknown": "Bilinmiyor"
 }

@@ -167,5 +167,9 @@
   "tableShowingRange_one": "Mostrando {{from}} a {{to}} de {{count}} elemento",
   "tableShowingRange_other": "Mostrando {{from}} a {{to}} de {{count}} elementos",
   "tableNoMatches": "No se encontraron elementos que coincidan con \"{{query}}\"",
-  "needsAttention": "Requiere atención"
+  "needsAttention": "Requiere atención",
+  "pickerNone": "Ninguno",
+  "pickerSearch": "Buscar...",
+  "pickerEmpty": "Sin resultados",
+  "pickerUnknown": "Desconocido"
 }

@@ -524,6 +524,59 @@ export type TPluginHooks = {
   useNotificationClick: (handler: (data: unknown) => void) => void;
 };
 
+type TPluginPickerBaseProps<T> = {
+  /**
+   * Narrows the list. Gets the whole user, channel or role, so any field can
+   * decide. A picked id the filter hides keeps showing until it is unpicked.
+   */
+  filter?: (item: T) => boolean;
+  /** drops the None entry, so a single picker cannot be cleared. */
+  required?: boolean;
+  disabled?: boolean;
+  /** shown when nothing is picked. Defaults to None, in the user's language. */
+  placeholder?: string;
+  /** set on the button, so a `<label htmlFor>` points at it. */
+  id?: string;
+  'aria-label'?: string;
+  className?: string;
+};
+
+/** picks one id, or `null` for none. */
+export type TPluginSinglePickerProps<T> = TPluginPickerBaseProps<T> & {
+  multiple?: false;
+  value: number | null;
+  onChange: (id: number | null) => void;
+};
+
+/** picks any number of ids. */
+export type TPluginMultiPickerProps<T> = TPluginPickerBaseProps<T> & {
+  multiple: true;
+  value: number[];
+  onChange: (ids: number[]) => void;
+};
+
+export type TPluginPickerProps<T> =
+  TPluginSinglePickerProps<T> | TPluginMultiPickerProps<T>;
+
+export type TPluginUserPickerProps = TPluginPickerProps<TJoinedPublicUser>;
+
+export type TPluginChannelPickerProps = TPluginPickerProps<TChannel>;
+
+export type TPluginRolePickerProps = TPluginPickerProps<TJoinedRole>;
+
+/**
+ * Sharkord's own searchable pickers, rendered with the host's React. Only
+ * valid inside a component the host renders.
+ */
+export type TPluginComponents = {
+  /** every user except deleted accounts, banned users and yourself included. */
+  UserPicker: React.ComponentType<TPluginUserPickerProps>;
+  /** text and voice channels the signed-in user can see, without DMs. */
+  ChannelPicker: React.ComponentType<TPluginChannelPickerProps>;
+  /** every role on the server. */
+  RolePicker: React.ComponentType<TPluginRolePickerProps>;
+};
+
 /**
  * The bridge between a plugin's client code and the app, on
  * `window.__SHARKORD_STORE__`.
@@ -541,6 +594,7 @@ export type TPluginStore = {
    * plugin is rendering. Only valid inside a component the host renders.
    */
   hooks: TPluginHooks;
+  components: TPluginComponents;
 };
 
 export const getPluginIdFromBundleUrl = (url: string): string | undefined => {

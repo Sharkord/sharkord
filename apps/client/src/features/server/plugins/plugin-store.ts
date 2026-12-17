@@ -1,3 +1,4 @@
+import { ChannelPicker, RolePicker, UserPicker } from '@/components/pickers';
 import { store } from '@/features/store';
 import { getPluginRouteUrl } from '@/helpers/get-plugin-route-url';
 import { getSessionStorageItem, SessionStorageKey } from '@/helpers/storage';
@@ -96,6 +97,11 @@ const pluginStore: TPluginStore = {
     useHotkeyBinding: usePluginHotkeyBinding,
     useNotify: usePluginNotify,
     useNotificationClick: usePluginNotificationClick
+  },
+  components: {
+    UserPicker,
+    ChannelPicker,
+    RolePicker
   }
 };
 
