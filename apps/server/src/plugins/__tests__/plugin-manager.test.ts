@@ -1,4 +1,5 @@
 import {
+  ChannelPermission,
   ChannelType,
   DEFAULT_LOCALE,
   DEFAULT_MESSAGES_LIMIT,
@@ -2071,6 +2072,70 @@ export { onLoad, onUnload };
         channelId,
         name: 'renamed'
       });
+    });
+
+    // null tells a cleared override apart from one that denies everything
+    test('should fire when channel overrides are saved and cleared', async () => {
+      const { caller } = await initTest();
+
+      await caller.channels.updatePermissions({
+        channelId: 1,
+        roleId: 3,
+        permissions: [
+          ChannelPermission.SEND_MESSAGES,
+          ChannelPermission.VIEW_CHANNEL
+        ]
+      });
+
+      const saved = (await lastEvent('channel:permissions_updated')) as {
+        channelId: number;
+        target: unknown;
+        permissions: ChannelPermission[];
+      };
+
+      expect(saved.channelId).toBe(1);
+      expect(saved.target).toEqual({ roleId: 3 });
+      expect(saved.permissions.sort()).toEqual(
+        [ChannelPermission.SEND_MESSAGES, ChannelPermission.VIEW_CHANNEL].sort()
+      );
+
+      await caller.channels.deletePermissions({ channelId: 1, roleId: 3 });
+
+      expect(await lastEvent('channel:permissions_updated')).toEqual({
+        channelId: 1,
+        target: { roleId: 3 },
+        permissions: null
+      });
+    });
+
+    test('should fire when a plugin saves channel overrides', async () => {
+      await pluginManager.load('plugin-b');
+      await pluginManager.executeCommand(
+        'plugin-b',
+        'set-channel-permissions',
+        mockInvokerCtx,
+        { channelId: 1, userId: 2, permissions: '[]' }
+      );
+
+      expect(await lastEvent('channel:permissions_updated')).toEqual({
+        channelId: 1,
+        target: { userId: 2 },
+        permissions: []
+      });
+    });
+
+    test('should not fire when a channel override is refused', async () => {
+      const { caller } = await initTest();
+
+      await expect(
+        caller.channels.updatePermissions({
+          channelId: 1,
+          roleId: 9999,
+          permissions: []
+        })
+      ).rejects.toThrow('Role not found');
+
+      expect(await lastEvent('channel:permissions_updated')).toBeNull();
     });
 
     test('should fire through the whole category lifecycle', async () => {

@@ -229,6 +229,7 @@ export type ServerEvent =
   | 'channel:created'
   | 'channel:updated'
   | 'channel:deleted'
+  | 'channel:permissions_updated'
   | 'category:created'
   | 'category:updated'
   | 'category:deleted'
@@ -354,6 +355,11 @@ export interface EventPayloads {
   'channel:deleted': {
     channelId: number;
     name: string;
+  };
+  'channel:permissions_updated': {
+    channelId: number;
+    target: { roleId: number } | { userId: number };
+    permissions: ChannelPermission[] | null;
   };
   'category:created': {
     categoryId: number;

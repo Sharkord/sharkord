@@ -11,6 +11,7 @@ import {
   roles,
   users
 } from '../db/schema';
+import { eventBus } from '../plugins/event-bus';
 import { enqueueActivityLog } from '../queues/activity-log';
 import { invariant } from '../utils/invariant';
 import { stopRevokedVoiceStreams } from './voice-stream-permissions';
@@ -146,6 +147,14 @@ const setChannelPermissions = async (
     });
   });
 
+  eventBus.emit('channel:permissions_updated', {
+    channelId,
+    target,
+    permissions: allPermissions.filter((permission) =>
+      permissions.includes(permission)
+    )
+  });
+
   enqueueActivityLog({
     type: ActivityLogType.UPDATED_CHANNEL_PERMISSIONS,
     userId: actorId,
@@ -169,6 +178,12 @@ const clearChannelPermissions = async (
     db.transaction((tx) => {
       deleteTargetPermissions(tx, channelId, target);
     });
+  });
+
+  eventBus.emit('channel:permissions_updated', {
+    channelId,
+    target,
+    permissions: null
   });
 
   enqueueActivityLog({

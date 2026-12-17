@@ -23,6 +23,7 @@ const RECORDED = [
   'channel:created',
   'channel:updated',
   'channel:deleted',
+  'channel:permissions_updated',
   'category:created',
   'category:updated',
   'category:deleted',
