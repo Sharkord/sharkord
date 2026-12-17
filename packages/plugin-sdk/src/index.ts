@@ -606,6 +606,13 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
   dataPath: string;
   /** The id from your manifest. */
   pluginId: string;
+  /**
+   * Aborted when the plugin unloads, or when it fails to load, `onLoad` timing
+   * out included. Hand it to whatever outlives a single handler, a socket, a
+   * long poll, a `fetch`, so it stops with the plugin instead of running into
+   * the next load.
+   */
+  signal: AbortSignal;
 
   /** publishes and consumes server plugin APIs and events. */
   api: TPluginApi;
@@ -1343,7 +1350,10 @@ export type TUpgradeInfo = {
 export type UpgradePluginContext = Pick<
   PluginContext,
   'pluginId' | 'path' | 'dataPath' | 'logger' | 'log' | 'debug' | 'error'
->;
+> & {
+  /** aborted when `onUpgrade` runs past its timeout */
+  signal: AbortSignal;
+};
 
 /**
  * What a plugin's `server/index.js` exports.

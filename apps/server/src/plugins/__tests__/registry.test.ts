@@ -92,6 +92,37 @@ describe('PluginRegistry', () => {
     expect(signal?.aborted).toBe(true);
   });
 
+  test('should abort a running execution when its plugin unloads', async () => {
+    const logger = new PluginLogger();
+    const stateStore = new PluginStateStore();
+    const lifetime = new AbortController();
+
+    await stateStore.setEnabled('plugin-a', true);
+
+    const registry = new PluginRegistry<TExecutableDefinition>(
+      'action',
+      1000,
+      logger,
+      stateStore,
+      () => lifetime.signal
+    );
+
+    registry.register('plugin-a', {
+      name: 'waits',
+      executes: async ({ signal }) =>
+        new Promise((resolve) => {
+          signal.addEventListener('abort', () => resolve('stopped'));
+        })
+    });
+
+    const running = registry.execute('plugin-a', 'waits', invokerCtx, {});
+
+    await Bun.sleep(0);
+    lifetime.abort();
+
+    expect(await running).toBe('stopped');
+  });
+
   test('should leave the signal alone when the execution finishes in time', async () => {
     const { registry } = await createRegistry();
     let signal: AbortSignal | undefined;

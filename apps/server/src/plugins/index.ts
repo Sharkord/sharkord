@@ -58,6 +58,7 @@ import {
   ACTION_EXECUTION_TIMEOUT_MS,
   COMMAND_EXECUTION_TIMEOUT_MS,
   LIFECYCLE_TIMEOUT_MS,
+  withAbortableTimeout,
   withTimeout
 } from './execution-timeout';
 import {
@@ -95,7 +96,13 @@ class PluginManager {
   private readonly permissionRegistry = new PluginPermissionRegistry();
   private readonly stateStore = new PluginStateStore();
   private readonly pluginLogger = pluginLogger;
-  private readonly hooksManager = new HooksManager();
+  private readonly lifetimes = new Map<string, AbortController>();
+  private readonly getLifetime = (pluginId: string) => {
+    const lifetime = this.lifetimes.get(pluginId);
+
+    return lifetime?.signal;
+  };
+  private readonly hooksManager = new HooksManager(this.getLifetime);
   private readonly directMessageBus = new EventBus<{
     message: TPluginDirectMessage;
   }>();
@@ -115,12 +122,19 @@ class PluginManager {
     'command',
     COMMAND_EXECUTION_TIMEOUT_MS,
     this.pluginLogger,
-    this.stateStore
+    this.stateStore,
+    this.getLifetime
   );
 
   private readonly actionRegistry = new PluginRegistry<
     ActionDefinition<unknown>
-  >('action', ACTION_EXECUTION_TIMEOUT_MS, this.pluginLogger, this.stateStore);
+  >(
+    'action',
+    ACTION_EXECUTION_TIMEOUT_MS,
+    this.pluginLogger,
+    this.stateStore,
+    this.getLifetime
+  );
 
   public isEnabled = (pluginId: string) => this.stateStore.isEnabled(pluginId);
 
@@ -688,7 +702,14 @@ class PluginManager {
       this.stopTasks(pluginId);
       this.tasks.set(pluginId, tasks);
 
+      this.endLifetime(pluginId);
+
+      const lifetime = new AbortController();
+
+      this.lifetimes.set(pluginId, lifetime);
+
       const ctx = createContext({
+        signal: lifetime.signal,
         tasks: { register: tasks.register },
         api: this.apiRegistry.create(pluginId, this.listPluginApis),
         pluginId,
@@ -834,15 +855,18 @@ class PluginManager {
       `Upgrading from v${info.previousVersion} to v${info.version}`
     );
 
-    const upgradeCtx = createUpgradeContext({
-      pluginId,
-      scopedLogger: this.pluginLogger.createScopedLogger(pluginId),
-      pluginPath: getPluginPath(pluginId),
-      dataPath: getPluginDataPath(pluginId)
-    });
+    await withAbortableTimeout(
+      (signal) => {
+        const upgradeCtx = createUpgradeContext({
+          pluginId,
+          scopedLogger: this.pluginLogger.createScopedLogger(pluginId),
+          pluginPath: getPluginPath(pluginId),
+          dataPath: getPluginDataPath(pluginId),
+          signal
+        });
 
-    await withTimeout(
-      Promise.resolve().then(() => mod.onUpgrade?.(upgradeCtx, info)),
+        return mod.onUpgrade?.(upgradeCtx, info);
+      },
       LIFECYCLE_TIMEOUT_MS,
       `Plugin ${pluginId} onUpgrade exceeded timeout of ${LIFECYCLE_TIMEOUT_MS}ms`
     );
@@ -855,7 +879,15 @@ class PluginManager {
     tasks?.unload();
   };
 
+  private endLifetime = (pluginId: string) => {
+    const lifetime = this.lifetimes.get(pluginId);
+
+    this.lifetimes.delete(pluginId);
+    lifetime?.abort(new Error(`Plugin '${pluginId}' unloaded.`));
+  };
+
   private forget = (pluginId: string) => {
+    this.endLifetime(pluginId);
     this.stopTasks(pluginId);
     this.apiRegistry.unload(pluginId);
     closePluginVoiceConsumers(pluginId);
@@ -888,6 +920,9 @@ class PluginManager {
       return;
     }
 
+    // aborted before onUnload, so whatever it tears down has already been told
+    // to stop
+    this.endLifetime(pluginId);
     this.stopTasks(pluginId);
     this.apiRegistry.unload(pluginId);
 

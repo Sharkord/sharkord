@@ -123,6 +123,7 @@ import { eventBus } from './event-bus';
 import type { ScopedLogger } from './plugin-logger';
 
 type TContextDependencies = {
+  signal: AbortSignal;
   api: PluginContext['api'];
   tasks: PluginContext['tasks'];
   pluginId: string;
@@ -319,12 +320,14 @@ const createUpgradeContext = ({
   pluginId,
   scopedLogger,
   pluginPath,
-  dataPath
+  dataPath,
+  signal
 }: Pick<
   TContextDependencies,
-  'pluginId' | 'scopedLogger' | 'pluginPath' | 'dataPath'
+  'pluginId' | 'scopedLogger' | 'pluginPath' | 'dataPath' | 'signal'
 >): UpgradePluginContext => ({
   pluginId,
+  signal,
   path: pluginPath,
   dataPath,
   logger: scopedLogger,
@@ -345,6 +348,7 @@ const createContext = (deps: TContextDependencies): PluginContext => {
 
   return {
     pluginId,
+    signal: deps.signal,
     ...createUnloadContext(deps),
     api: deps.api,
     tasks: deps.tasks,

@@ -1804,6 +1804,54 @@ export { onLoad, onUnload };
     });
   });
 
+  describe('cancellation', () => {
+    const start = (command: string) =>
+      pluginManager.executeCommand(
+        'plugin-message-actions',
+        command,
+        mockInvokerCtx,
+        {}
+      );
+
+    beforeEach(async () => {
+      await pluginManager.load('plugin-message-actions');
+    });
+
+    test("should abort the plugin's signal when it unloads", async () => {
+      const running = start('wait-for-unload');
+
+      await Bun.sleep(0);
+      await pluginManager.unload('plugin-message-actions');
+
+      expect(await running).toBe("Plugin 'plugin-message-actions' unloaded.");
+    });
+
+    test('should abort a running command when its plugin unloads', async () => {
+      const running = start('wait-for-abort');
+
+      await Bun.sleep(0);
+      await pluginManager.unload('plugin-message-actions');
+
+      expect(await running).toBe(true);
+    });
+
+    test('should give a reloaded plugin a fresh signal', async () => {
+      await pluginManager.unload('plugin-message-actions');
+      await pluginManager.load('plugin-message-actions');
+
+      const running = start('wait-for-unload');
+      const settled = await Promise.race([
+        running.then(() => 'settled'),
+        Bun.sleep(20).then(() => 'pending')
+      ]);
+
+      expect(settled).toBe('pending');
+
+      await pluginManager.unload('plugin-message-actions');
+      await running;
+    });
+  });
+
   describe('threads', () => {
     const RESTRICTED_CHANNEL_ID = 5;
     const DM_CHANNEL_ID = 3;

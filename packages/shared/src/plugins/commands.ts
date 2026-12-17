@@ -127,8 +127,8 @@ export type TInvokerContext = {
 
 /**
  * What `executes` receives: the invoker, and a signal aborted when the call runs
- * past its timeout. The caller has been told it failed by then, so pass the
- * signal to `fetch` and any other long work to stop it too.
+ * past its timeout or the plugin unloads. The caller has been told it failed by
+ * then, so pass the signal to `fetch` and any other long work to stop it too.
  */
 export type TExecutionContext = TInvokerContext & { signal: AbortSignal };
 

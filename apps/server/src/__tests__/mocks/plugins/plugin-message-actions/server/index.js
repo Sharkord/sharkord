@@ -333,6 +333,34 @@ const onLoad = (ctx) => {
       return { ok: true };
     }
   });
+
+  // both answer once their signal aborts, so a test can see unloading reach work
+  // that is still running
+  ctx.commands.register({
+    requiresPermission: null,
+    name: 'wait-for-unload',
+    description: 'Answers when the plugin unloads',
+    async executes() {
+      return new Promise((resolve) => {
+        ctx.signal.addEventListener('abort', () => {
+          resolve(ctx.signal.reason.message);
+        });
+      });
+    }
+  });
+
+  ctx.commands.register({
+    requiresPermission: null,
+    name: 'wait-for-abort',
+    description: 'Answers when its own run is aborted',
+    async executes(invokerCtx) {
+      return new Promise((resolve) => {
+        invokerCtx.signal.addEventListener('abort', () => {
+          resolve(invokerCtx.signal.aborted);
+        });
+      });
+    }
+  });
 };
 
 const onUnload = (ctx) => {

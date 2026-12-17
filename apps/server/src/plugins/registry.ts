@@ -4,7 +4,7 @@ import {
   type TInvokerContext
 } from '@sharkord/shared';
 import { TRPCError } from '@trpc/server';
-import { withTimeout } from './execution-timeout';
+import { withAbortableTimeout, withTimeout } from './execution-timeout';
 import type { PluginLogger } from './plugin-logger';
 import type { PluginStateStore } from './plugin-state-store';
 
@@ -27,7 +27,10 @@ class PluginRegistry<TDefinition extends TExecutableDefinition> {
     private readonly kind: 'command' | 'action',
     private readonly timeoutMs: number,
     private readonly pluginLogger: PluginLogger,
-    private readonly stateStore: PluginStateStore
+    private readonly stateStore: PluginStateStore,
+    private readonly getLifetime: (
+      pluginId: string
+    ) => AbortSignal | undefined = () => undefined
   ) {}
 
   public register = (pluginId: string, definition: TDefinition) => {
@@ -154,8 +157,6 @@ class PluginRegistry<TDefinition extends TExecutableDefinition> {
       }
     }
 
-    const controller = new AbortController();
-
     try {
       // the input is not logged: command arguments can be flagged sensitive and
       // plugin logs are readable by anyone who can manage plugins
@@ -165,14 +166,12 @@ class PluginRegistry<TDefinition extends TExecutableDefinition> {
         `Executing ${this.kind} '${name}'`
       );
 
-      return await withTimeout(
-        definition.executes(
-          { ...invokerCtx, signal: controller.signal },
-          validInput as never
-        ),
+      return await withAbortableTimeout(
+        (signal) =>
+          definition.executes({ ...invokerCtx, signal }, validInput as never),
         this.timeoutMs,
         timeoutMessage,
-        () => controller.abort(new Error(timeoutMessage))
+        this.getLifetime(pluginId)
       );
     } catch (error) {
       this.pluginLogger.log(
