@@ -474,6 +474,44 @@ describe('plugins router', () => {
     });
   });
 
+  test('should run an action with the payload its validator returns', async () => {
+    const { caller } = await initTest();
+
+    await pluginManager.load('plugin-b');
+
+    const result = await caller.plugins.executeAction({
+      pluginId: 'plugin-b',
+      actionName: 'validated-sum',
+      payload: { a: 2, b: 3, extra: 'dropped' }
+    });
+
+    expect(result).toEqual({ a: 2, b: 3 });
+  });
+
+  test('should refuse a payload its validator rejects and log why', async () => {
+    const { caller } = await initTest();
+
+    await pluginManager.load('plugin-b');
+
+    await expect(
+      caller.plugins.executeAction({
+        pluginId: 'plugin-b',
+        actionName: 'validated-sum',
+        payload: { a: 'two', b: 3 }
+      })
+    ).rejects.toThrow('The action received invalid input.');
+
+    const logs = await caller.plugins.getLogs({ pluginId: 'plugin-b' });
+
+    expect(
+      logs.some(({ message }) =>
+        message.includes(
+          "Invalid input for action 'validated-sum': a and b must be numbers"
+        )
+      )
+    ).toBe(true);
+  });
+
   test('should throw when action does not exist', async () => {
     const { caller } = await initTest();
 

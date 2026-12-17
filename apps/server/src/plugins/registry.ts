@@ -1,4 +1,5 @@
 import { getErrorMessage, type TInvokerContext } from '@sharkord/shared';
+import { TRPCError } from '@trpc/server';
 import { withTimeout } from './execution-timeout';
 import type { PluginLogger } from './plugin-logger';
 import type { PluginStateStore } from './plugin-state-store';
@@ -6,6 +7,7 @@ import type { PluginStateStore } from './plugin-state-store';
 type TExecutableDefinition = {
   name: string;
   description?: string;
+  validate?: (input: unknown) => unknown;
   executes: (ctx: TInvokerContext, input: never) => Promise<unknown>;
 };
 
@@ -27,6 +29,15 @@ class PluginRegistry<TDefinition extends TExecutableDefinition> {
     if (typeof definition.executes !== 'function') {
       throw new Error(
         `${this.kind} '${definition.name}' must define an executes() method.`
+      );
+    }
+
+    if (
+      definition.validate !== undefined &&
+      typeof definition.validate !== 'function'
+    ) {
+      throw new Error(
+        `${this.kind} '${definition.name}' must define validate() as a function.`
       );
     }
 
@@ -110,6 +121,25 @@ class PluginRegistry<TDefinition extends TExecutableDefinition> {
       );
     }
 
+    let validInput: unknown = input;
+
+    if (definition.validate) {
+      try {
+        validInput = await definition.validate(input);
+      } catch (error) {
+        this.pluginLogger.log(
+          pluginId,
+          'error',
+          `Invalid input for ${this.kind} '${name}': ${getErrorMessage(error)}`
+        );
+
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: `The ${this.kind} received invalid input.`
+        });
+      }
+    }
+
     try {
       // the input is not logged: command arguments can be flagged sensitive and
       // plugin logs are readable by anyone who can manage plugins
@@ -120,7 +150,7 @@ class PluginRegistry<TDefinition extends TExecutableDefinition> {
       );
 
       return await withTimeout(
-        definition.executes(invokerCtx, input as never),
+        definition.executes(invokerCtx, validInput as never),
         this.timeoutMs,
         `${this.kind} '${name}' from plugin '${pluginId}' exceeded timeout of ${this.timeoutMs}ms`
       );

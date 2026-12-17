@@ -607,6 +607,17 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
         description?: string;
         /** Set to false to omit the payload from the server activity log. */
         logPayload?: boolean;
+        /**
+         * Checks the payload before `executes` runs, and hands `executes` what it
+         * returns, so a schema's `parse` fits as is. Throw to refuse the call:
+         * the caller gets a generic invalid input error and your plugin log the
+         * reason.
+         */
+        validate?: (
+          payload: unknown
+        ) =>
+          | TContractActions<C>[K]['payload']
+          | Promise<TContractActions<C>[K]['payload']>;
         executes: (
           ctx: TInvokerContext,
           payload: TContractActions<C>[K]['payload']

@@ -548,6 +548,23 @@ const onLoad = (ctx) => {
     }
   });
 
+  // returns what it was given, so a test can see validate's output replaced the payload
+  ctx.actions.register({
+    requiresPermission: null,
+    name: 'validated-sum',
+    description: 'Checks its payload before running',
+    validate(payload) {
+      if (typeof payload?.a !== 'number' || typeof payload?.b !== 'number') {
+        throw new Error('a and b must be numbers');
+      }
+
+      return { a: payload.a, b: payload.b };
+    },
+    async executes(invokerCtx, payload) {
+      return payload;
+    }
+  });
+
   ctx.actions.register({
     requiresPermission: 'multiply',
     name: 'multiply',

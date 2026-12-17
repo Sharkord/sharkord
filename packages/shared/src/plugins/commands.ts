@@ -91,6 +91,7 @@ export interface ActionDefinition<TPayload = void> extends TPluginAccessPolicy {
   description?: string;
   /** Set to false to omit the payload from the server activity log. */
   logPayload?: boolean;
+  validate?: (payload: unknown) => TPayload | Promise<TPayload>;
   executes: (ctx: TInvokerContext, payload: TPayload) => Promise<unknown>;
 }
 
