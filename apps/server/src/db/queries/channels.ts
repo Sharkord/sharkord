@@ -526,12 +526,28 @@ const countServerChannels = async (channelIds: number[]) => {
   return row?.total ?? 0;
 };
 
+const getChannelPermissionOverrides = async (channelId: number) => {
+  const [rolePermissions, userPermissions] = await Promise.all([
+    db
+      .select()
+      .from(channelRolePermissions)
+      .where(eq(channelRolePermissions.channelId, channelId)),
+    db
+      .select()
+      .from(channelUserPermissions)
+      .where(eq(channelUserPermissions.channelId, channelId))
+  ]);
+
+  return { rolePermissions, userPermissions };
+};
+
 export {
   channelUserCan,
   countServerChannels,
   getAffectedOnlineUserIdsForChannel,
   getAffectedUserIdsForChannel,
   getAllChannelUserPermissions,
+  getChannelPermissionOverrides,
   getChannelsForUser,
   getChannelsReadStatesForUser
 };

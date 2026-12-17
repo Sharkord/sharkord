@@ -12,6 +12,7 @@ import type {
   TBeforeVoiceJoinHook,
   TCategory,
   TChannel,
+  TChannelPermissionOverrides,
   TChannelState,
   TCommandArg,
   TCommandContract,
@@ -990,6 +991,14 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
      * their order after yours.
      */
     reorder(categoryId: number, channelIds: number[]): Promise<void>;
+    /**
+     * The role and user overrides set on the channel, each with the
+     * permissions it allows. A role or user that is not listed has no
+     * override. Passing an entry back to `setPermissions` restores it exactly,
+     * so you can save the overrides before changing them. DM channels are
+     * refused.
+     */
+    getPermissions(channelId: number): Promise<TChannelPermissionOverrides>;
     /**
      * Replaces the role's or user's overrides on the channel: what you list is
      * allowed and every other permission is denied, the same as saving the

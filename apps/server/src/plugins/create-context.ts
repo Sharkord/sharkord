@@ -85,6 +85,7 @@ import {
   deletePluginChannel,
   getPluginCategory,
   getPluginChannel,
+  getPluginChannelPermissions,
   listPluginCategories,
   listPluginChannels,
   reorderPluginChannels,
@@ -415,6 +416,8 @@ const createContext = (deps: TContextDependencies): PluginContext => {
       delete: async (channelId) => deletePluginChannel(channelId),
       reorder: async (categoryId, channelIds) =>
         reorderPluginChannels(categoryId, channelIds),
+      getPermissions: async (channelId) =>
+        getPluginChannelPermissions(channelId),
       setPermissions: async (channelId, target, permissions) =>
         setPluginChannelPermissions(channelId, target, permissions),
       clearPermissions: async (channelId, target) =>

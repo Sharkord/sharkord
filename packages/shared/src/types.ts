@@ -213,6 +213,11 @@ export type TIpInfo = {
 
 export type TChannelPermissionsMap = Record<ChannelPermission, boolean>;
 
+export type TChannelPermissionOverrides = {
+  roles: { roleId: number; permissions: ChannelPermission[] }[];
+  users: { userId: number; permissions: ChannelPermission[] }[];
+};
+
 export type TChannelUserPermissionsMap = Record<
   number,
   { channelId: number; permissions: TChannelPermissionsMap }

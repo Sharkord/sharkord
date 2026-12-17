@@ -11,6 +11,7 @@ import {
   PluginCapabilityType,
   PluginSlot,
   ServerEvents,
+  type TChannelPermissionOverrides,
   type TInvokerContext,
   type TPluginCapabilityAccessRule,
   type TPluginEphemeralResponse,
@@ -2494,6 +2495,57 @@ describe('plugins router', () => {
       await expect(
         run('clear-channel-permissions', { channelId: 1, userId: 9999 })
       ).rejects.toThrow('User not found');
+    });
+
+    const readOverrides = async (channelId: number) =>
+      (await run('get-channel-permissions', {
+        channelId
+      })) as unknown as TChannelPermissionOverrides;
+
+    // seed: the default role may view channel 5, user 2 is denied it
+    test('should read the overrides set on a channel', async () => {
+      const result = await readOverrides(5);
+
+      expect(result).toEqual({
+        roles: [{ roleId: 2, permissions: [ChannelPermission.VIEW_CHANNEL] }],
+        users: [{ userId: 2, permissions: [] }]
+      });
+    });
+
+    test('should read no overrides on a channel without any', async () => {
+      const result = await readOverrides(1);
+
+      expect(result).toEqual({ roles: [], users: [] });
+    });
+
+    test('should restore saved overrides exactly', async () => {
+      await grant({ roleId: 3 }, [
+        ChannelPermission.VIEW_CHANNEL,
+        ChannelPermission.SEND_MESSAGES
+      ]);
+
+      const before = await roleOverrides(1, 3);
+      const saved = await readOverrides(1);
+
+      await grant({ roleId: 3 }, [ChannelPermission.VIEW_CHANNEL]);
+
+      for (const { roleId, permissions } of saved.roles) {
+        await grant({ roleId }, permissions);
+      }
+
+      expect(await roleOverrides(1, 3)).toEqual(before);
+    });
+
+    test('should refuse to read the permissions of a DM channel', async () => {
+      await expect(
+        run('get-channel-permissions', { channelId: 3 })
+      ).rejects.toThrow('Cannot view DM channel permissions');
+    });
+
+    test('should refuse to read a channel that does not exist', async () => {
+      await expect(
+        run('get-channel-permissions', { channelId: 9999 })
+      ).rejects.toThrow('Channel not found');
     });
   });
 

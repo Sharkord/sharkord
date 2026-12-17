@@ -336,6 +336,16 @@ const onLoad = (ctx) => {
 
   ctx.commands.register({
     requiresPermission: null,
+    name: 'get-channel-permissions',
+    description: 'Read channel overrides',
+    args: [{ name: 'channelId', type: 'number', required: true }],
+    async executes(invokerCtx, args) {
+      return ctx.channels.getPermissions(args.channelId);
+    }
+  });
+
+  ctx.commands.register({
+    requiresPermission: null,
     name: 'clear-channel-permissions',
     description: 'Clear channel overrides',
     args: [
