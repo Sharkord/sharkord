@@ -109,6 +109,19 @@ export type TReadAsUserOptions = {
   userId?: number;
 };
 
+/** a message with at least one reply */
+export type TPluginThread = {
+  /** the parent message, with `replyCount` and its recent `replyUserIds` */
+  message: TJoinedMessage;
+  lastReplyAt: number;
+};
+
+export type TPluginThreadDetails = TPluginThread & {
+  /** every distinct user who replied */
+  participantIds: number[];
+  followerIds: number[];
+};
+
 export type TSearchPluginMessagesOptions = TReadAsUserOptions & {
   channelId?: number;
   limit?: number;
@@ -229,6 +242,9 @@ export type ServerEvent =
   | 'message:created'
   | 'message:updated'
   | 'message:deleted'
+  | 'thread:created'
+  | 'thread:followed'
+  | 'thread:unfollowed'
   | 'voice:runtime_initialized'
   | 'voice:runtime_closed'
   | 'voice:producer_added'
@@ -310,6 +326,28 @@ export interface EventPayloads {
   'message:deleted': {
     messageId: number;
     channelId: number;
+  };
+  /** a message got its first reply, from a user or a plugin */
+  'thread:created': {
+    parentMessageId: number;
+    channelId: number;
+    replyId: number;
+    userId: number | null;
+    pluginId: string | null;
+  };
+  /**
+   * Someone started following a thread: by clicking Follow, by replying or
+   * being mentioned in it, or through `ctx.threads.follow`.
+   */
+  'thread:followed': {
+    parentMessageId: number;
+    channelId: number;
+    userId: number;
+  };
+  'thread:unfollowed': {
+    parentMessageId: number;
+    channelId: number;
+    userId: number;
   };
   'reaction:added': {
     messageId: number;
@@ -986,6 +1024,38 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
      * included. Throws for a permission you have not registered.
      */
     toPermission(permission: string, data: TContractPush<C>): Promise<void>;
+  };
+
+  /**
+   * Threads are messages with replies. Read a thread's replies with
+   * `messages.list({ channelId, parentMessageId })`.
+   */
+  threads: {
+    /**
+     * The channel's threads, latest reply first, at most 25 at a time.
+     * `before` is a parent message id to page from, like `messages.list`.
+     * Empty for a channel hidden from `userId`, see `TReadAsUserOptions`.
+     */
+    list(
+      options: TReadAsUserOptions & {
+        channelId: number;
+        limit?: number;
+        before?: number;
+      }
+    ): Promise<TPluginThread[]>;
+    /** `undefined` for a missing message, a reply, a message without replies, or one hidden from `userId` */
+    get(
+      parentMessageId: number,
+      options?: TReadAsUserOptions
+    ): Promise<TPluginThreadDetails | undefined>;
+    /**
+     * Makes the user follow the thread, exactly as if they clicked Follow:
+     * their sidebar updates live. The user has to be able to see the channel.
+     * Following twice does nothing.
+     */
+    follow(parentMessageId: number, userId: number): Promise<void>;
+    /** unfollowing a thread they do not follow does nothing */
+    unfollow(parentMessageId: number, userId: number): Promise<void>;
   };
 
   /**

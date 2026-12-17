@@ -62,6 +62,11 @@ import {
   updatePluginStorage
 } from './actions/plugin-storage';
 import {
+  getPluginThread,
+  listPluginThreads,
+  setPluginThreadFollow
+} from './actions/plugin-threads';
+import {
   pushToAllPluginClients,
   pushToChannelPluginClients,
   pushToPermissionPluginClients,
@@ -414,6 +419,15 @@ const createContext = (deps: TContextDependencies): PluginContext => {
         assignPluginUserRole(userId, roleId),
       remove: async (userId: number, roleId: number) =>
         removePluginUserRole(userId, roleId)
+    },
+    threads: {
+      list: async (options) => listPluginThreads(pluginId, options),
+      get: async (parentMessageId, options) =>
+        getPluginThread(pluginId, parentMessageId, options),
+      follow: async (parentMessageId, userId) =>
+        setPluginThreadFollow(pluginId, parentMessageId, userId, true),
+      unfollow: async (parentMessageId, userId) =>
+        setPluginThreadFollow(pluginId, parentMessageId, userId, false)
     },
     push: {
       toUser: (userId: number, data: unknown) =>

@@ -22,12 +22,19 @@ import { eq, inArray } from 'drizzle-orm';
 import fs from 'fs/promises';
 import path from 'path';
 import { pluginManager } from '..';
-import { initTest } from '../../__tests__/helpers';
+import { initTest, sendMessage } from '../../__tests__/helpers';
 import { loadMockedPlugins, resetPluginMocks } from '../../__tests__/mocks';
 import { findTestLog, tdb } from '../../__tests__/setup';
 import * as publishers from '../../db/publishers';
 import * as channelQueries from '../../db/queries/channels';
-import { files, messages, pluginData, settings, users } from '../../db/schema';
+import {
+  files,
+  messages,
+  pluginData,
+  settings,
+  threadFollowers,
+  users
+} from '../../db/schema';
 import { fileManager } from '../../helpers/file-manager';
 import { PLUGINS_PATH, PUBLIC_PATH, UPLOADS_PATH } from '../../helpers/paths';
 import { getPluginDataPath } from '../../helpers/plugin-paths';
@@ -1794,6 +1801,374 @@ export { onLoad, onUnload };
       expect(await read(RESTRICTED_CHANNEL_ID)).toBe(true);
       expect(await read(1, 2)).toBe(true);
       expect(await read(1, 999999)).toBe(false);
+    });
+  });
+
+  describe('threads', () => {
+    const RESTRICTED_CHANNEL_ID = 5;
+    const DM_CHANNEL_ID = 3;
+
+    type TThreadsResult = {
+      ids: number[];
+      replyCounts: number[];
+      thread: {
+        message: { id: number; replyCount?: number };
+        lastReplyAt: number;
+        participantIds: number[];
+        followerIds: number[];
+      } | null;
+    };
+
+    const run = async (command: string, args: Record<string, unknown>) =>
+      (await pluginManager.executeCommand(
+        'plugin-message-actions',
+        command,
+        mockInvokerCtx,
+        args
+      )) as TThreadsResult;
+
+    // a parent from user 1 with one reply from user 1 and one from user 3
+    const createThread = async (channelId = 1) => {
+      const { caller: caller1 } = await initTest(1);
+      const { caller: caller3 } = await initTest(3);
+
+      const parentId = await sendMessage(caller1, {
+        channelId,
+        content: '<p>Parent</p>',
+        files: []
+      });
+
+      await sendMessage(caller1, {
+        channelId,
+        content: '<p>Reply</p>',
+        files: [],
+        parentMessageId: parentId
+      });
+
+      if (channelId === 1) {
+        await sendMessage(caller3, {
+          channelId,
+          content: '<p>Reply</p>',
+          files: [],
+          parentMessageId: parentId
+        });
+      }
+
+      return parentId;
+    };
+
+    const replyTo = async (parentMessageId: number) => {
+      const { caller } = await initTest(1);
+
+      await sendMessage(caller, {
+        channelId: 1,
+        content: '<p>Bump</p>',
+        files: [],
+        parentMessageId
+      });
+    };
+
+    const getFollowerIds = async (parentMessageId: number) => {
+      const rows = await tdb
+        .select({ userId: threadFollowers.userId })
+        .from(threadFollowers)
+        .where(eq(threadFollowers.parentMessageId, parentMessageId));
+
+      return rows.map(({ userId }) => userId).sort();
+    };
+
+    beforeEach(async () => {
+      await pluginManager.load('plugin-message-actions');
+    });
+
+    test('should list threads by their latest reply, newest first', async () => {
+      const first = await createThread();
+      const second = await createThread();
+
+      await replyTo(first);
+
+      const result = await run('list-threads', { channelId: 1 });
+
+      expect(result.ids).toEqual([first, second]);
+      expect(result.replyCounts).toEqual([3, 2]);
+    });
+
+    test('should leave out messages nobody replied to', async () => {
+      const result = await run('list-threads', { channelId: 1 });
+
+      expect(result.ids).toEqual([]);
+    });
+
+    test('should page threads with a cursor', async () => {
+      const first = await createThread();
+      const second = await createThread();
+      const third = await createThread();
+
+      const page1 = await run('list-threads', { channelId: 1, limit: 2 });
+      const page2 = await run('list-threads', {
+        channelId: 1,
+        limit: 2,
+        before: page1.ids[1]
+      });
+
+      expect(page1.ids).toEqual([third, second]);
+      expect(page2.ids).toEqual([first]);
+    });
+
+    test('should list a restricted channel for the plugin and the owner only', async () => {
+      const parentId = await createThread(RESTRICTED_CHANNEL_ID);
+
+      const asPlugin = await run('list-threads', {
+        channelId: RESTRICTED_CHANNEL_ID
+      });
+      const asOwner = await run('list-threads', {
+        channelId: RESTRICTED_CHANNEL_ID,
+        userId: 1
+      });
+      const asMember = await run('list-threads', {
+        channelId: RESTRICTED_CHANNEL_ID,
+        userId: 2
+      });
+
+      expect(asPlugin.ids).toEqual([parentId]);
+      expect(asOwner.ids).toEqual([parentId]);
+      expect(asMember.ids).toEqual([]);
+    });
+
+    test('should list nothing from a DM the plugin is not part of', async () => {
+      const result = await run('list-threads', { channelId: DM_CHANNEL_ID });
+
+      expect(result.ids).toEqual([]);
+    });
+
+    test('should refuse a cursor the user cannot see', async () => {
+      const hiddenId = await createThread(RESTRICTED_CHANNEL_ID);
+
+      await expect(
+        run('list-threads', { channelId: 1, userId: 2, before: hiddenId })
+      ).rejects.toThrow('Message not found');
+    });
+
+    test('should get a thread with its participants and followers', async () => {
+      const parentId = await createThread();
+
+      const { thread } = await run('get-thread', { parentMessageId: parentId });
+
+      expect(thread?.message.id).toBe(parentId);
+      expect(thread?.message.replyCount).toBe(2);
+      expect(thread?.lastReplyAt).toBeGreaterThan(0);
+      expect([...thread!.participantIds].sort()).toEqual([1, 3]);
+      expect([...thread!.followerIds].sort()).toEqual([1, 3]);
+    });
+
+    test('should not get a message without replies, a reply or a missing message', async () => {
+      const parentId = await createThread();
+      const [reply] = await tdb
+        .select({ id: messages.id })
+        .from(messages)
+        .where(eq(messages.parentMessageId, parentId));
+
+      const [lonely, asReply, missing] = await Promise.all([
+        run('get-thread', { parentMessageId: 1 }),
+        run('get-thread', { parentMessageId: reply!.id }),
+        run('get-thread', { parentMessageId: 999999 })
+      ]);
+
+      expect(lonely.thread).toBeNull();
+      expect(asReply.thread).toBeNull();
+      expect(missing.thread).toBeNull();
+    });
+
+    test('should not get a thread hidden from the user', async () => {
+      const parentId = await createThread(RESTRICTED_CHANNEL_ID);
+
+      const asMember = await run('get-thread', {
+        parentMessageId: parentId,
+        userId: 2
+      });
+      const asOwner = await run('get-thread', {
+        parentMessageId: parentId,
+        userId: 1
+      });
+
+      expect(asMember.thread).toBeNull();
+      expect(asOwner.thread?.message.id).toBe(parentId);
+    });
+
+    test('should follow and unfollow a thread for a user', async () => {
+      const parentId = await createThread();
+      const emitSpy = spyOn(eventBus, 'emit');
+      const publishSpy = spyOn(pubsub, 'publishFor');
+
+      await run('follow-thread', {
+        parentMessageId: parentId,
+        userId: 2,
+        follow: true
+      });
+
+      expect(await getFollowerIds(parentId)).toEqual([1, 2, 3]);
+      expect(emitSpy).toHaveBeenCalledWith('thread:followed', {
+        parentMessageId: parentId,
+        channelId: 1,
+        userId: 2
+      });
+      expect(publishSpy).toHaveBeenCalledWith(
+        2,
+        ServerEvents.THREAD_FOLLOW_UPDATE,
+        expect.objectContaining({ parentMessageId: parentId })
+      );
+
+      await run('follow-thread', {
+        parentMessageId: parentId,
+        userId: 2,
+        follow: false
+      });
+
+      expect(await getFollowerIds(parentId)).toEqual([1, 3]);
+      expect(emitSpy).toHaveBeenCalledWith('thread:unfollowed', {
+        parentMessageId: parentId,
+        channelId: 1,
+        userId: 2
+      });
+    });
+
+    test('should not fire again when the follow state does not change', async () => {
+      const parentId = await createThread();
+      const emitSpy = spyOn(eventBus, 'emit');
+
+      await run('follow-thread', {
+        parentMessageId: parentId,
+        userId: 1,
+        follow: true
+      });
+      await run('follow-thread', {
+        parentMessageId: parentId,
+        userId: 2,
+        follow: false
+      });
+
+      const fired = emitSpy.mock.calls.filter(([event]) =>
+        String(event).startsWith('thread:')
+      );
+
+      expect(fired).toEqual([]);
+      expect(await getFollowerIds(parentId)).toEqual([1, 3]);
+    });
+
+    test('should refuse to follow a reply', async () => {
+      const parentId = await createThread();
+      const [reply] = await tdb
+        .select({ id: messages.id })
+        .from(messages)
+        .where(eq(messages.parentMessageId, parentId));
+
+      await expect(
+        run('follow-thread', {
+          parentMessageId: reply!.id,
+          userId: 2,
+          follow: true
+        })
+      ).rejects.toThrow('Only a thread parent can be followed.');
+    });
+
+    test('should refuse to follow a thread hidden from the user or missing', async () => {
+      const parentId = await createThread(RESTRICTED_CHANNEL_ID);
+
+      await expect(
+        run('follow-thread', {
+          parentMessageId: parentId,
+          userId: 2,
+          follow: true
+        })
+      ).rejects.toThrow('Thread not found');
+      await expect(
+        run('follow-thread', {
+          parentMessageId: 999999,
+          userId: 2,
+          follow: true
+        })
+      ).rejects.toThrow('Thread not found');
+      expect(await getFollowerIds(parentId)).toEqual([1]);
+    });
+
+    test('should fire thread:created on the first reply only', async () => {
+      const { caller } = await initTest(1);
+      const parentId = await sendMessage(caller, {
+        channelId: 1,
+        content: '<p>Parent</p>',
+        files: []
+      });
+      const emitSpy = spyOn(eventBus, 'emit');
+
+      await replyTo(parentId);
+      await replyTo(parentId);
+
+      const created = emitSpy.mock.calls.filter(
+        ([event]) => event === 'thread:created'
+      );
+
+      expect(created).toHaveLength(1);
+      expect(created[0]![1]).toEqual({
+        parentMessageId: parentId,
+        channelId: 1,
+        replyId: expect.any(Number),
+        userId: 1,
+        pluginId: null
+      });
+    });
+
+    test('should fire thread:created and thread:followed for a plugin reply', async () => {
+      const { caller } = await initTest(3);
+      const parentId = await sendMessage(caller, {
+        channelId: 1,
+        content: '<p>Parent</p>',
+        files: []
+      });
+      const emitSpy = spyOn(eventBus, 'emit');
+
+      await run('send-message', {
+        channelId: 1,
+        content: '<p>Plugin reply</p>',
+        parentMessageId: parentId
+      });
+
+      expect(emitSpy).toHaveBeenCalledWith('thread:created', {
+        parentMessageId: parentId,
+        channelId: 1,
+        replyId: expect.any(Number),
+        userId: null,
+        pluginId: 'plugin-message-actions'
+      });
+      expect(emitSpy).toHaveBeenCalledWith('thread:followed', {
+        parentMessageId: parentId,
+        channelId: 1,
+        userId: 3
+      });
+    });
+
+    test('should fire thread:followed when a user is followed by replying', async () => {
+      const { caller: caller1 } = await initTest(1);
+      const { caller: caller2 } = await initTest(2);
+      const parentId = await sendMessage(caller1, {
+        channelId: 1,
+        content: '<p>Parent</p>',
+        files: []
+      });
+      const emitSpy = spyOn(eventBus, 'emit');
+
+      await sendMessage(caller2, {
+        channelId: 1,
+        content: '<p>Reply</p>',
+        files: [],
+        parentMessageId: parentId
+      });
+
+      const followedIds = emitSpy.mock.calls
+        .filter(([event]) => event === 'thread:followed')
+        .map(([, payload]) => (payload as { userId: number }).userId)
+        .sort();
+
+      expect(followedIds).toEqual([1, 2]);
     });
   });
 

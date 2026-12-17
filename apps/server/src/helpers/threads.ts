@@ -1,10 +1,12 @@
-import { getMentions } from '@sharkord/shared';
+import { getMentions, ServerEvents } from '@sharkord/shared';
 import { and, eq, gt, inArray, lt, ne, or, type SQL } from 'drizzle-orm';
 import { db } from '../db';
 import { publishThreadFollowers } from '../db/publishers';
-import { getLatestThreadReply } from '../db/queries/threads';
+import { getFollowedThread, getLatestThreadReply } from '../db/queries/threads';
 import { messages, threadFollowers, userRoles, users } from '../db/schema';
+import { eventBus } from '../plugins/event-bus';
 import { invariant } from '../utils/invariant';
+import { pubsub } from '../utils/pubsub';
 import type { Context } from '../utils/trpc';
 import { assertChannelAccess } from './assert-channel-access';
 
@@ -13,6 +15,7 @@ type TThreadReply = {
   parentMessageId: number;
   channelId: number;
   userId: number | null;
+  pluginId: string | null;
   content: string | null;
   createdAt: number;
 };
@@ -111,6 +114,7 @@ const followThreadOnReply = async (reply: TThreadReply) => {
   }
 
   const now = Date.now();
+  const newFollowerIds: number[] = [];
 
   db.transaction((tx) => {
     tx.update(threadFollowers)
@@ -119,7 +123,8 @@ const followThreadOnReply = async (reply: TThreadReply) => {
       .run();
 
     if (pulledInUserIds.size > 0) {
-      tx.insert(threadFollowers)
+      const inserted = tx
+        .insert(threadFollowers)
         .values(
           [...pulledInUserIds].map((userId) => ({
             userId,
@@ -132,11 +137,15 @@ const followThreadOnReply = async (reply: TThreadReply) => {
           }))
         )
         .onConflictDoNothing()
-        .run();
+        .returning({ userId: threadFollowers.userId })
+        .all();
+
+      newFollowerIds.push(...inserted.map(({ userId }) => userId));
     }
 
     if (reply.userId) {
-      tx.insert(threadFollowers)
+      const inserted = tx
+        .insert(threadFollowers)
         .values({
           userId: reply.userId,
           parentMessageId: reply.parentMessageId,
@@ -144,11 +153,23 @@ const followThreadOnReply = async (reply: TThreadReply) => {
           lastReplyAt: reply.createdAt,
           createdAt: now
         })
-        .onConflictDoUpdate({
-          target: [threadFollowers.userId, threadFollowers.parentMessageId],
-          set: { lastReadMessageId: reply.id, hasUnreadMention: false }
-        })
-        .run();
+        .onConflictDoNothing()
+        .returning({ userId: threadFollowers.userId })
+        .get();
+
+      if (inserted) {
+        newFollowerIds.push(inserted.userId);
+      } else {
+        tx.update(threadFollowers)
+          .set({ lastReadMessageId: reply.id, hasUnreadMention: false })
+          .where(
+            and(
+              eq(threadFollowers.userId, reply.userId),
+              eq(threadFollowers.parentMessageId, reply.parentMessageId)
+            )
+          )
+          .run();
+      }
     }
 
     // after the inserts, so the users this reply pulled in are flagged too
@@ -167,6 +188,109 @@ const followThreadOnReply = async (reply: TThreadReply) => {
   });
 
   await publishThreadFollowers(reply.parentMessageId, reply.channelId);
+
+  if (!earlierReply) {
+    eventBus.emit('thread:created', {
+      parentMessageId: reply.parentMessageId,
+      channelId: reply.channelId,
+      replyId: reply.id,
+      userId: reply.userId,
+      pluginId: reply.pluginId
+    });
+  }
+
+  for (const userId of newFollowerIds) {
+    eventBus.emit('thread:followed', {
+      parentMessageId: reply.parentMessageId,
+      channelId: reply.channelId,
+      userId
+    });
+  }
+};
+
+type TThreadParent = {
+  id: number;
+  channelId: number;
+  createdAt: number;
+};
+
+const setThreadFollow = async (
+  userId: number,
+  parentMessage: TThreadParent,
+  follow: boolean
+) => {
+  const { id: parentMessageId, channelId } = parentMessage;
+  let changed = false;
+
+  if (follow) {
+    const latestReply = await getLatestThreadReply(parentMessageId);
+    const lastReadMessageId = latestReply?.id ?? null;
+    const lastReplyAt = latestReply?.createdAt ?? parentMessage.createdAt;
+
+    changed = db.transaction((tx) => {
+      const inserted = tx
+        .insert(threadFollowers)
+        .values({
+          userId,
+          parentMessageId,
+          lastReadMessageId,
+          lastReplyAt,
+          createdAt: Date.now()
+        })
+        .onConflictDoNothing()
+        .returning({ userId: threadFollowers.userId })
+        .get();
+
+      if (inserted) return true;
+
+      tx.update(threadFollowers)
+        .set({ lastReadMessageId, hasUnreadMention: false })
+        .where(
+          and(
+            eq(threadFollowers.userId, userId),
+            eq(threadFollowers.parentMessageId, parentMessageId)
+          )
+        )
+        .run();
+
+      return false;
+    });
+  } else {
+    const deleted = await db
+      .delete(threadFollowers)
+      .where(
+        and(
+          eq(threadFollowers.userId, userId),
+          eq(threadFollowers.parentMessageId, parentMessageId)
+        )
+      )
+      .returning({ userId: threadFollowers.userId })
+      .get();
+
+    changed = !!deleted;
+  }
+
+  let thread = null;
+
+  if (follow) {
+    thread = await getFollowedThread(userId, parentMessageId);
+  }
+
+  pubsub.publishFor(userId, ServerEvents.THREAD_FOLLOW_UPDATE, {
+    parentMessageId,
+    channelId,
+    unreadCount: 0,
+    hasUnreadMention: false,
+    thread
+  });
+
+  if (!changed) return;
+
+  eventBus.emit(follow ? 'thread:followed' : 'thread:unfollowed', {
+    parentMessageId,
+    channelId,
+    userId
+  });
 };
 
 const refreshThreadFollowers = async (
@@ -273,20 +397,21 @@ const refreshThreadFollowers = async (
   await publishThreadFollowers(parentMessageId, channelId);
 };
 
-// an edit can mention someone new, who then follows like any other mention, and can add or
-// drop a mention of a follower, whose badge has to be worked out again
-const followThreadOnEdit = async (reply: Omit<TThreadReply, 'createdAt'>) => {
+const followThreadOnEdit = async (
+  reply: Omit<TThreadReply, 'createdAt' | 'pluginId'>
+) => {
   const { userIds } = getMentions(reply.content);
   const mentionedUserIds = await getExistingUserIds(userIds);
   const pulledInUserIds = mentionedUserIds.filter(
     (userId) => userId !== reply.userId
   );
+  let newFollowerIds: number[] = [];
 
   if (pulledInUserIds.length > 0) {
     const latestReply = await getLatestThreadReply(reply.parentMessageId);
     const now = Date.now();
 
-    await db
+    const inserted = await db
       .insert(threadFollowers)
       .values(
         pulledInUserIds.map((userId) => ({
@@ -297,15 +422,27 @@ const followThreadOnEdit = async (reply: Omit<TThreadReply, 'createdAt'>) => {
           createdAt: now
         }))
       )
-      .onConflictDoNothing();
+      .onConflictDoNothing()
+      .returning({ userId: threadFollowers.userId });
+
+    newFollowerIds = inserted.map(({ userId }) => userId);
   }
 
   await refreshThreadFollowers(reply.parentMessageId, reply.channelId);
+
+  for (const userId of newFollowerIds) {
+    eventBus.emit('thread:followed', {
+      parentMessageId: reply.parentMessageId,
+      channelId: reply.channelId,
+      userId
+    });
+  }
 };
 
 export {
   followThreadOnEdit,
   followThreadOnReply,
   loadThreadParent,
-  refreshThreadFollowers
+  refreshThreadFollowers,
+  setThreadFollow
 };

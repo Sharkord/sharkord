@@ -270,6 +270,68 @@ const onLoad = (ctx) => {
       return { found: !!channel };
     }
   });
+
+  ctx.commands.register({
+    requiresPermission: null,
+    name: 'list-threads',
+    description: 'List the threads of a channel, optionally as a user',
+    args: [
+      { name: 'channelId', type: 'number', required: true },
+      { name: 'userId', type: 'number', required: false },
+      { name: 'limit', type: 'number', required: false },
+      { name: 'before', type: 'number', required: false }
+    ],
+    async executes(invokerCtx, args) {
+      const threads = await ctx.threads.list({
+        channelId: args.channelId,
+        userId: args.userId,
+        limit: args.limit,
+        before: args.before
+      });
+
+      return {
+        ids: threads.map((thread) => thread.message.id),
+        replyCounts: threads.map((thread) => thread.message.replyCount)
+      };
+    }
+  });
+
+  ctx.commands.register({
+    requiresPermission: null,
+    name: 'get-thread',
+    description: 'Read one thread, optionally as a user',
+    args: [
+      { name: 'parentMessageId', type: 'number', required: true },
+      { name: 'userId', type: 'number', required: false }
+    ],
+    async executes(invokerCtx, args) {
+      const thread = await ctx.threads.get(args.parentMessageId, {
+        userId: args.userId
+      });
+
+      return { thread: thread ?? null };
+    }
+  });
+
+  ctx.commands.register({
+    requiresPermission: null,
+    name: 'follow-thread',
+    description: 'Follow or unfollow a thread for a user',
+    args: [
+      { name: 'parentMessageId', type: 'number', required: true },
+      { name: 'userId', type: 'number', required: true },
+      { name: 'follow', type: 'boolean', required: true }
+    ],
+    async executes(invokerCtx, args) {
+      if (args.follow) {
+        await ctx.threads.follow(args.parentMessageId, args.userId);
+      } else {
+        await ctx.threads.unfollow(args.parentMessageId, args.userId);
+      }
+
+      return { ok: true };
+    }
+  });
 };
 
 const onUnload = (ctx) => {
