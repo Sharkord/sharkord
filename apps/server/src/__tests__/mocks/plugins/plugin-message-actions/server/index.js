@@ -155,13 +155,15 @@ const onLoad = (ctx) => {
     args: [
       { name: 'channelId', type: 'number', required: true },
       { name: 'limit', type: 'number', required: false },
-      { name: 'before', type: 'number', required: false }
+      { name: 'before', type: 'number', required: false },
+      { name: 'userId', type: 'number', required: false }
     ],
     async executes(invokerCtx, args) {
       const messages = await ctx.messages.list({
         channelId: args.channelId,
         limit: args.limit,
-        before: args.before
+        before: args.before,
+        userId: args.userId
       });
 
       return {
@@ -215,11 +217,45 @@ const onLoad = (ctx) => {
     requiresPermission: null,
     name: 'get-message',
     description: 'Read one message',
-    args: [{ name: 'messageId', type: 'number', required: true }],
+    args: [
+      { name: 'messageId', type: 'number', required: true },
+      { name: 'userId', type: 'number', required: false }
+    ],
     async executes(invokerCtx, args) {
-      const message = await ctx.messages.get(args.messageId);
+      const message = await ctx.messages.get(args.messageId, {
+        userId: args.userId
+      });
 
       return { found: !!message, content: message?.content ?? null };
+    }
+  });
+
+  ctx.commands.register({
+    requiresPermission: null,
+    name: 'list-channels',
+    description: 'List channels, optionally as a user',
+    args: [{ name: 'userId', type: 'number', required: false }],
+    async executes(invokerCtx, args) {
+      const channels = await ctx.channels.list({ userId: args.userId });
+
+      return { ids: channels.map((channel) => channel.id) };
+    }
+  });
+
+  ctx.commands.register({
+    requiresPermission: null,
+    name: 'get-channel',
+    description: 'Read one channel, optionally as a user',
+    args: [
+      { name: 'channelId', type: 'number', required: true },
+      { name: 'userId', type: 'number', required: false }
+    ],
+    async executes(invokerCtx, args) {
+      const channel = await ctx.channels.get(args.channelId, {
+        userId: args.userId
+      });
+
+      return { found: !!channel };
     }
   });
 };

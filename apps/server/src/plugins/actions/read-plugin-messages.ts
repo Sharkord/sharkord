@@ -1,4 +1,7 @@
-import type { TSearchPluginMessagesOptions } from '@sharkord/plugin-sdk';
+import type {
+  TReadAsUserOptions,
+  TSearchPluginMessagesOptions
+} from '@sharkord/plugin-sdk';
 import {
   DEFAULT_MESSAGES_LIMIT,
   type TJoinedMessage,
@@ -6,7 +9,6 @@ import {
 } from '@sharkord/shared';
 import { and, desc, eq, type SQL } from 'drizzle-orm';
 import { db } from '../../db';
-import { getChannelsForUser } from '../../db/queries/channels';
 import {
   getMessage,
   joinMessagesWithRelations,
@@ -18,9 +20,12 @@ import {
   SEARCH_QUERY_MIN_LENGTH,
   searchMessages
 } from '../../db/queries/search-messages';
-import { channels, messages, users } from '../../db/schema';
+import { channels, messages } from '../../db/schema';
 import { invariant } from '../../utils/invariant';
-import { canPluginSeeChannel } from './plugin-channel-access';
+import {
+  canPluginSeeChannel,
+  getUserVisibleChannelIds
+} from './plugin-channel-access';
 
 const SEARCH_RESULTS_LIMIT = 25;
 
@@ -29,11 +34,13 @@ type TListPluginMessagesOptions = {
   limit?: number;
   before?: number;
   parentMessageId?: number;
+  userId?: number;
 };
 
 const resolveBeforeCursor = async (
   pluginId: string,
-  before: number | undefined
+  before: number | undefined,
+  userId?: number
 ): Promise<TMessagesCursor | undefined> => {
   if (before === undefined) return undefined;
 
@@ -49,7 +56,8 @@ const resolveBeforeCursor = async (
     .get();
 
   const visible =
-    !!message && (await canPluginSeeChannel(pluginId, message.channelId));
+    !!message &&
+    (await canPluginSeeChannel(pluginId, message.channelId, userId));
 
   invariant(message && visible, {
     code: 'NOT_FOUND',
@@ -65,12 +73,13 @@ const listPluginMessages = async (
     channelId,
     limit = DEFAULT_MESSAGES_LIMIT,
     before,
-    parentMessageId
+    parentMessageId,
+    userId
   }: TListPluginMessagesOptions
 ): Promise<TJoinedMessage[]> => {
-  if (!(await canPluginSeeChannel(pluginId, channelId))) return [];
+  if (!(await canPluginSeeChannel(pluginId, channelId, userId))) return [];
 
-  const cursor = await resolveBeforeCursor(pluginId, before);
+  const cursor = await resolveBeforeCursor(pluginId, before, userId);
   const safeLimit = Math.min(
     Math.max(Math.trunc(limit) || 1, 1),
     DEFAULT_MESSAGES_LIMIT
@@ -98,13 +107,18 @@ const listPluginMessages = async (
 
 const getPluginMessage = async (
   pluginId: string,
-  messageId: number
+  messageId: number,
+  { userId }: TReadAsUserOptions = {}
 ): Promise<TJoinedMessage | undefined> => {
   const message = await getMessage(messageId);
 
   if (!message) return undefined;
 
-  const visible = await canPluginSeeChannel(pluginId, message.channelId);
+  const visible = await canPluginSeeChannel(
+    pluginId,
+    message.channelId,
+    userId
+  );
 
   return visible ? message : undefined;
 };
@@ -144,24 +158,16 @@ const searchPluginMessages = async (
     .where(and(...conditions));
 
   if (userId !== undefined) {
-    const user = await db
-      .select({ banned: users.banned })
-      .from(users)
-      .where(eq(users.id, userId))
-      .limit(1)
-      .get();
+    const userChannelIds = await getUserVisibleChannelIds(userId);
 
-    if (!user || user.banned) return empty;
-
-    const userChannels = await getChannelsForUser(userId);
-    const userChannelIds = new Set(userChannels.map(({ id }) => id));
+    if (!userChannelIds) return empty;
 
     searchable = searchable.filter(({ id }) => userChannelIds.has(id));
   }
 
   if (searchable.length === 0) return empty;
 
-  const cursor = await resolveBeforeCursor(pluginId, before);
+  const cursor = await resolveBeforeCursor(pluginId, before, userId);
 
   const safeLimit = Math.min(
     Math.max(Math.trunc(limit) || 1, 1),

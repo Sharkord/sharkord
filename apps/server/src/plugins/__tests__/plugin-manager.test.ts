@@ -1650,6 +1650,153 @@ export { onLoad, onUnload };
     });
   });
 
+  // a plugin reading on a user's behalf must never see past what that user can.
+  // seed: channel 1 is public, 4 is private with no grants, 5 is private and
+  // denied to user 2, and user 1 owns the server
+  describe('reading as a user', () => {
+    const RESTRICTED_CHANNEL_ID = 5;
+    const PRIVATE_VOICE_CHANNEL_ID = 4;
+
+    const run = async (command: string, args: Record<string, unknown>) =>
+      (await pluginManager.executeCommand(
+        'plugin-message-actions',
+        command,
+        mockInvokerCtx,
+        args
+      )) as {
+        count: number;
+        ids: number[];
+        found?: boolean;
+        messageId?: number;
+        channelId?: number;
+      };
+
+    const sendToRestricted = async () => {
+      const { messageId } = await run('send-message', {
+        channelId: RESTRICTED_CHANNEL_ID,
+        content: 'restricted'
+      });
+
+      return messageId!;
+    };
+
+    const ban = async (userId: number) => {
+      await tdb.update(users).set({ banned: true }).where(eq(users.id, userId));
+    };
+
+    beforeEach(async () => {
+      await pluginManager.load('plugin-message-actions');
+    });
+
+    test('should list a channel the user can see', async () => {
+      const result = await run('list-messages', { channelId: 1, userId: 2 });
+
+      expect(result.count).toBeGreaterThan(0);
+    });
+
+    test('should list nothing from a channel hidden from the user', async () => {
+      await sendToRestricted();
+
+      const asMember = await run('list-messages', {
+        channelId: RESTRICTED_CHANNEL_ID,
+        userId: 2
+      });
+      const asOwner = await run('list-messages', {
+        channelId: RESTRICTED_CHANNEL_ID,
+        userId: 1
+      });
+      const asPlugin = await run('list-messages', {
+        channelId: RESTRICTED_CHANNEL_ID
+      });
+
+      expect(asMember.count).toBe(0);
+      expect(asOwner.count).toBe(1);
+      expect(asPlugin.count).toBe(1);
+    });
+
+    test("should list nothing from the plugin's direct message with someone else", async () => {
+      const { channelId } = await run('send-dm', {
+        userId: 2,
+        content: 'just for user 2'
+      });
+
+      const asRecipient = await run('list-messages', { channelId, userId: 2 });
+      const asOther = await run('list-messages', { channelId, userId: 3 });
+
+      expect(asRecipient.count).toBe(1);
+      expect(asOther.count).toBe(0);
+    });
+
+    test('should list nothing for a banned or unknown user', async () => {
+      await ban(2);
+
+      const banned = await run('list-messages', { channelId: 1, userId: 2 });
+      const unknown = await run('list-messages', {
+        channelId: 1,
+        userId: 999999
+      });
+
+      expect(banned.count).toBe(0);
+      expect(unknown.count).toBe(0);
+    });
+
+    test('should refuse a cursor from a channel hidden from the user', async () => {
+      const hidden = await sendToRestricted();
+
+      await expect(
+        run('list-messages', { channelId: 1, before: hidden, userId: 2 })
+      ).rejects.toThrow('Message not found');
+    });
+
+    test('should get a message only when the user can see it', async () => {
+      const hidden = await sendToRestricted();
+
+      expect(
+        (await run('get-message', { messageId: hidden, userId: 2 })).found
+      ).toBe(false);
+      expect(
+        (await run('get-message', { messageId: hidden, userId: 1 })).found
+      ).toBe(true);
+      expect((await run('get-message', { messageId: hidden })).found).toBe(
+        true
+      );
+      expect(
+        (await run('get-message', { messageId: 1, userId: 2 })).found
+      ).toBe(true);
+    });
+
+    test('should list only the channels the user can see', async () => {
+      const asMember = await run('list-channels', { userId: 2 });
+      const asOwner = await run('list-channels', { userId: 1 });
+      const asPlugin = await run('list-channels', {});
+
+      expect(asMember.ids).toContain(1);
+      expect(asMember.ids).not.toContain(RESTRICTED_CHANNEL_ID);
+      expect(asMember.ids).not.toContain(PRIVATE_VOICE_CHANNEL_ID);
+      expect(asOwner.ids).toContain(RESTRICTED_CHANNEL_ID);
+      expect(asOwner.ids).toContain(PRIVATE_VOICE_CHANNEL_ID);
+      expect(asPlugin.ids).toEqual(asOwner.ids);
+    });
+
+    test('should list no channels for a banned or unknown user', async () => {
+      await ban(2);
+
+      expect((await run('list-channels', { userId: 2 })).ids).toEqual([]);
+      expect((await run('list-channels', { userId: 999999 })).ids).toEqual([]);
+    });
+
+    test('should get a channel only when the user can see it', async () => {
+      const read = async (channelId: number, userId?: number) =>
+        (await run('get-channel', { channelId, userId })).found;
+
+      expect(await read(RESTRICTED_CHANNEL_ID, 2)).toBe(false);
+      expect(await read(RESTRICTED_CHANNEL_ID, 1)).toBe(true);
+      expect(await read(RESTRICTED_CHANNEL_ID)).toBe(true);
+      expect(await read(1, 2)).toBe(true);
+      expect(await read(1, 999999)).toBe(false);
+    });
+  });
+
   describe('searching messages', () => {
     const send = async (channelId: number, content: string) => {
       const { messageId } = (await pluginManager.executeCommand(

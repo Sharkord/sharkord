@@ -1,3 +1,4 @@
+import type { TReadAsUserOptions } from '@sharkord/plugin-sdk';
 import type {
   ChannelPermission,
   TCategory,
@@ -27,6 +28,10 @@ import {
   type TUpdateChannel
 } from '../../helpers/channels';
 import { invariant } from '../../utils/invariant';
+import {
+  canUserSeeChannel,
+  getUserVisibleChannelIds
+} from './plugin-channel-access';
 
 const PLUGIN_ACTOR = null;
 
@@ -120,21 +125,40 @@ const listPluginCategories = async (): Promise<TCategory[]> =>
 
 // DMs are left out of the list and of get: they are private conversations,
 // and their names would tell who talks to whom
-const listPluginChannels = async (): Promise<TChannel[]> =>
-  (await db
-    .select()
-    .from(channels)
-    .where(eq(channels.isDm, false))) as TChannel[];
+const listPluginChannels = async ({ userId }: TReadAsUserOptions = {}): Promise<
+  TChannel[]
+> => {
+  const [allChannels, userChannelIds] = await Promise.all([
+    db.select().from(channels).where(eq(channels.isDm, false)),
+    userId === undefined ? undefined : getUserVisibleChannelIds(userId)
+  ]);
+
+  if (userChannelIds === null) return [];
+
+  if (!userChannelIds) return allChannels as TChannel[];
+
+  return allChannels.filter(({ id }) => userChannelIds.has(id)) as TChannel[];
+};
 
 const getPluginChannel = async (
-  channelId: number
-): Promise<TChannel | undefined> =>
-  (await db
+  channelId: number,
+  { userId }: TReadAsUserOptions = {}
+): Promise<TChannel | undefined> => {
+  const channel = await db
     .select()
     .from(channels)
     .where(and(eq(channels.id, channelId), eq(channels.isDm, false)))
     .limit(1)
-    .get()) as TChannel | undefined;
+    .get();
+
+  if (!channel) return undefined;
+
+  if (userId !== undefined && !(await canUserSeeChannel(userId, channelId))) {
+    return undefined;
+  }
+
+  return channel as TChannel;
+};
 
 const getPluginCategory = async (
   categoryId: number

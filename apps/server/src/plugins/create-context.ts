@@ -286,7 +286,8 @@ const createUnloadContext = ({
     delete: async (messageId) => deletePluginMessage({ pluginId, messageId }),
     deleteMany: async (messageIds) =>
       deletePluginMessages(pluginId, messageIds),
-    get: async (messageId: number) => getPluginMessage(pluginId, messageId),
+    get: async (messageId, options) =>
+      getPluginMessage(pluginId, messageId, options),
     list: async (options: TListPluginMessagesOptions) =>
       listPluginMessages(pluginId, options),
     search: async (query: string, options?: TSearchPluginMessagesOptions) => {
@@ -440,8 +441,8 @@ const createContext = (deps: TContextDependencies): PluginContext => {
         kickPluginUser(userId, reason)
     },
     channels: {
-      list: async () => listPluginChannels(),
-      get: async (channelId: number) => getPluginChannel(channelId),
+      list: async (options) => listPluginChannels(options),
+      get: async (channelId, options) => getPluginChannel(channelId, options),
       create: async (input) => createPluginChannel(input),
       update: async (channelId, values) =>
         updatePluginChannel(channelId, values),

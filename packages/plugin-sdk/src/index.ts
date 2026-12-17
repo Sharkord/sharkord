@@ -99,9 +99,18 @@ export type TVoiceConsumerHandle = {
 };
 
 /** Filters and cursor shared by message searches. */
-export type TSearchPluginMessagesOptions = {
-  channelId?: number;
+/**
+ * `userId` narrows a read to what that user can see: private channels they
+ * lack access to, and direct messages they are not part of, are left out. An
+ * unknown or banned user sees nothing. Pass it whenever the result is shown to
+ * a user, so a plugin never reveals what is hidden from them.
+ */
+export type TReadAsUserOptions = {
   userId?: number;
+};
+
+export type TSearchPluginMessagesOptions = TReadAsUserOptions & {
+  channelId?: number;
   limit?: number;
   before?: number;
 };
@@ -745,7 +754,11 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
      * fails the call and nothing is deleted. Collect the ids with `list`.
      */
     deleteMany(messageIds: number[]): Promise<void>;
-    get(messageId: number): Promise<TJoinedMessage | undefined>;
+    /** `undefined` for a message that is missing or hidden from `userId` */
+    get(
+      messageId: number,
+      options?: TReadAsUserOptions
+    ): Promise<TJoinedMessage | undefined>;
     /** thread replies cannot be pinned */
     pin(messageId: number): Promise<void>;
     unpin(messageId: number): Promise<void>;
@@ -759,13 +772,17 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
     /**
      * Newest first. `before` is a message id to page backwards from, so a
      * second call passes the id of the last message it received.
+     *
+     * Empty for a channel hidden from `userId`, see `TReadAsUserOptions`.
      */
-    list(options: {
-      channelId: number;
-      limit?: number;
-      before?: number;
-      parentMessageId?: number;
-    }): Promise<TJoinedMessage[]>;
+    list(
+      options: TReadAsUserOptions & {
+        channelId: number;
+        limit?: number;
+        before?: number;
+        parentMessageId?: number;
+      }
+    ): Promise<TJoinedMessage[]>;
     /**
      * Finds messages whose text contains `query`, ignoring case, newest first.
      * The query needs between 2 and 24 characters. Direct messages are never
@@ -1074,8 +1091,12 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
   };
 
   channels: {
-    list(): Promise<TChannel[]>;
-    get(channelId: number): Promise<TChannel | undefined>;
+    /** never direct messages. narrowed to `userId`, see `TReadAsUserOptions` */
+    list(options?: TReadAsUserOptions): Promise<TChannel[]>;
+    get(
+      channelId: number,
+      options?: TReadAsUserOptions
+    ): Promise<TChannel | undefined>;
     create(input: {
       name: string;
       type: ChannelType;
