@@ -365,6 +365,16 @@ export type TPluginTabsMap = {
 };
 
 /**
+ * Values a page was opened with through `openPluginPage`. Strings only, so
+ * parse numbers yourself. Empty when the page was opened from the sidebar.
+ */
+export type TPluginPageParams = Record<string, string>;
+
+export type TPluginPageProps = {
+  params: TPluginPageParams;
+};
+
+/**
  * One full screen page, opened from its own button in the left sidebar. A
  * plugin can have several, each with its own label.
  */
@@ -373,7 +383,7 @@ export type TPluginPage = {
   id: string;
   /** shown on the sidebar button, so write it in the language you ship */
   label: string;
-  component: TPluginReactComponent;
+  component: TPluginReactComponent<TPluginPageProps>;
   /**
    * The sidebar button's icon, the plugin logo without one. An http(s) or
    * `data:image/...` url, or a component drawing an svg, which can follow the
@@ -536,15 +546,15 @@ const isValidLabeledComponent = (entry: unknown): entry is TPluginTab => {
   );
 };
 
-const parseLabeledComponents = (
+const parseLabeledComponents = <T extends TPluginTab | TPluginPage>(
   value: unknown,
   reservedIds: string[]
-): TPluginTab[] => {
+): T[] => {
   if (!Array.isArray(value)) return [];
 
   const seen = new Set<string>(reservedIds);
 
-  return value.filter((entry): entry is TPluginTab => {
+  return value.filter((entry): entry is T => {
     if (!isValidLabeledComponent(entry) || seen.has(entry.id)) return false;
 
     seen.add(entry.id);
@@ -554,7 +564,7 @@ const parseLabeledComponents = (
 };
 
 export const parsePluginTabs = (value: unknown): TPluginTab[] =>
-  parseLabeledComponents(value, RESERVED_PLUGIN_TAB_IDS);
+  parseLabeledComponents<TPluginTab>(value, RESERVED_PLUGIN_TAB_IDS);
 
 const parsePageIcon = (icon: unknown): TPluginPage['icon'] => {
   if (typeof icon === 'string' && icon.length > 0) return icon;
@@ -564,9 +574,9 @@ const parsePageIcon = (icon: unknown): TPluginPage['icon'] => {
 };
 
 export const parsePluginPages = (value: unknown): TPluginPage[] =>
-  parseLabeledComponents(value, []).map((page) => ({
+  parseLabeledComponents<TPluginPage>(value, []).map((page) => ({
     ...page,
-    icon: parsePageIcon((page as TPluginPage).icon)
+    icon: parsePageIcon(page.icon)
   }));
 
 export const parseMessageComponentsExport = (

@@ -15,6 +15,7 @@ import type {
 import type { TMessagesCursor, TPublicServerSettings } from '../types';
 import type { TVoiceMap, TVoiceUserState } from '../voice';
 import type { PluginCapabilityType } from './capabilities';
+import type { TPluginPageParams } from './components';
 import type { TPluginMetadata } from './manifest';
 
 /**
@@ -43,7 +44,9 @@ export type TPluginStoreState = {
   /** open sidebar thread or the thread selected in the threads view. */
   activeThread: { channelId: number; parentMessageId: number } | undefined;
   /** plugin page open in the main view. */
-  activePluginPage: { pluginId: string; pageId: string } | undefined;
+  activePluginPage:
+    | { pluginId: string; pageId: string; params?: TPluginPageParams }
+    | undefined;
   /** voice channel joined on this device. */
   currentVoiceChannelId: number | undefined;
   /** local voice controls while connected. silence plugin audio when soundMuted is true. */
@@ -172,8 +175,15 @@ export type TPluginNavigationActions = {
   openThread: (target: { channelId: number; parentMessageId: number }) => void;
   /** opens the user's profile in a dialog. Unknown user IDs are ignored. */
   openUserProfile: (userId: number) => void;
-  /** opens a plugin page visible in the sidebar. */
-  openPluginPage: (pluginId: string, pageId: string) => void;
+  /**
+   * opens a plugin page visible in the sidebar. The page component receives
+   * `params` as a prop, an open page re-renders with the new ones.
+   */
+  openPluginPage: (
+    pluginId: string,
+    pageId: string,
+    params?: TPluginPageParams
+  ) => void;
   /** opens the signed-in user's settings. */
   openUserSettings: () => void;
   /** opens a direct conversation and returns its channel ID. */

@@ -74,7 +74,7 @@ export const navigationActions: TPluginNavigationActions = {
       openDialog(Dialog.USER_PROFILE, { userId });
     }
   },
-  openPluginPage: (pluginId, pageId) => {
+  openPluginPage: (pluginId, pageId, params) => {
     const state = store.getState();
     const pages = sidebarPluginPagesSelector(state);
     const page = pages.find(
@@ -84,7 +84,7 @@ export const navigationActions: TPluginNavigationActions = {
     if (!page) return;
 
     closeServerScreens();
-    setActivePluginPage({ pluginId, pageId });
+    setActivePluginPage({ pluginId, pageId, params });
   },
   openUserSettings: () => openServerScreen(ServerScreen.USER_SETTINGS),
   openDirectMessage: async (userId) => {

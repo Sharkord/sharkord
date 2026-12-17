@@ -1,6 +1,7 @@
 import {
   type TJoinedMessage,
   type TJoinedPublicUser,
+  type TPluginPageParams,
   type TVoiceUserState
 } from '@sharkord/shared';
 
@@ -31,6 +32,7 @@ export enum SoundType {
 export type TActivePluginPage = {
   pluginId: string;
   pageId: string;
+  params?: TPluginPageParams;
 };
 
 export type TMessagesMap = {

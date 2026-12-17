@@ -62,7 +62,7 @@ const ServerView = memo(() => {
 
   // whatever is picked in a drawer (a channel, a plugin page, or a dm from a member's card) replaces the
   // content behind it, so the drawers have to get out of the way for it to be seen
-  const navigationKey = `${selectedChannelId}:${selectedDmChannelId}:${selectedThread?.parentMessageId}:${activePluginPage?.pluginId}:${activePluginPage?.pageId}`;
+  const navigationKey = `${selectedChannelId}:${selectedDmChannelId}:${selectedThread?.parentMessageId}:${activePluginPage?.pluginId}:${activePluginPage?.pageId}:${JSON.stringify(activePluginPage?.params)}`;
   const [prevNavigationKey, setPrevNavigationKey] = useState(navigationKey);
 
   if (navigationKey !== prevNavigationKey) {

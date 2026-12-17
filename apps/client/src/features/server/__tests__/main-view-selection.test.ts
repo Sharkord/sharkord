@@ -9,7 +9,8 @@ const openers = {
   threads: serverSliceActions.setThreadsOpen(true),
   page: serverSliceActions.setActivePluginPage({
     pluginId: 'plugin-a',
-    pageId: 'supporters'
+    pageId: 'supporters',
+    params: { userId: '7' }
   })
 };
 
@@ -44,10 +45,11 @@ describe('main view selection', () => {
     }
   }
 
-  test('opening a page keeps its page id and clears it again on the next view', () => {
+  test('opening a page keeps its page id and params and clears them again on the next view', () => {
     const onPage = serverSliceReducer(initial, openers.page);
 
     expect(onPage.activePluginPage?.pageId).toBe('supporters');
+    expect(onPage.activePluginPage?.params).toEqual({ userId: '7' });
 
     const onThreads = serverSliceReducer(onPage, openers.threads);
 
