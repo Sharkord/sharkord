@@ -63,6 +63,8 @@ import {
 } from './actions/plugin-storage';
 import {
   pushToAllPluginClients,
+  pushToChannelPluginClients,
+  pushToPermissionPluginClients,
   pushToPluginClients,
   pushToVoiceChannelPluginClients
 } from './actions/push-to-plugin-clients';
@@ -419,6 +421,10 @@ const createContext = (deps: TContextDependencies): PluginContext => {
       toUsers: (userIds: number[], data: unknown) =>
         pushToPluginClients(pluginId, userIds, data),
       toAll: (data: unknown) => pushToAllPluginClients(pluginId, data),
+      toChannel: async (channelId: number, data: unknown) =>
+        pushToChannelPluginClients(pluginId, channelId, data),
+      toPermission: async (permission: string, data: unknown) =>
+        pushToPermissionPluginClients(pluginId, permission, data),
       toVoiceChannel: (channelId: number, data: unknown) =>
         pushToVoiceChannelPluginClients(pluginId, channelId, data)
     },

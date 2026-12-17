@@ -232,6 +232,18 @@ const onLoad = (ctx) => {
 
   ctx.commands.register({
     requiresPermission: null,
+    name: 'push-channel',
+    description: 'Push to everyone who can see a channel',
+    args: [{ name: 'channelId', type: 'number', required: true }],
+    async executes(invokerCtx, args) {
+      await ctx.push.toChannel(args.channelId, { note: 'hi' });
+
+      return { ok: true };
+    }
+  });
+
+  ctx.commands.register({
+    requiresPermission: null,
     name: 'list-channels',
     description: 'List channels, optionally as a user',
     args: [{ name: 'userId', type: 'number', required: false }],

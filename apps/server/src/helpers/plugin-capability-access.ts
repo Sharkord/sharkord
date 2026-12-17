@@ -12,7 +12,12 @@ import {
   getCapabilityAccess,
   getCapabilityRows
 } from '../db/queries/plugin-capabilities';
-import { getRoles, getUserRoleIds, userCan } from '../db/queries/roles';
+import {
+  getRoleIdsByUserIds,
+  getRoles,
+  getUserRoleIds,
+  userCan
+} from '../db/queries/roles';
 import { pluginManager } from '../plugins';
 import { invariant } from '../utils/invariant';
 import type { Context } from '../utils/trpc';
@@ -135,6 +140,32 @@ const canUseCapability = async (
   ]);
 
   return isCapabilityGranted(type, access, userRoleIds);
+};
+
+const getUserIdsWithPluginPermission = async (
+  userIds: number[],
+  pluginId: string,
+  name: string
+): Promise<number[]> => {
+  invariant(pluginManager.getPermission(pluginId, name), {
+    code: 'BAD_REQUEST',
+    message: `Permission '${name}' is not registered.`
+  });
+
+  if (userIds.length === 0) return [];
+
+  const [access, roleIdsByUserId] = await Promise.all([
+    resolveCapabilityAccess(pluginId, PluginCapabilityType.PERMISSION, name),
+    getRoleIdsByUserIds(userIds)
+  ]);
+
+  return userIds.filter((userId) =>
+    isCapabilityGranted(
+      PluginCapabilityType.PERMISSION,
+      access,
+      roleIdsByUserId.get(userId) ?? []
+    )
+  );
 };
 
 const canInvoke = async (
@@ -294,5 +325,6 @@ export {
   canUseCapability,
   getCapabilityAccessRules,
   getCapabilityDefaults,
-  getDefaultCapabilityAccess
+  getDefaultCapabilityAccess,
+  getUserIdsWithPluginPermission
 };

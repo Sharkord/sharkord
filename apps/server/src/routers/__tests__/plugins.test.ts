@@ -74,6 +74,7 @@ import { drainActivityLogQueue } from '../../queues/activity-log';
 import * as messageMetadata from '../../queues/message-metadata';
 import { VoiceRuntime } from '../../runtimes/voice';
 import { pubsub } from '../../utils/pubsub';
+import * as wss from '../../utils/wss';
 
 describe('plugins router', () => {
   beforeEach(async () => {
@@ -4427,6 +4428,196 @@ describe('plugins router', () => {
           args: { userId: 2 }
         })
       ).rejects.toThrow('cannot exceed');
+    });
+
+    // seed: channel 1 is public, 5 is private and denied to user 2, 3 is the
+    // direct message between users 3 and 4, and user 1 owns the server
+    describe('to a channel', () => {
+      const RESTRICTED_CHANNEL_ID = 5;
+      const USERS_DM_CHANNEL_ID = 3;
+
+      const goOnline = (userIds: number[]) => {
+        spyOn(wss, 'getOnlineUserIds').mockReturnValue(userIds);
+      };
+
+      test('should reach every online user who can see a public channel', async () => {
+        goOnline([1, 2]);
+
+        const owner = listen(1);
+        const member = listen(2);
+
+        await push({ target: 'channel', channelId: 1 });
+
+        expect(owner.received).toHaveLength(1);
+        expect(member.received).toHaveLength(1);
+
+        owner.stop();
+        member.stop();
+      });
+
+      test('should not reach a user who is offline', async () => {
+        goOnline([1]);
+
+        const offline = listen(2);
+
+        await push({ target: 'channel', channelId: 1 });
+
+        expect(offline.received).toHaveLength(0);
+
+        offline.stop();
+      });
+
+      test('should skip online users who cannot see the channel', async () => {
+        goOnline([1, 2]);
+
+        const owner = listen(1);
+        const member = listen(2);
+
+        await push({ target: 'channel', channelId: RESTRICTED_CHANNEL_ID });
+
+        expect(owner.received).toHaveLength(1);
+        expect(member.received).toHaveLength(0);
+
+        owner.stop();
+        member.stop();
+      });
+
+      test('should reach nobody in a direct message between users', async () => {
+        goOnline([3, 4]);
+
+        const first = listen(3);
+        const second = listen(4);
+
+        await push({ target: 'channel', channelId: USERS_DM_CHANNEL_ID });
+
+        expect(first.received).toHaveLength(0);
+        expect(second.received).toHaveLength(0);
+
+        first.stop();
+        second.stop();
+      });
+
+      test("should reach the other side of the plugin's own direct message", async () => {
+        await pluginManager.load('plugin-message-actions');
+
+        const { caller } = await initTest();
+        const { channelId } = (await caller.plugins.executeCommand({
+          pluginId: 'plugin-message-actions',
+          commandName: 'send-dm',
+          args: { userId: 2, content: 'hello' }
+        })) as { channelId: number };
+
+        goOnline([1, 2]);
+
+        const owner = listen(1);
+        const recipient = listen(2);
+
+        await caller.plugins.executeCommand({
+          pluginId: 'plugin-message-actions',
+          commandName: 'push-channel',
+          args: { channelId }
+        });
+
+        expect(recipient.received).toHaveLength(1);
+        expect(owner.received).toHaveLength(0);
+
+        owner.stop();
+        recipient.stop();
+      });
+
+      test('should reach nobody for a missing channel', async () => {
+        goOnline([1, 2]);
+
+        const owner = listen(1);
+
+        await push({ target: 'channel', channelId: 999999 });
+
+        expect(owner.received).toHaveLength(0);
+
+        owner.stop();
+      });
+
+      test('should refuse a payload over the cap', async () => {
+        await expect(
+          push({ target: 'channel', channelId: 1, note: 'x'.repeat(70000) })
+        ).rejects.toThrow('cannot exceed');
+      });
+    });
+
+    describe('to a permission', () => {
+      const MEMBER_ROLE = 2;
+
+      const goOnline = (userIds: number[]) => {
+        spyOn(wss, 'getOnlineUserIds').mockReturnValue(userIds);
+      };
+
+      test('should reach only the owner for a permission that defaults to owner', async () => {
+        goOnline([1, 2]);
+
+        const owner = listen(1);
+        const member = listen(2);
+
+        await push({ target: 'permission', permission: 'view-stats' });
+
+        expect(owner.received).toHaveLength(1);
+        expect(member.received).toHaveLength(0);
+
+        owner.stop();
+        member.stop();
+      });
+
+      test('should reach the members of a role the permission is granted to', async () => {
+        const { caller } = await initTest();
+
+        await caller.plugins.setCapabilityAccess({
+          pluginId: 'plugin-b',
+          type: PluginCapabilityType.PERMISSION,
+          name: 'view-stats',
+          mode: PluginCapabilityMode.RESTRICTED,
+          roleIds: [MEMBER_ROLE]
+        });
+
+        goOnline([1, 2]);
+
+        const owner = listen(1);
+        const member = listen(2);
+
+        await push({ target: 'permission', permission: 'view-stats' });
+
+        expect(owner.received).toHaveLength(1);
+        expect(member.received).toHaveLength(1);
+
+        owner.stop();
+        member.stop();
+      });
+
+      test('should not reach a granted user who is offline', async () => {
+        goOnline([1]);
+
+        const member = listen(2);
+
+        await push({ target: 'permission', permission: 'read' });
+
+        expect(member.received).toHaveLength(0);
+
+        member.stop();
+      });
+
+      test('should refuse a permission the plugin never registered', async () => {
+        await expect(
+          push({ target: 'permission', permission: 'missing' })
+        ).rejects.toThrow("Permission 'missing' is not registered.");
+      });
+
+      test('should refuse a payload over the cap', async () => {
+        await expect(
+          push({
+            target: 'permission',
+            permission: 'view-stats',
+            note: 'x'.repeat(70000)
+          })
+        ).rejects.toThrow('cannot exceed');
+      });
     });
   });
 

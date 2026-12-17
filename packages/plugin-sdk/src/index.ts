@@ -976,6 +976,16 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
      * the channel is empty, rather than throwing like the `voice` methods.
      */
     toVoiceChannel(channelId: number, data: TContractPush<C>): void;
+    /**
+     * Everyone online who can see the channel right now. A direct message
+     * between users, or a missing channel, reaches nobody.
+     */
+    toChannel(channelId: number, data: TContractPush<C>): Promise<void>;
+    /**
+     * Everyone online granted one of your declared permissions, owners
+     * included. Throws for a permission you have not registered.
+     */
+    toPermission(permission: string, data: TContractPush<C>): Promise<void>;
   };
 
   /**

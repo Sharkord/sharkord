@@ -8,7 +8,8 @@ const onLoad = (ctx) => {
     { key: 'admin-sum', name: 'Admin-sum', defaultAccess: 'everyone' },
     { key: 'admin-multiply', name: 'Admin-multiply', defaultAccess: 'everyone' },
     { key: 'multiply', name: 'Multiply', defaultAccess: 'everyone' },
-    { key: 'read', name: 'Read', defaultAccess: 'everyone' }
+    { key: 'read', name: 'Read', defaultAccess: 'everyone' },
+    { key: 'view-stats', name: 'View stats', defaultAccess: 'owner' }
   ]);
 
   // deliberately the deprecated flat form, so removing ctx.log fails a test
@@ -751,12 +752,17 @@ const onLoad = (ctx) => {
       { name: 'target', type: 'string', required: true },
       { name: 'userId', type: 'number', required: false },
       { name: 'channelId', type: 'number', required: false },
-      { name: 'note', type: 'string', required: false }
+      { name: 'note', type: 'string', required: false },
+      { name: 'permission', type: 'string', required: false }
     ],
     async executes(invokerCtx, args) {
       const data = { note: args.note ?? 'hi' };
 
-      if (args.target === 'all') {
+      if (args.target === 'channel') {
+        await ctx.push.toChannel(args.channelId, data);
+      } else if (args.target === 'permission') {
+        await ctx.push.toPermission(args.permission, data);
+      } else if (args.target === 'all') {
         ctx.push.toAll(data);
       } else if (args.target === 'voice') {
         ctx.push.toVoiceChannel(args.channelId, data);
