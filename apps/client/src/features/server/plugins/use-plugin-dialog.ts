@@ -1,11 +1,19 @@
 import { Dialog } from '@/components/dialogs/dialogs';
-import { closeDialogs, openDialog } from '@/features/dialogs/actions';
+import {
+  closeDialogs,
+  openDialog,
+  requestConfirmation
+} from '@/features/dialogs/actions';
 import {
   dialogInfoSelector,
   isPluginDialogOpenSelector
 } from '@/features/dialogs/selectors';
 import { store, type IRootState } from '@/features/store';
-import type { TPluginDialog, TPluginDialogOptions } from '@sharkord/shared';
+import type {
+  TPluginConfirmOptions,
+  TPluginDialog,
+  TPluginDialogOptions
+} from '@sharkord/shared';
 import { useCallback, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { canUsePluginUiSelector } from '../selectors';
@@ -17,26 +25,37 @@ const usePluginDialog = (): TPluginDialog => {
     isPluginDialogOpenSelector(state, pluginId)
   );
 
+  const canOpen = useCallback(() => {
+    if (!pluginId) return false;
+
+    const state = store.getState();
+    const dialog = dialogInfoSelector(state);
+
+    if (!canUsePluginUiSelector(state, pluginId)) return false;
+
+    return (
+      !dialog.isOpen ||
+      dialog.closing ||
+      isPluginDialogOpenSelector(state, pluginId)
+    );
+  }, [pluginId]);
+
   const open = useCallback(
     (options: TPluginDialogOptions) => {
-      if (!pluginId) return;
-
-      const state = store.getState();
-      const dialog = dialogInfoSelector(state);
-
-      if (!canUsePluginUiSelector(state, pluginId)) return;
-
-      if (
-        dialog.isOpen &&
-        !dialog.closing &&
-        !isPluginDialogOpenSelector(state, pluginId)
-      ) {
-        return;
-      }
+      if (!canOpen()) return;
 
       openDialog(Dialog.PLUGIN, { pluginId, getOptions: () => options });
     },
-    [pluginId]
+    [canOpen, pluginId]
+  );
+
+  const confirm = useCallback(
+    async (options: TPluginConfirmOptions) => {
+      if (!canOpen()) return false;
+
+      return requestConfirmation(options);
+    },
+    [canOpen]
   );
 
   const updateDialog = useCallback(
@@ -66,9 +85,10 @@ const usePluginDialog = (): TPluginDialog => {
       isOpen,
       openDialog: open,
       updateDialog,
-      closeDialog
+      closeDialog,
+      confirm
     }),
-    [isOpen, open, updateDialog, closeDialog]
+    [isOpen, open, updateDialog, closeDialog, confirm]
   );
 };
 

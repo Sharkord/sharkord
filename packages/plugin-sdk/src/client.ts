@@ -10,6 +10,7 @@ import type {
   TPluginClientEvents,
   TPluginComponentsMapBySlotId,
   TPluginComposer,
+  TPluginConfirmOptions,
   TPluginContextMenus,
   TPluginContract,
   TPluginDialog,
@@ -133,7 +134,16 @@ const useCanUseCommand = <C extends TPluginContract = TPluginContract>(
 const useComposer = (channelId: number, parentMessageId?: number) =>
   store.hooks.useComposer(channelId, parentMessageId);
 
-/** opens, updates and closes a native dialog for this plugin. */
+/**
+ * Opens, updates and closes a native dialog for this plugin, and asks for
+ * confirmation with `confirm`.
+ *
+ * ```ts
+ * const { confirm } = useDialog();
+ *
+ * if (!(await confirm({ title: 'Delete all entries?', variant: 'danger' }))) return;
+ * ```
+ */
 const useDialog = () => store.hooks.useDialog();
 
 /** shows, updates and dismisses in-app toasts belonging to this plugin. */
@@ -289,6 +299,7 @@ export type {
   TPluginClientEvents,
   TPluginComponentsMapBySlotId,
   TPluginComposer,
+  TPluginConfirmOptions,
   TPluginContextMenus,
   TPluginDialog,
   TPluginDialogOptions,

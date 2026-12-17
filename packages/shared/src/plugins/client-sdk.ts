@@ -281,6 +281,17 @@ export type TPluginDialogOptions = {
   content: React.ReactNode;
 };
 
+export type TPluginConfirmOptions = {
+  title: string;
+  message?: string;
+  /** defaults to Confirm, in the user's language. */
+  confirmLabel?: string;
+  /** defaults to Cancel, in the user's language. */
+  cancelLabel?: string;
+  /** `danger` styles the confirm button for something that cannot be undone. */
+  variant?: 'danger' | 'info';
+};
+
 /** controls shared by components of the same plugin. */
 export type TPluginDialog = {
   /** whether this plugin currently owns the open dialog. */
@@ -291,6 +302,12 @@ export type TPluginDialog = {
   updateDialog: (changes: Partial<TPluginDialogOptions>) => void;
   /** dismisses this plugin's open dialog. */
   closeDialog: () => void;
+  /**
+   * Asks the user to confirm in Sharkord's own dialog. Resolves `true` on
+   * confirm and `false` on cancel, or straight away when another plugin or
+   * Sharkord already has a dialog open.
+   */
+  confirm: (options: TPluginConfirmOptions) => Promise<boolean>;
 };
 
 /** metadata for an attachment in the current draft. */
