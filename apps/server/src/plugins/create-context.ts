@@ -40,7 +40,10 @@ import { pubsub } from '../utils/pubsub';
 import { consumeVoiceProducer } from './actions/consume-voice-producer';
 import { createPluginMessage } from './actions/create-plugin-message';
 import { createPluginWebRtcTransport } from './actions/create-plugin-webrtc-transport';
-import { deletePluginMessage } from './actions/delete-plugin-message';
+import {
+  deletePluginMessage,
+  deletePluginMessages
+} from './actions/delete-plugin-message';
 import { editPluginMessage } from './actions/edit-plugin-message';
 import { getPluginFilePath } from './actions/get-plugin-file-path';
 import {
@@ -276,6 +279,8 @@ const createUnloadContext = ({
     setComponents: async (messageId, components) =>
       setPluginMessageComponents(pluginId, messageId, components),
     delete: async (messageId) => deletePluginMessage({ pluginId, messageId }),
+    deleteMany: async (messageIds) =>
+      deletePluginMessages(pluginId, messageIds),
     get: async (messageId: number) => getPluginMessage(pluginId, messageId),
     list: async (options: TListPluginMessagesOptions) =>
       listPluginMessages(pluginId, options),

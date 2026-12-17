@@ -30,21 +30,33 @@ import {
 import { getAllUserIds, getPublicUserById } from './queries/users';
 import { categories, channels } from './schema';
 
-const publishMessageDelete = async (message: {
+type TDeletedMessage = {
   id: number;
   channelId: number;
   parentMessageId: number | null;
-}) => {
-  const affectedUserIds = await getAffectedOnlineUserIdsForChannel(
-    message.channelId,
-    ChannelPermission.VIEW_CHANNEL
-  );
+};
 
-  pubsub.publishFor(affectedUserIds, ServerEvents.MESSAGE_DELETE, {
-    messageId: message.id,
-    channelId: message.channelId,
-    parentMessageId: message.parentMessageId
-  });
+const publishMessagesDelete = async (deleted: TDeletedMessage[]) => {
+  const channelIds = [...new Set(deleted.map(({ channelId }) => channelId))];
+
+  await Promise.all(
+    channelIds.map(async (channelId) => {
+      const affectedUserIds = await getAffectedOnlineUserIdsForChannel(
+        channelId,
+        ChannelPermission.VIEW_CHANNEL
+      );
+
+      for (const message of deleted) {
+        if (message.channelId !== channelId) continue;
+
+        pubsub.publishFor(affectedUserIds, ServerEvents.MESSAGE_DELETE, {
+          messageId: message.id,
+          channelId,
+          parentMessageId: message.parentMessageId
+        });
+      }
+    })
+  );
 };
 
 const publishMessage = async (
@@ -546,7 +558,7 @@ export {
   publishEmoji,
   publishHiddenChannelToUser,
   publishMessage,
-  publishMessageDelete,
+  publishMessagesDelete,
   publishReplyCount,
   publishRole,
   publishServerAlertsChange,

@@ -111,6 +111,19 @@ const onLoad = (ctx) => {
       return { success: true };
     }
   });
+
+  ctx.commands.register({
+    requiresPermission: null,
+    name: 'delete-messages',
+    description: 'Delete messages from a JSON list of ids',
+    args: [{ name: 'messageIds', type: 'string', required: true }],
+    async executes(invokerCtx, args) {
+      await ctx.messages.deleteMany(JSON.parse(args.messageIds));
+
+      return { ok: true };
+    }
+  });
+
   ctx.commands.register({
     requiresPermission: null,
     name: 'list-messages',

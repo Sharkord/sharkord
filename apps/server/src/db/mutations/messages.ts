@@ -1,9 +1,9 @@
-import { eq } from 'drizzle-orm';
+import { inArray } from 'drizzle-orm';
 import { db } from '..';
 import { refreshThreadFollowers } from '../../helpers/threads';
 import { eventBus } from '../../plugins/event-bus';
-import { publishMessageDelete, publishReplyCount } from '../publishers';
-import { getFilesByMessageId } from '../queries/files';
+import { publishMessagesDelete, publishReplyCount } from '../publishers';
+import { getFilesByMessageIds } from '../queries/files';
 import { messages } from '../schema';
 import { removeFile } from './files';
 
@@ -13,25 +13,39 @@ type TDeletableMessage = {
   parentMessageId: number | null;
 };
 
-const deleteMessage = async (message: TDeletableMessage) => {
-  const attachedFiles = await getFilesByMessageId(message.id);
+const deleteMessages = async (deleted: TDeletableMessage[]) => {
+  if (deleted.length === 0) return;
 
-  await db.delete(messages).where(eq(messages.id, message.id));
+  const ids = deleted.map(({ id }) => id);
+  const attachedFiles = await getFilesByMessageIds(ids);
+
+  await db.delete(messages).where(inArray(messages.id, ids));
 
   await Promise.all(attachedFiles.map((file) => removeFile(file.id)));
 
-  publishMessageDelete(message);
+  await publishMessagesDelete(deleted);
 
-  if (message.parentMessageId) {
-    publishReplyCount(message.parentMessageId, message.channelId);
-    // a deleted reply may have been unread, or the mention that made a badge red
-    await refreshThreadFollowers(message.parentMessageId, message.channelId);
+  const deletedIds = new Set(ids);
+  const threads = new Map<number, number>();
+
+  for (const { parentMessageId, channelId } of deleted) {
+    if (parentMessageId && !deletedIds.has(parentMessageId)) {
+      threads.set(parentMessageId, channelId);
+    }
   }
 
-  eventBus.emit('message:deleted', {
-    channelId: message.channelId,
-    messageId: message.id
-  });
+  for (const [parentMessageId, channelId] of threads) {
+    publishReplyCount(parentMessageId, channelId);
+    // a deleted reply may have been unread, or the mention that made a badge red
+    await refreshThreadFollowers(parentMessageId, channelId);
+  }
+
+  for (const { id, channelId } of deleted) {
+    eventBus.emit('message:deleted', { channelId, messageId: id });
+  }
 };
 
-export { deleteMessage };
+const deleteMessage = async (message: TDeletableMessage) =>
+  deleteMessages([message]);
+
+export { deleteMessage, deleteMessages };

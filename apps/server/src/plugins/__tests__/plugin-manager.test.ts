@@ -25,6 +25,8 @@ import { pluginManager } from '..';
 import { initTest } from '../../__tests__/helpers';
 import { loadMockedPlugins, resetPluginMocks } from '../../__tests__/mocks';
 import { findTestLog, tdb } from '../../__tests__/setup';
+import * as publishers from '../../db/publishers';
+import * as channelQueries from '../../db/queries/channels';
 import { files, messages, pluginData, settings, users } from '../../db/schema';
 import { fileManager } from '../../helpers/file-manager';
 import { PLUGINS_PATH, PUBLIC_PATH, UPLOADS_PATH } from '../../helpers/paths';
@@ -2410,6 +2412,131 @@ export { onLoad, onUnload };
         .get();
 
       expect(message).toBeDefined();
+    });
+
+    const sendAs = async (args: Record<string, unknown>) => {
+      const { messageId } = (await pluginManager.executeCommand(
+        'plugin-message-actions',
+        'send-message',
+        mockInvokerCtx,
+        args
+      )) as { messageId: number };
+
+      return messageId;
+    };
+
+    const deleteMany = (messageIds: number[]) =>
+      pluginManager.executeCommand(
+        'plugin-message-actions',
+        'delete-messages',
+        mockInvokerCtx,
+        { messageIds: JSON.stringify(messageIds) }
+      );
+
+    const remainingIds = async (ids: number[]) =>
+      (
+        await tdb
+          .select({ id: messages.id })
+          .from(messages)
+          .where(inArray(messages.id, ids))
+          .orderBy(messages.id)
+      ).map(({ id }) => id);
+
+    test('should delete many messages across channels with their files', async () => {
+      await pluginManager.load('plugin-message-actions');
+
+      // sends publish without being awaited, so wait for them before counting
+      const publishMessageSpy = spyOn(publishers, 'publishMessage');
+
+      const second = await sendAs({ channelId: 1, content: 'spam one' });
+      const third = await sendAs({ channelId: 5, content: 'spam two' });
+      const kept = await sendAs({ channelId: 1, content: 'not spam' });
+
+      await Promise.all(
+        publishMessageSpy.mock.results.map(({ value }) => value)
+      );
+
+      const emitSpy = spyOn(eventBus, 'emit');
+      const publishSpy = spyOn(pubsub, 'publishFor');
+      const audienceSpy = spyOn(
+        channelQueries,
+        'getAffectedOnlineUserIdsForChannel'
+      );
+
+      await deleteMany([1, second, third, second]);
+
+      const file = await tdb
+        .select({ id: files.id })
+        .from(files)
+        .where(eq(files.id, 1))
+        .get();
+
+      expect(await remainingIds([1, second, third, kept])).toEqual([kept]);
+      expect(file).toBeUndefined();
+
+      const deletedEvents = emitSpy.mock.calls.filter(
+        ([name]) => name === 'message:deleted'
+      );
+      const deletePushes = publishSpy.mock.calls.filter(
+        ([, event]) => event === ServerEvents.MESSAGE_DELETE
+      );
+
+      expect(deletedEvents).toHaveLength(3);
+      expect(deletePushes).toHaveLength(3);
+      expect(audienceSpy).toHaveBeenCalledTimes(2);
+    });
+
+    test('should update the reply count once for replies deleted together', async () => {
+      await pluginManager.load('plugin-message-actions');
+
+      const parent = await sendAs({ channelId: 1, content: 'thread' });
+      const replies = [
+        await sendAs({ channelId: 1, content: 'r1', parentMessageId: parent }),
+        await sendAs({ channelId: 1, content: 'r2', parentMessageId: parent }),
+        await sendAs({ channelId: 1, content: 'r3', parentMessageId: parent })
+      ];
+
+      const publishSpy = spyOn(pubsub, 'publishFor');
+
+      await deleteMany(replies.slice(0, 2));
+
+      const countPushes = publishSpy.mock.calls.filter(
+        ([, event]) => event === ServerEvents.THREAD_REPLY_COUNT_UPDATE
+      );
+
+      expect(await remainingIds([parent, ...replies])).toEqual([
+        parent,
+        replies[2]!
+      ]);
+      expect(countPushes).toHaveLength(1);
+      expect(countPushes[0]![2]).toMatchObject({
+        messageId: parent,
+        replyCount: 1
+      });
+    });
+
+    test('should delete nothing when one id is out of reach', async () => {
+      await pluginManager.load('plugin-message-actions');
+
+      const own = await sendAs({ channelId: 1, content: 'would go' });
+
+      await expect(deleteMany([own, 2])).rejects.toThrow('Message not found');
+      await expect(deleteMany([own, 999999])).rejects.toThrow(
+        'Message not found'
+      );
+
+      expect(await remainingIds([own, 2])).toEqual([2, own]);
+    });
+
+    test('should refuse an empty list or more than 100 ids', async () => {
+      await pluginManager.load('plugin-message-actions');
+
+      await expect(deleteMany([])).rejects.toThrow(
+        'Delete between 1 and 100 messages at a time.'
+      );
+      await expect(
+        deleteMany(Array.from({ length: 101 }, (_, index) => index + 1))
+      ).rejects.toThrow('Delete between 1 and 100 messages at a time.');
     });
 
     test('should let plugin send inline replies', async () => {

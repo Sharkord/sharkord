@@ -1,5 +1,5 @@
 import type { TFile, TPluginStorageUsage } from '@sharkord/shared';
-import { desc, eq, sql, sum } from 'drizzle-orm';
+import { desc, eq, inArray, sql, sum } from 'drizzle-orm';
 import { db } from '..';
 import { attachFileToken } from '../../helpers/files-crypto';
 import { files, messageFiles, messages } from '../schema';
@@ -68,14 +68,17 @@ const getExceedingOldFiles = async (newFileSize: number) => {
   return filesToDelete;
 };
 
-const getFilesByMessageId = async (messageId: number): Promise<TFile[]> =>
+const getFilesByMessageIds = async (messageIds: number[]): Promise<TFile[]> =>
   db
     .select()
     .from(messageFiles)
     .innerJoin(files, eq(messageFiles.fileId, files.id))
-    .where(eq(messageFiles.messageId, messageId))
+    .where(inArray(messageFiles.messageId, messageIds))
     .all()
     .map((row) => row.files);
+
+const getFilesByMessageId = async (messageId: number): Promise<TFile[]> =>
+  getFilesByMessageIds([messageId]);
 
 const getFileNameById = async (fileId: number) =>
   db
@@ -230,6 +233,7 @@ export {
   getFileMessageChannelId,
   getFileNameById,
   getFilesByMessageId,
+  getFilesByMessageIds,
   getFilesByUserId,
   getOrphanedFileIds,
   getStorageUsageByPlugin,

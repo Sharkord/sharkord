@@ -692,6 +692,12 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
      * messages between users are out of reach, as if they did not exist.
      */
     delete(messageId: number): Promise<void>;
+    /**
+     * Deletes up to 100 messages in one call, with the same reach as `delete`.
+     * Every id is checked first: one that does not exist or is out of reach
+     * fails the call and nothing is deleted. Collect the ids with `list`.
+     */
+    deleteMany(messageIds: number[]): Promise<void>;
     get(messageId: number): Promise<TJoinedMessage | undefined>;
     /** thread replies cannot be pinned */
     pin(messageId: number): Promise<void>;
