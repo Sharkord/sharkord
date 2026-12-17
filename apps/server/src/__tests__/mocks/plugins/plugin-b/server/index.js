@@ -388,6 +388,15 @@ const onLoad = (ctx) => {
 
   ctx.commands.register({
     requiresPermission: null,
+    name: 'server-settings',
+    description: 'Read the public server settings',
+    async executes() {
+      return ctx.server.getSettings();
+    }
+  });
+
+  ctx.commands.register({
+    requiresPermission: null,
     name: 'storage-set',
     description: 'Store a JSON value under a key',
     args: [

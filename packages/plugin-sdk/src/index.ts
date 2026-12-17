@@ -43,6 +43,7 @@ import type {
   TPluginStoreState,
   TPluginTab,
   TPluginTabs,
+  TPublicServerSettings,
   TStreamQualityLayer,
   TVoiceProducerInfo,
   TVoiceUserState
@@ -1130,6 +1131,14 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
     create(name: string): Promise<TCategory>;
     update(categoryId: number, name: string): Promise<void>;
     delete(categoryId: number): Promise<void>;
+  };
+
+  server: {
+    /**
+     * The server's public settings, the same ones every client sees: its
+     * name, upload limits, and which features are turned on.
+     */
+    getSettings(): Promise<TPublicServerSettings>;
   };
 
   ui: {

@@ -25,6 +25,7 @@ import {
   updatePluginUserData
 } from '../db/queries/plugin-user-data';
 import { getRole, getRoles, userCan } from '../db/queries/roles';
+import { getPublicSettings } from '../db/queries/server';
 import { getPublicUserById, getPublicUsers } from '../db/queries/users';
 import { getPluginVoiceRuntime } from '../helpers/get-plugin-voice-runtime';
 import { canUseCapability } from '../helpers/plugin-capability-access';
@@ -466,6 +467,9 @@ const createContext = (deps: TContextDependencies): PluginContext => {
       update: async (categoryId, name) =>
         updatePluginCategory(categoryId, name),
       delete: async (categoryId) => deletePluginCategory(categoryId)
+    },
+    server: {
+      getSettings: async () => getPublicSettings()
     }
   };
 };

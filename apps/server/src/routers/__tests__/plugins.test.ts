@@ -39,6 +39,7 @@ import {
   getChannelsReadStatesForUser
 } from '../../db/queries/channels';
 import { getRole, getUserRoleIds } from '../../db/queries/roles';
+import { getPublicSettings } from '../../db/queries/server';
 import {
   activityLog,
   categories,
@@ -56,6 +57,7 @@ import {
   pluginUserData,
   rolePermissions,
   roles,
+  settings,
   userRoles,
   users
 } from '../../db/schema';
@@ -3104,6 +3106,27 @@ describe('plugins router', () => {
       await expect(
         caller.plugins.getUserData({ pluginId: 'plugin-b' })
       ).rejects.toThrow('Insufficient permissions');
+    });
+  });
+
+  describe('server settings', () => {
+    beforeEach(() => pluginManager.load('plugin-b'));
+
+    // the same view every client gets, so a plugin sees nothing a member cannot
+    test('should read the public server settings', async () => {
+      const { caller } = await initTest();
+
+      await tdb.update(settings).set({ name: 'Renamed Server' });
+
+      const result = await caller.plugins.executeCommand({
+        pluginId: 'plugin-b',
+        commandName: 'server-settings',
+        args: {}
+      });
+
+      expect(result).toEqual(await getPublicSettings());
+      expect(result).toMatchObject({ name: 'Renamed Server' });
+      expect(result).not.toHaveProperty('secretToken');
     });
   });
 
