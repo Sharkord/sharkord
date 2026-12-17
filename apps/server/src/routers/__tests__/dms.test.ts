@@ -1026,6 +1026,28 @@ describe('privacy of direct messages from plugins', () => {
     expect(page.messages[0]!.content).toBe('<p>rejectme rewriteme</p>');
   });
 
+  test('should not run delete hooks on a direct message', async () => {
+    await pluginManager.load('plugin-before-message-save');
+
+    const { caller } = await initTest(3);
+
+    const messageId = (await caller.messages.send({
+      channelId: DM_CHANNEL_ID,
+      content: '<p>keepme</p>',
+      files: []
+    }))!;
+
+    await caller.messages.delete({ messageId });
+
+    const page = await caller.messages.get({
+      channelId: DM_CHANNEL_ID,
+      cursor: null,
+      limit: 1
+    });
+
+    expect(page.messages.map(({ id }) => id)).not.toContain(messageId);
+  });
+
   test('should not run reaction hooks on a direct message', async () => {
     await pluginManager.load('plugin-before-message-save');
 

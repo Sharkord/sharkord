@@ -730,6 +730,8 @@ class PluginManager {
           this.hooksManager.register('beforeProfileUpdate', pluginId, handler),
         registerBeforeChannelDelete: (handler) =>
           this.hooksManager.register('beforeChannelDelete', pluginId, handler),
+        registerBeforeMessageDelete: (handler) =>
+          this.hooksManager.register('beforeMessageDelete', pluginId, handler),
         registerHttpRoute: (method, routePath, handler, options = {}) => {
           this.permissionRegistry.validatePolicy(pluginId, options);
 

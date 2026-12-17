@@ -3,6 +3,7 @@ import type {
   TBeforeChannelDeleteHook,
   TBeforeFileSaveHook,
   TBeforeLoginHook,
+  TBeforeMessageDeleteHook,
   TBeforeMessageSaveHook,
   TBeforeProfileUpdateHook,
   TBeforeReactionHook,
@@ -19,6 +20,7 @@ type THookHandlers = {
   beforeReaction: TBeforeReactionHook;
   beforeProfileUpdate: TBeforeProfileUpdateHook;
   beforeChannelDelete: TBeforeChannelDeleteHook;
+  beforeMessageDelete: TBeforeMessageDeleteHook;
 };
 
 type THookName = keyof THookHandlers;

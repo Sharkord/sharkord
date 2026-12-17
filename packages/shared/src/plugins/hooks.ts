@@ -207,3 +207,27 @@ export type TBeforeChannelDeletePayload = {
 export type TBeforeChannelDeleteHook = (
   payload: TBeforeChannelDeletePayload
 ) => Promise<TPluginGateResult>;
+
+export type TBeforeMessageDeletePayload = {
+  messageId: number;
+  channelId: number;
+  /** the thread the message is in, or null outside a thread */
+  parentMessageId: number | null;
+  /** who wrote the message, null for a plugin's own message */
+  authorId: number | null;
+  /** who is deleting it */
+  userId: number;
+  /** sanitized HTML */
+  content: string;
+  /** the plain text of that HTML, for matching against */
+  textContent: string;
+};
+
+/**
+ * Runs before a user deletes a message, their own or, as a moderator, someone
+ * else's. A gate only, for protecting messages and for copying them before
+ * they are gone. Deletions by plugins are not gated.
+ */
+export type TBeforeMessageDeleteHook = (
+  payload: TBeforeMessageDeletePayload
+) => Promise<TPluginGateResult>;

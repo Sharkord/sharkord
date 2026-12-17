@@ -127,6 +127,7 @@ type TContextDependencies = {
   registerBeforeReaction: PluginContext['hooks']['onBeforeReaction'];
   registerBeforeProfileUpdate: PluginContext['hooks']['onBeforeProfileUpdate'];
   registerBeforeChannelDelete: PluginContext['hooks']['onBeforeChannelDelete'];
+  registerBeforeMessageDelete: PluginContext['hooks']['onBeforeMessageDelete'];
   registerHttpRoute: PluginContext['http']['register'];
   setUiEnabled: (
     enabled: boolean,
@@ -344,7 +345,8 @@ const createContext = (deps: TContextDependencies): PluginContext => {
       onBeforeLogin: deps.registerBeforeLogin,
       onBeforeReaction: deps.registerBeforeReaction,
       onBeforeProfileUpdate: deps.registerBeforeProfileUpdate,
-      onBeforeChannelDelete: deps.registerBeforeChannelDelete
+      onBeforeChannelDelete: deps.registerBeforeChannelDelete,
+      onBeforeMessageDelete: deps.registerBeforeMessageDelete
     },
     http: {
       register: registerHttpRoute,

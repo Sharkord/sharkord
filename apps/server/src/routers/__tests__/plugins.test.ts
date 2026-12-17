@@ -1951,6 +1951,85 @@ describe('plugins router', () => {
       ).rejects.toThrow('replaced this profile with an invalid name or bio');
     });
 
+    const storedMessage = (messageId: number) =>
+      tdb.select().from(messages).where(eq(messages.id, messageId));
+
+    test('should let a plugin refuse deleting a message', async () => {
+      const { caller } = await initTest();
+
+      const messageId = (await caller.messages.send({
+        channelId: 1,
+        content: '<p>keepme forever</p>',
+        files: []
+      }))!;
+
+      await expect(caller.messages.delete({ messageId })).rejects.toThrow(
+        'This message is protected'
+      );
+
+      expect(await storedMessage(messageId)).toHaveLength(1);
+    });
+
+    test('should delete a message the plugin does not protect', async () => {
+      const { caller } = await initTest();
+
+      const messageId = (await caller.messages.send({
+        channelId: 1,
+        content: '<p>disposable</p>',
+        files: []
+      }))!;
+
+      await caller.messages.delete({ messageId });
+
+      expect(await storedMessage(messageId)).toHaveLength(0);
+    });
+
+    // the mock hands the payload back through its refusal
+    test('should tell the hook who wrote the message and who deletes it', async () => {
+      const { caller: author } = await initTest(2);
+      const { caller: moderator } = await initTest(1);
+
+      const messageId = (await author.messages.send({
+        channelId: 1,
+        content: '<p><strong>inspectme</strong> please</p>',
+        files: []
+      }))!;
+
+      const error = await moderator.messages
+        .delete({ messageId })
+        .catch((caught: Error) => caught);
+
+      expect(JSON.parse((error as Error).message)).toEqual({
+        messageId,
+        channelId: 1,
+        parentMessageId: null,
+        authorId: 2,
+        userId: 1,
+        content: '<p><strong>inspectme</strong> please</p>',
+        textContent: 'inspectme please'
+      });
+    });
+
+    test('should not gate a plugin deleting a message', async () => {
+      await pluginManager.load('plugin-message-actions');
+
+      const { caller } = await initTest();
+
+      const messageId = (await caller.messages.send({
+        channelId: 1,
+        content: '<p>keepme unless a plugin says so</p>',
+        files: []
+      }))!;
+
+      await caller.plugins.executeCommand({
+        pluginId: 'plugin-message-actions',
+        commandName: 'delete-message',
+        args: { messageId }
+      });
+
+      expect(await storedMessage(messageId)).toHaveLength(0);
+    });
+
     test('should let a plugin refuse deleting a channel', async () => {
       const { caller } = await initTest();
 

@@ -6,6 +6,7 @@ import type {
   TBeforeChannelDeleteHook,
   TBeforeFileSaveHook,
   TBeforeLoginHook,
+  TBeforeMessageDeleteHook,
   TBeforeMessageSaveHook,
   TBeforeProfileUpdateHook,
   TBeforeReactionHook,
@@ -794,6 +795,7 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
     onBeforeReaction(handler: TBeforeReactionHook): void;
     onBeforeProfileUpdate(handler: TBeforeProfileUpdateHook): void;
     onBeforeChannelDelete(handler: TBeforeChannelDeleteHook): void;
+    onBeforeMessageDelete(handler: TBeforeMessageDeleteHook): void;
   };
 
   /**
@@ -1220,6 +1222,7 @@ export type {
   TBeforeChannelDeleteHook,
   TBeforeFileSaveHook,
   TBeforeLoginHook,
+  TBeforeMessageDeleteHook,
   TBeforeMessageSaveHook,
   TBeforeProfileUpdateHook,
   TBeforeReactionHook,

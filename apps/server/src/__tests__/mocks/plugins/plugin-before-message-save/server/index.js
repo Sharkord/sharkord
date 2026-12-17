@@ -75,6 +75,17 @@ const onLoad = (ctx) => {
     }
   });
 
+  ctx.hooks.onBeforeMessageDelete(async (payload) => {
+    if (payload.textContent.includes('keepme')) {
+      return { reject: 'This message is protected' };
+    }
+
+    // hands the payload back to the test through the refusal
+    if (payload.textContent.includes('inspectme')) {
+      return { reject: JSON.stringify(payload) };
+    }
+  });
+
   ctx.hooks.onBeforeLogin(async ({ identity }) => {
     if (identity === 'blockedidentity') {
       return { reject: 'This account is not allowed to sign in' };

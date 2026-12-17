@@ -15,6 +15,7 @@ type TMessageForWrite = {
   replyToMessageId: number | null;
   editable: boolean | null;
   pinned: boolean | null;
+  content: string | null;
 };
 
 const assertCanModifyMessage = async (
@@ -42,7 +43,8 @@ const loadMessage = async (messageId: number): Promise<TMessageForWrite> => {
       parentMessageId: messages.parentMessageId,
       replyToMessageId: messages.replyToMessageId,
       editable: messages.editable,
-      pinned: messages.pinned
+      pinned: messages.pinned,
+      content: messages.content
     })
     .from(messages)
     .where(eq(messages.id, messageId))
