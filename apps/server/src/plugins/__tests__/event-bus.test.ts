@@ -15,12 +15,16 @@ describe('event-bus', () => {
     bus.register('observer', 'message:deleted', handler);
 
     await bus.emitChannelBatch('message:deleted', [
-      { messageId: 1, channelId: 1 },
-      { messageId: 2, channelId: 3 }
+      { messageId: 1, channelId: 1, parentMessageId: null },
+      { messageId: 2, channelId: 3, parentMessageId: null }
     ]);
 
     expect(handler).toHaveBeenCalledTimes(1);
-    expect(handler).toHaveBeenCalledWith({ messageId: 1, channelId: 1 });
+    expect(handler).toHaveBeenCalledWith({
+      messageId: 1,
+      channelId: 1,
+      parentMessageId: null
+    });
   });
 
   describe('register', () => {

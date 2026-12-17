@@ -279,19 +279,20 @@ const onLoad = (ctx) => {
       { name: 'channelId', type: 'number', required: true },
       { name: 'userId', type: 'number', required: false },
       { name: 'limit', type: 'number', required: false },
-      { name: 'before', type: 'number', required: false }
+      { name: 'before', type: 'string', required: false }
     ],
     async executes(invokerCtx, args) {
       const threads = await ctx.threads.list({
         channelId: args.channelId,
         userId: args.userId,
         limit: args.limit,
-        before: args.before
+        before: args.before ? JSON.parse(args.before) : undefined
       });
 
       return {
         ids: threads.map((thread) => thread.message.id),
-        replyCounts: threads.map((thread) => thread.message.replyCount)
+        replyCounts: threads.map((thread) => thread.message.replyCount),
+        threads
       };
     }
   });

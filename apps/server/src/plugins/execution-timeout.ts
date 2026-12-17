@@ -7,12 +7,14 @@ const LIFECYCLE_TIMEOUT_MS = 30_000;
 const withTimeout = async <T>(
   task: Promise<T>,
   timeoutMs: number,
-  timeoutMessage: string
+  timeoutMessage: string,
+  onTimeout?: () => void
 ): Promise<T> => {
   let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
 
   const timeoutPromise = new Promise<never>((_, reject) => {
     timeoutHandle = setTimeout(() => {
+      onTimeout?.();
       reject(new Error(timeoutMessage));
     }, timeoutMs);
   });

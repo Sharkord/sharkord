@@ -1,9 +1,9 @@
 import type {
   TPluginThread,
   TPluginThreadDetails,
+  TPluginThreadsCursor,
   TReadAsUserOptions
 } from '@sharkord/plugin-sdk';
-import type { TMessagesCursor } from '@sharkord/shared';
 import { eq, inArray } from 'drizzle-orm';
 import { db } from '../../db';
 import { joinMessagesWithRelations } from '../../db/queries/messages';
@@ -24,7 +24,7 @@ const THREADS_LIMIT = 100;
 type TListPluginThreadsOptions = TReadAsUserOptions & {
   channelId: number;
   limit?: number;
-  before?: number;
+  before?: TPluginThreadsCursor;
 };
 
 const loadParent = async (messageId: number) =>
@@ -39,26 +39,6 @@ const loadParent = async (messageId: number) =>
     .where(eq(messages.id, messageId))
     .limit(1)
     .get();
-
-const resolveThreadCursor = async (
-  pluginId: string,
-  before: number | undefined,
-  userId: number | undefined
-): Promise<TMessagesCursor | undefined> => {
-  if (before === undefined) return undefined;
-
-  const parent = await loadParent(before);
-  const visible =
-    !!parent && (await canPluginSeeChannel(pluginId, parent.channelId, userId));
-  const latestReply = visible ? await getLatestThreadReply(before) : undefined;
-
-  invariant(latestReply, {
-    code: 'NOT_FOUND',
-    message: 'Message not found'
-  });
-
-  return { createdAt: latestReply.createdAt, id: before };
-};
 
 const toPluginThreads = async (
   rows: { parentMessageId: number; lastReplyAt: number }[]
@@ -103,7 +83,10 @@ const listPluginThreads = async (
 ): Promise<TPluginThread[]> => {
   if (!(await canPluginSeeChannel(pluginId, channelId, userId))) return [];
 
-  const cursor = await resolveThreadCursor(pluginId, before, userId);
+  const cursor = before
+    ? { createdAt: before.lastReplyAt, id: before.message.id }
+    : undefined;
+
   const safeLimit = Math.min(
     Math.max(Math.trunc(limit) || 1, 1),
     THREADS_LIMIT

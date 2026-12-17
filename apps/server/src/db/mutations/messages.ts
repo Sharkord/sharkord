@@ -18,7 +18,11 @@ const deleteMessages = async (deleted: TDeletableMessage[]) => {
   const ids = deleted.map(({ id }) => id);
   const { replies, attachedFiles } = db.transaction((tx) => {
     const replies = tx
-      .select({ id: messages.id, channelId: messages.channelId })
+      .select({
+        id: messages.id,
+        channelId: messages.channelId,
+        parentMessageId: messages.parentMessageId
+      })
       .from(messages)
       .where(inArray(messages.parentMessageId, ids))
       .all();
@@ -59,15 +63,16 @@ const deleteMessages = async (deleted: TDeletableMessage[]) => {
     await refreshThreadFollowers(parentMessageId, channelId);
   }
 
-  const events = deleted.map(({ id, channelId }) => ({
+  const events = deleted.map(({ id, channelId, parentMessageId }) => ({
     channelId,
-    messageId: id
+    messageId: id,
+    parentMessageId
   }));
 
-  for (const { id, channelId } of replies) {
+  for (const { id, channelId, parentMessageId } of replies) {
     if (deletedIds.has(id)) continue;
 
-    events.push({ channelId, messageId: id });
+    events.push({ channelId, messageId: id, parentMessageId });
   }
 
   if (events.length === 1) {

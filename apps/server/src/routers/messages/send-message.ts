@@ -30,7 +30,10 @@ import { fileManager } from '../../helpers/file-manager';
 import { getInvokerCtxFromTrpcCtx } from '../../helpers/get-invoker-ctx-from-trpc-ctx';
 import { parseCommandArgs } from '../../helpers/parse-command-args';
 import { canUseCapability } from '../../helpers/plugin-capability-access';
-import { redactCommandArgs } from '../../helpers/plugin-command-args';
+import {
+  redactCommandArgs,
+  redactCommandText
+} from '../../helpers/plugin-command-args';
 import { runBeforeMessageSaveHooks } from '../../helpers/run-before-message-save-hooks';
 import { sanitizeMessageHtml } from '../../helpers/sanitize-html';
 import { followThreadOnReply } from '../../helpers/threads';
@@ -188,6 +191,9 @@ const sendMessageRoute = protectedProcedure
     // that runs, and the text plugins receive, can differ from what is stored
     // and shown to everyone else
     const plainText = getPlainTextFromHtml(targetContent);
+    // what plugins are told the message said, which for a command hides what its
+    // chip hides
+    let eventText = plainText;
 
     if (enablePlugins) {
       // when plugins are enabled, need to check if the message is a command
@@ -278,8 +284,15 @@ const sendMessageRoute = protectedProcedure
 
           editable = false;
           commandPluginId = foundCommand.pluginId;
+
           targetContent = toDomCommand(
             { ...foundCommand, imageUrl: pluginLogo, status: 'pending' },
+            args
+          );
+
+          eventText = redactCommandText(
+            foundCommand.name,
+            foundCommand.args,
             args
           );
 
@@ -407,7 +420,7 @@ const sendMessageRoute = protectedProcedure
       userId: ctx.userId,
       pluginId: null,
       content: targetContent,
-      textContent: plainText,
+      textContent: eventText,
       parentMessageId: message.parentMessageId,
       replyToMessageId: message.replyToMessageId,
       fileIds: savedFileIds
@@ -419,7 +432,7 @@ const sendMessageRoute = protectedProcedure
         channelId: input.channelId,
         userId: ctx.userId,
         content: targetContent,
-        textContent: plainText,
+        textContent: eventText,
         parentMessageId: message.parentMessageId,
         replyToMessageId: message.replyToMessageId,
         fileIds: savedFileIds

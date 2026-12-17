@@ -191,6 +191,20 @@ const onLoad = (ctx) => {
     }
   });
 
+  // a public command with a secret, so the chip and the events must both mask it
+  ctx.commands.register({
+    requiresPermission: null,
+    name: 'login',
+    description: 'Log in to a service',
+    args: [
+      { name: 'account', type: 'string', required: true },
+      { name: 'token', type: 'string', required: true, sensitive: true }
+    ],
+    async executes() {
+      return 'logged in';
+    }
+  });
+
   ctx.commands.register({
     requiresPermission: null,
     name: 'whisper-fail',

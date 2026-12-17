@@ -288,4 +288,24 @@ const redactCommandArgs = (
   return logged;
 };
 
-export { assertValidCommandArgs, parsePluginCommandArgs, redactCommandArgs };
+const redactCommandText = (
+  commandName: string,
+  definitions: TCommandArg[] | undefined,
+  args: string[]
+) => {
+  const tokens = args.map((value, index) => {
+    if (definitions?.[index]?.sensitive) return '****';
+    if (value === '' || /[\s"']/.test(value)) return JSON.stringify(value);
+
+    return value;
+  });
+
+  return [`/${commandName}`, ...tokens].join(' ');
+};
+
+export {
+  assertValidCommandArgs,
+  parsePluginCommandArgs,
+  redactCommandArgs,
+  redactCommandText
+};

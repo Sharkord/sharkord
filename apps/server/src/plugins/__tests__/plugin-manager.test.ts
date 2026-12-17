@@ -1811,6 +1811,7 @@ export { onLoad, onUnload };
     type TThreadsResult = {
       ids: number[];
       replyCounts: number[];
+      threads: { message: { id: number }; lastReplyAt: number }[];
       thread: {
         message: { id: number; replyCount?: number };
         lastReplyAt: number;
@@ -1908,7 +1909,26 @@ export { onLoad, onUnload };
       const page2 = await run('list-threads', {
         channelId: 1,
         limit: 2,
-        before: page1.ids[1]
+        before: JSON.stringify(page1.threads.at(-1))
+      });
+
+      expect(page1.ids).toEqual([third, second]);
+      expect(page2.ids).toEqual([first]);
+    });
+
+    test('should not repeat threads when the cursor thread gets a reply between pages', async () => {
+      const first = await createThread();
+      const second = await createThread();
+      const third = await createThread();
+
+      const page1 = await run('list-threads', { channelId: 1, limit: 2 });
+
+      await replyTo(second);
+
+      const page2 = await run('list-threads', {
+        channelId: 1,
+        limit: 2,
+        before: JSON.stringify(page1.threads.at(-1))
       });
 
       expect(page1.ids).toEqual([third, second]);
@@ -1939,14 +1959,6 @@ export { onLoad, onUnload };
       const result = await run('list-threads', { channelId: DM_CHANNEL_ID });
 
       expect(result.ids).toEqual([]);
-    });
-
-    test('should refuse a cursor the user cannot see', async () => {
-      const hiddenId = await createThread(RESTRICTED_CHANNEL_ID);
-
-      await expect(
-        run('list-threads', { channelId: 1, userId: 2, before: hiddenId })
-      ).rejects.toThrow('Message not found');
     });
 
     test('should get a thread with its participants and followers', async () => {
@@ -2954,7 +2966,8 @@ export { onLoad, onUnload };
       expect(file).toBeUndefined();
       expect(emitSpy).toHaveBeenCalledWith('message:deleted', {
         channelId: 1,
-        messageId: 1
+        messageId: 1,
+        parentMessageId: null
       });
     });
 
@@ -3107,6 +3120,38 @@ export { onLoad, onUnload };
 
       expect(received).toHaveLength(4);
       expect(new Set(received)).toEqual(new Set([parent, first, second, 1]));
+    });
+
+    test('should tell which thread each deleted message was a reply in', async () => {
+      await pluginManager.load('plugin-message-actions');
+
+      const parent = await sendAs({ channelId: 1, content: 'thread' });
+      const reply = await sendAs({
+        channelId: 1,
+        content: 'reply',
+        parentMessageId: parent
+      });
+      const received: { messageId: number; parentMessageId: number | null }[] =
+        [];
+      const unsubscribe = eventBus.register(
+        'observer',
+        'message:deleted',
+        ({ messageId, parentMessageId }) => {
+          received.push({ messageId, parentMessageId });
+        }
+      );
+
+      await deleteMany([parent]);
+      unsubscribe();
+
+      expect(received).toContainEqual({
+        messageId: parent,
+        parentMessageId: null
+      });
+      expect(received).toContainEqual({
+        messageId: reply,
+        parentMessageId: parent
+      });
     });
 
     test('should update the reply count once for replies deleted together', async () => {

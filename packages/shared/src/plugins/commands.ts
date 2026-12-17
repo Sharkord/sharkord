@@ -126,6 +126,13 @@ export type TInvokerContext = {
 };
 
 /**
+ * What `executes` receives: the invoker, and a signal aborted when the call runs
+ * past its timeout. The caller has been told it failed by then, so pass the
+ * signal to `fetch` and any other long work to stop it too.
+ */
+export type TExecutionContext = TInvokerContext & { signal: AbortSignal };
+
+/**
  * A slash command. Users type `/name` in chat, and both the invocation and what
  * `executes` returns render as a chip in the channel, so the answer is public.
  *
@@ -151,7 +158,7 @@ export interface CommandDefinition<TArgs = void> extends TPluginAccessPolicy {
   description?: string;
   args?: TCommandArg[];
   ephemeral?: boolean;
-  executes(ctx: TInvokerContext, args: TArgs): Promise<unknown>;
+  executes(ctx: TExecutionContext, args: TArgs): Promise<unknown>;
 }
 
 export interface ActionDefinition<TPayload = void> extends TPluginAccessPolicy {
@@ -160,7 +167,7 @@ export interface ActionDefinition<TPayload = void> extends TPluginAccessPolicy {
   /** Set to false to omit the payload from the server activity log. */
   logPayload?: boolean;
   validate?: (payload: unknown) => TPayload | Promise<TPayload>;
-  executes: (ctx: TInvokerContext, payload: TPayload) => Promise<unknown>;
+  executes: (ctx: TExecutionContext, payload: TPayload) => Promise<unknown>;
 }
 
 export type TCommandInfo = {

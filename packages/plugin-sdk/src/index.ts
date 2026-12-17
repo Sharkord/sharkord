@@ -21,6 +21,7 @@ import type {
   TContractCommands,
   TContractPush,
   TContractUserData,
+  TExecutionContext,
   TInvite,
   TInvokerContext,
   TJoinedEmoji,
@@ -113,6 +114,12 @@ export type TReadAsUserOptions = {
 export type TPluginThread = {
   /** the parent message, with `replyCount` and its recent `replyUserIds` */
   message: TJoinedMessage;
+  lastReplyAt: number;
+};
+
+/** where the next page starts: the last thread of the page before, as it came */
+export type TPluginThreadsCursor = {
+  message: Pick<TJoinedMessage, 'id'>;
   lastReplyAt: number;
 };
 
@@ -323,9 +330,15 @@ export interface EventPayloads {
     content: string;
     textContent: string;
   };
+  /**
+   * Deleting a thread's parent deletes its replies too, and each of them fires
+   * this with the parent as `parentMessageId`.
+   */
   'message:deleted': {
     messageId: number;
     channelId: number;
+    /** the thread the message was a reply in, `null` outside one */
+    parentMessageId: number | null;
   };
   /** a message got its first reply, from a user or a plugin */
   'thread:created': {
@@ -666,7 +679,7 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
           | TContractActions<C>[K]['payload']
           | Promise<TContractActions<C>[K]['payload']>;
         executes: (
-          ctx: TInvokerContext,
+          ctx: TExecutionContext,
           payload: TContractActions<C>[K]['payload']
         ) => Promise<TContractActions<C>[K]['response']>;
       }
@@ -868,7 +881,7 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
          */
         ephemeral?: boolean;
         executes: (
-          ctx: TInvokerContext,
+          ctx: TExecutionContext,
           args: TContractCommands<C>[K]['args']
         ) => Promise<TContractCommands<C>[K]['response']>;
       }
@@ -1032,15 +1045,15 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
    */
   threads: {
     /**
-     * The channel's threads, latest reply first, at most 25 at a time.
-     * `before` is a parent message id to page from, like `messages.list`.
-     * Empty for a channel hidden from `userId`, see `TReadAsUserOptions`.
+     * The channel's threads, latest reply first, at most 100 at a time.
+     * Page with the last thread you got as `before`. Empty for a channel
+     * hidden from `userId`, see `TReadAsUserOptions`.
      */
     list(
       options: TReadAsUserOptions & {
         channelId: number;
         limit?: number;
-        before?: number;
+        before?: TPluginThreadsCursor;
       }
     ): Promise<TPluginThread[]>;
     /** `undefined` for a missing message, a reply, a message without replies, or one hidden from `userId` */
@@ -1411,6 +1424,7 @@ export type {
   TChannel,
   TCommandArg,
   TCommandContract,
+  TExecutionContext,
   TInvokerContext,
   TJoinedPublicUser,
   TJoinedRole,

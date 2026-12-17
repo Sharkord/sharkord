@@ -1450,6 +1450,35 @@ describe('plugins router', () => {
     });
   });
 
+  describe('sensitive command arguments', () => {
+    test('should mask them in what other plugins are told the message said', async () => {
+      await pluginManager.load('plugin-b');
+
+      const { caller } = await initTest();
+      const seen: { content: string; textContent: string }[] = [];
+      const unregister = eventBus.register(
+        'observer',
+        'message:created',
+        ({ content, textContent }) => {
+          seen.push({ content, textContent });
+        }
+      );
+
+      await caller.messages.send({
+        channelId: 1,
+        content: '<p>/login "my account" hunter2</p>',
+        files: []
+      });
+
+      await Bun.sleep(0);
+      unregister();
+
+      expect(seen).toHaveLength(1);
+      expect(seen[0]!.textContent).toBe('/login "my account" ****');
+      expect(seen[0]!.content).not.toContain('hunter2');
+    });
+  });
+
   // what a plugin is told about where it was called from. every id here is one
   // the route proved the caller can reach, so a plugin can write to it
   describe('invoker context', () => {
