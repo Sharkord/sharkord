@@ -3858,6 +3858,30 @@ describe('plugins router', () => {
       ).toHaveLength(0);
     });
 
+    test('should announce an emoji deleted by a plugin', async () => {
+      const emoji = (await run('create-emoji', {
+        name: 'announced_delete',
+        fileName: 'announced.png',
+        userId: 2
+      })) as { id: number };
+      const seen: unknown[] = [];
+
+      const unregister = eventBus.register(
+        'test-plugin',
+        'emoji:deleted',
+        (payload) => {
+          seen.push(payload);
+        }
+      );
+
+      await run('delete-emoji', { emojiId: emoji.id });
+
+      await Bun.sleep(0);
+      unregister();
+
+      expect(seen).toEqual([{ emojiId: emoji.id, name: 'announced_delete' }]);
+    });
+
     test('should reorder the channels of a category', async () => {
       await run('reorder-channels', {
         categoryId: 2,

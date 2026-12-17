@@ -242,7 +242,11 @@ export type ServerEvent =
   | 'user:updated'
   | 'invite:created'
   | 'invite:used'
-  | 'emoji:created';
+  | 'invite:deleted'
+  | 'emoji:created'
+  | 'emoji:updated'
+  | 'emoji:deleted'
+  | 'server:settings_updated';
 
 /** What each event hands its handler. */
 export interface EventPayloads {
@@ -403,11 +407,26 @@ export interface EventPayloads {
     code: string;
     userId: number;
   };
+  'invite:deleted': {
+    inviteId: number;
+    code: string;
+  };
   'emoji:created': {
     emojiId: number;
     name: string;
     userId: number;
   };
+  'emoji:updated': {
+    emojiId: number;
+    name: string;
+    previousName: string;
+  };
+  'emoji:deleted': {
+    emojiId: number;
+    name: string;
+  };
+  /** fires on every settings save, even one that only changed private fields */
+  'server:settings_updated': TPublicServerSettings;
   'voice:runtime_initialized': {
     channelId: number;
   };

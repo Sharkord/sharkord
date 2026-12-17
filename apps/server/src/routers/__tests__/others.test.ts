@@ -16,6 +16,7 @@ import {
   STORAGE_MAX_MEDIA_PROXY_TIMEOUT_SECONDS,
   STORAGE_MIN_MEDIA_PROXY_MAX_SIZE,
   STORAGE_MIN_MEDIA_PROXY_TIMEOUT_SECONDS,
+  type TPublicServerSettings,
   type TRateLimiters,
   type TServerAlerts,
   type TTempFile
@@ -34,11 +35,12 @@ import { tdb } from '../../__tests__/setup';
 import { config } from '../../config';
 import { sampleMetrics } from '../../crons/sample-metrics';
 import { insertMetricsSample } from '../../db/mutations/metrics';
-import { getSettings } from '../../db/queries/server';
+import { getPublicSettings, getSettings } from '../../db/queries/server';
 import { activityLog, rolePermissions } from '../../db/schema';
 import { fileManager } from '../../helpers/file-manager';
 import { getRateLimit, getRateLimits } from '../../helpers/rate-limits';
 import { pluginManager } from '../../plugins';
+import { eventBus } from '../../plugins/event-bus';
 import { drainActivityLogQueue } from '../../queues/activity-log';
 import { drainLoginsQueue } from '../../queues/logins';
 import { VoiceRuntime } from '../../runtimes/voice';
@@ -456,6 +458,31 @@ describe('others router', () => {
         caller.others.updateSettings({ name: 'Renamed', storageQuota: 123 })
       ).rejects.toThrow('Insufficient permissions');
     });
+  });
+
+  test('should announce saved settings to plugins', async () => {
+    const { caller } = await initTest(1);
+    const { caller: memberCaller } = await initTest(2);
+    const seen: TPublicServerSettings[] = [];
+
+    const unregister = eventBus.register(
+      'test-plugin',
+      'server:settings_updated',
+      (payload) => {
+        seen.push(payload);
+      }
+    );
+
+    await expect(
+      memberCaller.others.updateSettings({ name: 'Refused' })
+    ).rejects.toThrow('Insufficient permissions');
+    await caller.others.updateSettings({ name: 'Renamed' });
+
+    await Bun.sleep(0);
+    unregister();
+
+    expect(seen).toEqual([await getPublicSettings()]);
+    expect(seen[0]!.name).toBe('Renamed');
   });
 
   test('should let an admin read the join password back and clear it', async () => {

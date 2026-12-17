@@ -268,6 +268,30 @@ describe('invites router', () => {
     ]);
   });
 
+  test('should announce a deleted invite to plugins', async () => {
+    const { caller } = await initTest();
+    const seen: unknown[] = [];
+    const invite = await caller.invites.add({ code: 'gone' });
+
+    const unregister = eventBus.register(
+      'test-plugin',
+      'invite:deleted',
+      (payload) => {
+        seen.push(payload);
+      }
+    );
+
+    await expect(caller.invites.delete({ inviteId: 999999 })).rejects.toThrow(
+      'Invite not found'
+    );
+    await caller.invites.delete({ inviteId: invite.id });
+
+    await Bun.sleep(0);
+    unregister();
+
+    expect(seen).toEqual([{ inviteId: invite.id, code: 'gone' }]);
+  });
+
   // an invite hands its role to whoever registers with it, so attaching one is
   // held to the rules of assigning it
   describe('invite roles', () => {

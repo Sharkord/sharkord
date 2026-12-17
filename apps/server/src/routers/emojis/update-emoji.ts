@@ -5,6 +5,7 @@ import { db } from '../../db';
 import { publishEmoji } from '../../db/publishers';
 import { emojiExists, getEmojiById } from '../../db/queries/emojis';
 import { emojis } from '../../db/schema';
+import { eventBus } from '../../plugins/event-bus';
 import { enqueueActivityLog } from '../../queues/activity-log';
 import { invariant } from '../../utils/invariant';
 import { protectedProcedure } from '../../utils/trpc';
@@ -46,6 +47,11 @@ const updateEmojiRoute = protectedProcedure
       .get();
 
     publishEmoji(updatedEmoji.id, 'update');
+    eventBus.emit('emoji:updated', {
+      emojiId: updatedEmoji.id,
+      name: updatedEmoji.name,
+      previousName: existingEmoji.name
+    });
     enqueueActivityLog({
       type: ActivityLogType.UPDATED_EMOJI,
       userId: ctx.user.id,
