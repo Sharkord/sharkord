@@ -710,12 +710,21 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
      * The query needs between 2 and 24 characters. Direct messages are never
      * searched, not even the plugin's own conversations, which `list` reads.
      *
+     * `userId` limits the search to the channels that user can read. Pass it
+     * whenever the results are shown to a user, so they never see messages
+     * from channels hidden from them.
+     *
      * `limit` defaults to and is capped at 25. `before` is a message id to
      * page backwards from, like `list`.
      */
     search(
       query: string,
-      options?: { channelId?: number; limit?: number; before?: number }
+      options?: {
+        channelId?: number;
+        userId?: number;
+        limit?: number;
+        before?: number;
+      }
     ): Promise<TJoinedMessage[]>;
   };
 

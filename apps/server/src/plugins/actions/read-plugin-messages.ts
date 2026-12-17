@@ -5,6 +5,7 @@ import {
 } from '@sharkord/shared';
 import { and, desc, eq, type SQL } from 'drizzle-orm';
 import { db } from '../../db';
+import { getChannelsForUser } from '../../db/queries/channels';
 import {
   getMessage,
   joinMessagesWithRelations,
@@ -16,7 +17,7 @@ import {
   SEARCH_QUERY_MIN_LENGTH,
   searchMessages
 } from '../../db/queries/search-messages';
-import { channels, messages } from '../../db/schema';
+import { channels, messages, users } from '../../db/schema';
 import { invariant } from '../../utils/invariant';
 import { canPluginSeeChannel } from './plugin-channel-access';
 
@@ -24,6 +25,7 @@ const SEARCH_RESULTS_LIMIT = 25;
 
 type TSearchPluginMessagesOptions = {
   channelId?: number;
+  userId?: number;
   limit?: number;
   before?: number;
 };
@@ -118,6 +120,7 @@ const searchPluginMessages = async (
   query: string,
   {
     channelId,
+    userId,
     limit = SEARCH_RESULTS_LIMIT,
     before
   }: TSearchPluginMessagesOptions = {}
@@ -139,10 +142,26 @@ const searchPluginMessages = async (
     conditions.push(eq(channels.id, channelId));
   }
 
-  const searchable = await db
+  let searchable = await db
     .select({ id: channels.id })
     .from(channels)
     .where(and(...conditions));
+
+  if (userId !== undefined) {
+    const user = await db
+      .select({ banned: users.banned })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1)
+      .get();
+
+    if (!user || user.banned) return [];
+
+    const userChannels = await getChannelsForUser(userId);
+    const userChannelIds = new Set(userChannels.map(({ id }) => id));
+
+    searchable = searchable.filter(({ id }) => userChannelIds.has(id));
+  }
 
   if (searchable.length === 0) return [];
 

@@ -24,7 +24,7 @@ import { pluginManager } from '..';
 import { initTest } from '../../__tests__/helpers';
 import { loadMockedPlugins, resetPluginMocks } from '../../__tests__/mocks';
 import { findTestLog, tdb } from '../../__tests__/setup';
-import { files, messages, pluginData, settings } from '../../db/schema';
+import { files, messages, pluginData, settings, users } from '../../db/schema';
 import { fileManager } from '../../helpers/file-manager';
 import { PLUGINS_PATH, PUBLIC_PATH, UPLOADS_PATH } from '../../helpers/paths';
 import { getPluginDataPath } from '../../helpers/plugin-paths';
@@ -1710,6 +1710,45 @@ export { onLoad, onUnload };
       const result = await search({ query: 'release notes', channelId: 5 });
 
       expect(result.ids).toEqual([restricted]);
+    });
+
+    test('should only search the channels a given user can read', async () => {
+      const visible = await send(1, 'scoped match in general');
+
+      await send(5, 'scoped match in restricted');
+
+      const result = await search({ query: 'scoped match', userId: 2 });
+
+      expect(result.ids).toEqual([visible]);
+    });
+
+    test('should find nothing in a channel hidden from the given user', async () => {
+      await send(5, 'hidden from user two');
+
+      const result = await search({
+        query: 'hidden from',
+        channelId: 5,
+        userId: 2
+      });
+
+      expect(result.ids).toEqual([]);
+    });
+
+    test('should find nothing for a banned user', async () => {
+      await send(1, 'banned reader');
+      await tdb.update(users).set({ banned: true }).where(eq(users.id, 2));
+
+      const result = await search({ query: 'banned reader', userId: 2 });
+
+      expect(result.ids).toEqual([]);
+    });
+
+    test('should find nothing for a user that does not exist', async () => {
+      await send(1, 'nobody can read this');
+
+      const result = await search({ query: 'nobody can', userId: 999999 });
+
+      expect(result.ids).toEqual([]);
     });
 
     test('should page backwards with before', async () => {

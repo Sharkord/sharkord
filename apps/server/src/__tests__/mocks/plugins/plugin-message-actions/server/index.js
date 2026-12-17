@@ -143,12 +143,14 @@ const onLoad = (ctx) => {
     args: [
       { name: 'query', type: 'string', required: true },
       { name: 'channelId', type: 'number', required: false },
+      { name: 'userId', type: 'number', required: false },
       { name: 'limit', type: 'number', required: false },
       { name: 'before', type: 'number', required: false }
     ],
     async executes(invokerCtx, args) {
       const messages = await ctx.messages.search(args.query, {
         channelId: args.channelId,
+        userId: args.userId,
         limit: args.limit,
         before: args.before
       });
