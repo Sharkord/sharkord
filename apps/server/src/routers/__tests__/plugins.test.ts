@@ -459,6 +459,19 @@ describe('plugins router', () => {
 
     expect(result).toBeDefined();
     expect((result as Record<string, number>).result).toBe(40);
+
+    await drainActivityLogQueue();
+
+    const log = await tdb
+      .select()
+      .from(activityLog)
+      .where(eq(activityLog.type, ActivityLogType.EXECUTED_PLUGIN_ACTION))
+      .get();
+
+    expect(log?.details).toEqual({
+      pluginId: 'plugin-b',
+      actionName: 'multiply'
+    });
   });
 
   test('should throw when action does not exist', async () => {
@@ -1452,6 +1465,22 @@ describe('plugins router', () => {
 
       return result.messages[0]!;
     };
+
+    test('keeps unregistered slash text as a regular message', async () => {
+      const { caller } = await initTest();
+
+      await pluginManager.load('plugin-b');
+      await caller.messages.send({
+        channelId: 1,
+        content: '<p>/unregistered hello</p>',
+        files: []
+      });
+
+      const message = await getLastMessage(caller);
+
+      expect(message.content).toBe('<p>/unregistered hello</p>');
+      expect(message.editable).toBe(true);
+    });
 
     test('should store a command chip carrying the plugin logo', async () => {
       const { caller } = await initTest();
@@ -3449,6 +3478,28 @@ describe('plugins router', () => {
         .where(eq(activityLog.type, ActivityLogType.EXECUTED_PLUGIN_COMMAND));
 
       expect(logs).toHaveLength(1);
+      expect(logs[0]?.details).toMatchObject({ args: { text: '****' } });
+    });
+
+    test('redacts sensitive API arguments without changing the handler input', async () => {
+      const { caller } = await initTest();
+      const response = await caller.plugins.executeCommand({
+        pluginId: 'plugin-b',
+        commandName: 'whisper',
+        args: { text: 'secret' }
+      });
+
+      expect(response).toBe('only you: secret');
+
+      await drainActivityLogQueue();
+
+      const log = await tdb
+        .select()
+        .from(activityLog)
+        .where(eq(activityLog.type, ActivityLogType.EXECUTED_PLUGIN_COMMAND))
+        .get();
+
+      expect(log?.details).toMatchObject({ args: { text: '****' } });
     });
   });
 
@@ -4271,7 +4322,7 @@ describe('plugins router', () => {
       );
     });
 
-    test('a denied slash command stays plain text in chat', async () => {
+    test('a denied slash command is rejected before storing its arguments', async () => {
       await tdb.insert(rolePermissions).values({
         roleId: MODERATOR_ROLE,
         permission: Permission.SEND_MESSAGES,
@@ -4282,11 +4333,13 @@ describe('plugins router', () => {
 
       const { caller } = await initTest(MODERATOR_USER);
 
-      await caller.messages.send({
-        channelId: 1,
-        content: '<p>/sum 2 3</p>',
-        files: []
-      });
+      await expect(
+        caller.messages.send({
+          channelId: 1,
+          content: '<p>/sum 2 3</p>',
+          files: []
+        })
+      ).rejects.toThrow('You do not have access to this command.');
 
       const result = await caller.messages.get({
         channelId: 1,
@@ -4294,7 +4347,7 @@ describe('plugins router', () => {
         limit: 1
       });
 
-      expect(result.messages[0]?.content).toBe('<p>/sum 2 3</p>');
+      expect(result.messages[0]?.content).not.toBe('<p>/sum 2 3</p>');
     });
 
     test('should allow a restricted command to a granted role', async () => {

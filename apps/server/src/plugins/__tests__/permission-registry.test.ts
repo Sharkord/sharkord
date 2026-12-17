@@ -59,6 +59,19 @@ describe('PluginPermissionRegistry', () => {
     expect(() => registry.validatePolicy(id, {})).not.toThrow();
   });
 
+  test.each([[false], [0], [{}], [[]]])(
+    'rejects malformed plugin permissions (%j)',
+    (value) => {
+      const registry = new PluginPermissionRegistry();
+
+      expect(() =>
+        registry.validatePolicy(id, {
+          requiresPermission: value as unknown as string
+        })
+      ).toThrow('not a registered plugin permission');
+    }
+  );
+
   test('should reject an unknown native permission', () => {
     const registry = new PluginPermissionRegistry();
 

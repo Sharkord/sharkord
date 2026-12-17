@@ -1,5 +1,6 @@
 import type { EventPayloads } from '@sharkord/plugin-sdk';
 import { getErrorMessage } from '@sharkord/shared';
+import { getServerChannelIds } from '../db/queries/channels';
 import { logger } from '../logger';
 import { EVENT_HANDLER_TIMEOUT_MS, withTimeout } from './execution-timeout';
 import { isDirectMessagePayload } from './is-direct-message-payload';
@@ -80,10 +81,7 @@ class EventBus<Events = EventPayloads> {
     }
   };
 
-  public emit = async <E extends keyof Events & string>(
-    event: E,
-    payload: Events[E]
-  ) => {
+  private getHandlers = <E extends keyof Events & string>(event: E) => {
     const handlers: THandler<Events[E]>[] = [];
 
     for (const pluginEvents of this.handlers.values()) {
@@ -93,6 +91,35 @@ class EventBus<Events = EventPayloads> {
         handlers.push(...(eventHandlers as Set<THandler<Events[E]>>));
       }
     }
+
+    return handlers;
+  };
+
+  public emitChannelBatch = async <E extends keyof Events & string>(
+    event: E,
+    payloads: (Events[E] & { channelId: number })[]
+  ) => {
+    const handlers = this.getHandlers(event);
+
+    if (handlers.length === 0 || payloads.length === 0) return;
+
+    const channelIds = new Set(payloads.map(({ channelId }) => channelId));
+    const visible = this.hidesDirectMessages
+      ? await getServerChannelIds([...channelIds])
+      : channelIds;
+
+    for (const payload of payloads) {
+      if (!visible.has(payload.channelId)) continue;
+
+      this.run(event, payload, handlers);
+    }
+  };
+
+  public emit = async <E extends keyof Events & string>(
+    event: E,
+    payload: Events[E]
+  ) => {
+    const handlers = this.getHandlers(event);
 
     if (handlers.length === 0) return;
 

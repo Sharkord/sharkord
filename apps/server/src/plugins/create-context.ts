@@ -6,6 +6,7 @@ import type {
   TPluginHttpRouteHandler,
   TPluginHttpRouteOptions,
   TPluginSlotRequirements,
+  TSearchPluginMessagesOptions,
   UnloadPluginContext,
   UpgradePluginContext
 } from '@sharkord/plugin-sdk';
@@ -77,8 +78,7 @@ import {
   getPluginMessage,
   listPluginMessages,
   searchPluginMessages,
-  type TListPluginMessagesOptions,
-  type TSearchPluginMessagesOptions
+  type TListPluginMessagesOptions
 } from './actions/read-plugin-messages';
 import { sendPluginDirectMessage } from './actions/send-plugin-direct-message';
 import { sendPluginVoiceReaction } from './actions/send-plugin-voice-reaction';
@@ -289,7 +289,12 @@ const createUnloadContext = ({
     get: async (messageId: number) => getPluginMessage(pluginId, messageId),
     list: async (options: TListPluginMessagesOptions) =>
       listPluginMessages(pluginId, options),
-    search: async (query: string, options?: TSearchPluginMessagesOptions) =>
+    search: async (query: string, options?: TSearchPluginMessagesOptions) => {
+      const { messages } = await searchPluginMessages(pluginId, query, options);
+
+      return messages;
+    },
+    searchPage: (query: string, options?: TSearchPluginMessagesOptions) =>
       searchPluginMessages(pluginId, query, options),
     pin: async (messageId: number) =>
       setPluginMessagePinned(pluginId, messageId, true),

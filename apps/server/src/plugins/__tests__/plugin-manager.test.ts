@@ -1674,6 +1674,56 @@ export { onLoad, onUnload };
       await pluginManager.load('plugin-message-actions');
     });
 
+    const searchPage = async (before?: number) =>
+      (await pluginManager.executeCommand(
+        'plugin-message-actions',
+        'search-page',
+        mockInvokerCtx,
+        {
+          query: 'paged needle',
+          before
+        }
+      )) as {
+        messages: { id: number }[];
+        truncated: boolean;
+        nextBefore?: number;
+      };
+
+    test('reports the continuation cursor and stops at the last search page', async () => {
+      const older = await send(1, 'paged needle');
+      const newer = await send(1, 'paged needle');
+      const first = await searchPage();
+      const last = await searchPage(first.nextBefore);
+
+      expect(first.truncated).toBe(true);
+      expect(first.nextBefore).toBe(newer);
+      expect(last.messages.map(({ id }) => id)).toEqual([older]);
+      expect(last.truncated).toBe(false);
+      expect(last.nextBefore).toBeUndefined();
+    });
+
+    test('continues past a scan containing only matches in markup', async () => {
+      const older = await send(1, 'paged needle');
+      const rows = Array.from({ length: 4100 }, () => ({
+        channelId: 1,
+        content: '<a href="https://example.com/paged/needle">link</a>',
+        createdAt: Date.now() + 1000
+      }));
+
+      await tdb.insert(messages).values(rows);
+
+      const first = await searchPage();
+
+      expect(first.messages).toEqual([]);
+      expect(first.truncated).toBe(true);
+      expect(first.nextBefore).toBeDefined();
+
+      const last = await searchPage(first.nextBefore);
+
+      expect(last.messages.map(({ id }) => id)).toEqual([older]);
+      expect(last.truncated).toBe(false);
+    });
+
     test('should find messages by their text, ignoring case, newest first', async () => {
       const older = await send(1, 'The Quarterly Report is late');
       const newer = await send(1, 'quarterly report attached');
@@ -2456,7 +2506,15 @@ export { onLoad, onUnload };
         publishMessageSpy.mock.results.map(({ value }) => value)
       );
 
-      const emitSpy = spyOn(eventBus, 'emit');
+      const deletedEvents: number[] = [];
+      const unsubscribe = eventBus.register(
+        'observer',
+        'message:deleted',
+        ({ messageId }) => {
+          deletedEvents.push(messageId);
+        }
+      );
+      const visibilitySpy = spyOn(channelQueries, 'getServerChannelIds');
       const publishSpy = spyOn(pubsub, 'publishFor');
       const audienceSpy = spyOn(
         channelQueries,
@@ -2474,9 +2532,9 @@ export { onLoad, onUnload };
       expect(await remainingIds([1, second, third, kept])).toEqual([kept]);
       expect(file).toBeUndefined();
 
-      const deletedEvents = emitSpy.mock.calls.filter(
-        ([name]) => name === 'message:deleted'
-      );
+      unsubscribe();
+
+      expect(visibilitySpy).toHaveBeenCalledTimes(1);
       const deletePushes = publishSpy.mock.calls.filter(
         ([, event]) => event === ServerEvents.MESSAGE_DELETE
       );
@@ -2484,6 +2542,49 @@ export { onLoad, onUnload };
       expect(deletedEvents).toHaveLength(3);
       expect(deletePushes).toHaveLength(3);
       expect(audienceSpy).toHaveBeenCalledTimes(2);
+    });
+
+    test('emits each reply once when a thread and one of its replies are deleted together', async () => {
+      await pluginManager.load('plugin-message-actions');
+
+      const parent = await sendAs({ channelId: 1, content: 'thread' });
+      const first = await sendAs({
+        channelId: 1,
+        content: 'first',
+        parentMessageId: parent
+      });
+      const second = await sendAs({
+        channelId: 1,
+        content: 'second',
+        parentMessageId: parent
+      });
+      const received: number[] = [];
+      const unsubscribe = eventBus.register(
+        'observer',
+        'message:deleted',
+        ({ messageId }) => {
+          received.push(messageId);
+        }
+      );
+
+      await tdb
+        .update(messages)
+        .set({ parentMessageId: parent })
+        .where(eq(messages.id, 1));
+
+      await deleteMany([parent, first]);
+      unsubscribe();
+
+      const file = await tdb
+        .select({ id: files.id })
+        .from(files)
+        .where(eq(files.id, 1))
+        .get();
+
+      expect(file).toBeUndefined();
+
+      expect(received).toHaveLength(4);
+      expect(new Set(received)).toEqual(new Set([parent, first, second, 1]));
     });
 
     test('should update the reply count once for replies deleted together', async () => {

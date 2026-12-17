@@ -30,6 +30,7 @@ import { fileManager } from '../../helpers/file-manager';
 import { getInvokerCtxFromTrpcCtx } from '../../helpers/get-invoker-ctx-from-trpc-ctx';
 import { parseCommandArgs } from '../../helpers/parse-command-args';
 import { canUseCapability } from '../../helpers/plugin-capability-access';
+import { redactCommandArgs } from '../../helpers/plugin-command-args';
 import { runBeforeMessageSaveHooks } from '../../helpers/run-before-message-save-hooks';
 import { sanitizeMessageHtml } from '../../helpers/sanitize-html';
 import { followThreadOnReply } from '../../helpers/threads';
@@ -195,7 +196,6 @@ const sendMessageRoute = protectedProcedure
 
       if (foundCommand) {
         const canRunCommand =
-          !!foundCommand &&
           (await ctx.hasPermission(Permission.USE_PLUGINS)) &&
           (await canUseCapability(
             ctx.userId,
@@ -203,6 +203,11 @@ const sendMessageRoute = protectedProcedure
             PluginCapabilityType.COMMAND,
             foundCommand.name
           ));
+
+        invariant(canRunCommand || !plainText.startsWith('/'), {
+          code: 'FORBIDDEN',
+          message: 'You do not have access to this command.'
+        });
 
         if (canRunCommand) {
           const argsObject: Record<string, unknown> = {};
@@ -224,7 +229,7 @@ const sendMessageRoute = protectedProcedure
               details: {
                 pluginId: foundCommand.pluginId,
                 commandName: foundCommand.name,
-                args: argsObject
+                args: redactCommandArgs(foundCommand.args, argsObject)
               }
             });
           };

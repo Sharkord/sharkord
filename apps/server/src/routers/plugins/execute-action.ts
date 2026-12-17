@@ -25,7 +25,13 @@ const executeActionRoute = protectedProcedure
   .mutation(async ({ ctx, input }) => {
     await ctx.needsPermission(Permission.USE_PLUGINS);
 
-    invariant(pluginManager.hasAction(input.pluginId, input.actionName), {
+    const action = pluginManager.getOperation(
+      input.pluginId,
+      PluginCapabilityType.ACTION,
+      input.actionName
+    );
+
+    invariant(action, {
       code: 'BAD_REQUEST',
       message: `Action "${input.actionName}" not found for plugin "${input.pluginId}"`
     });
@@ -66,7 +72,10 @@ const executeActionRoute = protectedProcedure
         details: {
           pluginId: input.pluginId,
           actionName: input.actionName,
-          payload: input.payload
+          payload:
+            'logPayload' in action && action.logPayload === false
+              ? undefined
+              : input.payload
         }
       });
     }

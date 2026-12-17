@@ -8,6 +8,21 @@ describe('event-bus', () => {
     eventBus = new EventBus();
   });
 
+  test('filters direct messages from a mixed channel batch', async () => {
+    const bus = new EventBus(true);
+    const handler = mock(() => {});
+
+    bus.register('observer', 'message:deleted', handler);
+
+    await bus.emitChannelBatch('message:deleted', [
+      { messageId: 1, channelId: 1 },
+      { messageId: 2, channelId: 3 }
+    ]);
+
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(handler).toHaveBeenCalledWith({ messageId: 1, channelId: 1 });
+  });
+
   describe('register', () => {
     test('should register a handler for a plugin', () => {
       const handler = mock(() => {});

@@ -175,6 +175,18 @@ const onLoad = (ctx) => {
 
   ctx.commands.register({
     requiresPermission: null,
+    name: 'search-page',
+    args: [
+      { name: 'query', type: 'string', required: true },
+      { name: 'before', type: 'number' }
+    ],
+    async executes(invokerCtx, args) {
+      return ctx.messages.searchPage(args.query, { limit: 1, before: args.before });
+    }
+  });
+
+  ctx.commands.register({
+    requiresPermission: null,
     name: 'search-messages',
     description: 'Search messages',
     args: [

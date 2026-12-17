@@ -10,7 +10,7 @@ export type TCommandArg = {
   type: 'string' | 'number' | 'boolean';
   required?: boolean;
   /**
-   * Masks the value in the rendered chip and keeps it out of the plugin log.
+   * Masks the value in the rendered chip and server activity log.
    * For passwords and tokens. It hides the value from onlookers, not from the
    * server.
    */
@@ -89,6 +89,8 @@ export interface CommandDefinition<TArgs = void> extends TPluginAccessPolicy {
 export interface ActionDefinition<TPayload = void> extends TPluginAccessPolicy {
   name: string;
   description?: string;
+  /** Set to false to omit the payload from the server activity log. */
+  logPayload?: boolean;
   executes: (ctx: TInvokerContext, payload: TPayload) => Promise<unknown>;
 }
 

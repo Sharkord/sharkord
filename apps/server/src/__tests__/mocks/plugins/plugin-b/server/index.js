@@ -150,7 +150,7 @@ const onLoad = (ctx) => {
     requiresPermission: null,
     name: 'whisper',
     description: 'Answer only the user who asked',
-    args: [{ name: 'text', type: 'string', required: true }],
+    args: [{ name: 'text', type: 'string', required: true, sensitive: true }],
     ephemeral: true,
     async executes(invokerCtx, args) {
       return `only you: ${args.text}`;
@@ -551,6 +551,7 @@ const onLoad = (ctx) => {
   ctx.actions.register({
     requiresPermission: 'multiply',
     name: 'multiply',
+    logPayload: false,
     description: 'Multiply two numbers',
     async executes(invokerCtx, payload) {
       return { result: payload.a * payload.b };

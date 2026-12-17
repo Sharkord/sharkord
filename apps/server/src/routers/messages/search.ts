@@ -82,7 +82,7 @@ const searchMessagesRoute = protectedProcedure
           )
         )
         .orderBy(desc(messages.createdAt))
-        .limit(FILES_LIMIT)
+        .limit(FILES_LIMIT + 1)
     ]);
 
     const matchedMessageIds = matchedMessages.map((row) => row.message.id);
@@ -129,7 +129,8 @@ const searchMessagesRoute = protectedProcedure
       };
     });
 
-    const matchedFiles = fileRows.map((row) => {
+    const page = fileRows.slice(0, FILES_LIMIT);
+    const matchedFiles = page.map((row) => {
       const file = attachFileToken(
         row.file,
         settings.storageSignedUrlsEnabled,
@@ -147,7 +148,7 @@ const searchMessagesRoute = protectedProcedure
       };
     });
 
-    const truncated = messagesTruncated || fileRows.length >= FILES_LIMIT;
+    const truncated = messagesTruncated || fileRows.length > FILES_LIMIT;
 
     return {
       messages: matchedMessagesWithFiles,

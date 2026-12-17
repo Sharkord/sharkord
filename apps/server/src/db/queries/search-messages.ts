@@ -148,10 +148,18 @@ const searchMessages = async ({
     cursor = { createdAt: last.message.createdAt, id: last.message.id };
   }
 
-  return {
-    matches: matches.slice(0, limit),
-    truncated: matches.length > limit || !exhausted
-  };
+  const page = matches.slice(0, limit);
+  const truncated = matches.length > limit || !exhausted;
+  let nextBefore: number | undefined;
+
+  if (matches.length > limit) {
+    nextBefore = page[limit - 1]?.message.id;
+  } else if (!exhausted) {
+    // a scan can hit the batch limit without a single visible text match
+    nextBefore = cursor?.id;
+  }
+
+  return { matches: page, truncated, nextBefore };
 };
 
 export {

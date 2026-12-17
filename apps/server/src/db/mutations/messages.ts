@@ -1,10 +1,9 @@
-import { inArray } from 'drizzle-orm';
+import { inArray, or } from 'drizzle-orm';
 import { db } from '..';
 import { refreshThreadFollowers } from '../../helpers/threads';
 import { eventBus } from '../../plugins/event-bus';
 import { publishMessagesDelete, publishReplyCount } from '../publishers';
-import { getFilesByMessageIds } from '../queries/files';
-import { messages } from '../schema';
+import { messageFiles, messages } from '../schema';
 import { removeFile } from './files';
 
 type TDeletableMessage = {
@@ -17,9 +16,29 @@ const deleteMessages = async (deleted: TDeletableMessage[]) => {
   if (deleted.length === 0) return;
 
   const ids = deleted.map(({ id }) => id);
-  const attachedFiles = await getFilesByMessageIds(ids);
+  const { replies, attachedFiles } = db.transaction((tx) => {
+    const replies = tx
+      .select({ id: messages.id, channelId: messages.channelId })
+      .from(messages)
+      .where(inArray(messages.parentMessageId, ids))
+      .all();
 
-  await db.delete(messages).where(inArray(messages.id, ids));
+    const affected = tx
+      .select({ id: messages.id })
+      .from(messages)
+      .where(
+        or(inArray(messages.id, ids), inArray(messages.parentMessageId, ids))
+      );
+    const attachedFiles = tx
+      .select({ id: messageFiles.fileId })
+      .from(messageFiles)
+      .where(inArray(messageFiles.messageId, affected))
+      .all();
+
+    tx.delete(messages).where(inArray(messages.id, ids)).run();
+
+    return { replies, attachedFiles };
+  });
 
   await Promise.all(attachedFiles.map((file) => removeFile(file.id)));
 
@@ -40,8 +59,21 @@ const deleteMessages = async (deleted: TDeletableMessage[]) => {
     await refreshThreadFollowers(parentMessageId, channelId);
   }
 
-  for (const { id, channelId } of deleted) {
-    eventBus.emit('message:deleted', { channelId, messageId: id });
+  const events = deleted.map(({ id, channelId }) => ({
+    channelId,
+    messageId: id
+  }));
+
+  for (const { id, channelId } of replies) {
+    if (deletedIds.has(id)) continue;
+
+    events.push({ channelId, messageId: id });
+  }
+
+  if (events.length === 1) {
+    eventBus.emit('message:deleted', events[0]!);
+  } else {
+    await eventBus.emitChannelBatch('message:deleted', events);
   }
 };
 

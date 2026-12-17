@@ -516,6 +516,15 @@ const getChannelsReadStatesForUser = async (
   return readStateMap;
 };
 
+const getServerChannelIds = async (channelIds: number[]) => {
+  const rows = await db
+    .select({ id: channels.id })
+    .from(channels)
+    .where(and(inArray(channels.id, channelIds), eq(channels.isDm, false)));
+
+  return new Set(rows.map(({ id }) => id));
+};
+
 const countServerChannels = async (channelIds: number[]) => {
   const row = await db
     .select({ total: count() })
@@ -549,5 +558,6 @@ export {
   getAllChannelUserPermissions,
   getChannelPermissionOverrides,
   getChannelsForUser,
-  getChannelsReadStatesForUser
+  getChannelsReadStatesForUser,
+  getServerChannelIds
 };

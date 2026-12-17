@@ -98,6 +98,14 @@ export type TVoiceConsumerHandle = {
   close(): void;
 };
 
+/** Filters and cursor shared by message searches. */
+export type TSearchPluginMessagesOptions = {
+  channelId?: number;
+  userId?: number;
+  limit?: number;
+  before?: number;
+};
+
 /**
  * A stream the plugin produces into a voice channel, so it appears alongside
  * the people in it. The producers are yours to create from
@@ -597,6 +605,8 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
       action: TPluginAccessPolicy & {
         name: K;
         description?: string;
+        /** Set to false to omit the payload from the server activity log. */
+        logPayload?: boolean;
         executes: (
           ctx: TInvokerContext,
           payload: TContractActions<C>[K]['payload']
@@ -754,13 +764,17 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
      */
     search(
       query: string,
-      options?: {
-        channelId?: number;
-        userId?: number;
-        limit?: number;
-        before?: number;
-      }
+      options?: TSearchPluginMessagesOptions
     ): Promise<TJoinedMessage[]>;
+    /** Pass nextBefore as before to continue a truncated search, even on an empty page. */
+    searchPage(
+      query: string,
+      options?: TSearchPluginMessagesOptions
+    ): Promise<{
+      messages: TJoinedMessage[];
+      truncated: boolean;
+      nextBefore?: number;
+    }>;
   };
 
   /**

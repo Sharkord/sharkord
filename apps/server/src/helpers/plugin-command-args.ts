@@ -47,4 +47,19 @@ const parsePluginCommandArgs = (
   return result.data;
 };
 
-export { parsePluginCommandArgs };
+const redactCommandArgs = (
+  definitions: TCommandArg[] | undefined,
+  args: Record<string, unknown>
+) => {
+  const logged = { ...args };
+
+  for (const { name, sensitive } of definitions ?? []) {
+    if (sensitive && Object.hasOwn(logged, name)) {
+      logged[name] = '****';
+    }
+  }
+
+  return logged;
+};
+
+export { parsePluginCommandArgs, redactCommandArgs };

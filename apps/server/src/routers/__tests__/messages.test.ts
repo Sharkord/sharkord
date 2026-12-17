@@ -825,44 +825,47 @@ describe('messages router', () => {
     expect(result.truncated).toBe(false);
   });
 
-  test('should flag a search that fills the file limit as truncated', async () => {
-    const { caller } = await initTest(1);
+  test.each([25, 26])(
+    'checks file search truncation for %i matches',
+    async (total) => {
+      const { caller } = await initTest(1);
 
-    const messageId = await sendMessage(caller, {
-      channelId: 1,
-      content: 'nothing here matches the term'
-    });
+      const messageId = await sendMessage(caller, {
+        channelId: 1,
+        content: 'nothing here matches the term'
+      });
 
-    const now = Date.now();
+      const now = Date.now();
 
-    // one message carrying the whole file limit, so the flag can only come from the file
-    // condition and not from either of the message ones
-    for (let i = 0; i < 25; i++) {
-      const [file] = await tdb
-        .insert(files)
-        .values({
-          name: `bundle-${now}-${i}.zip`,
-          originalName: `manylimitfile-${i}.zip`,
-          md5: `bundle-md5-${now}-${i}`,
-          userId: 1,
-          size: 16,
-          mimeType: 'application/zip',
-          extension: 'zip',
-          createdAt: now
-        })
-        .returning();
+      // one message carrying the whole file limit, so the flag can only come from the file
+      // condition and not from either of the message ones
+      for (let i = 0; i < total; i++) {
+        const [file] = await tdb
+          .insert(files)
+          .values({
+            name: `bundle-${now}-${i}.zip`,
+            originalName: `manylimitfile-${i}.zip`,
+            md5: `bundle-md5-${now}-${i}`,
+            userId: 1,
+            size: 16,
+            mimeType: 'application/zip',
+            extension: 'zip',
+            createdAt: now
+          })
+          .returning();
 
-      await tdb
-        .insert(messageFiles)
-        .values({ messageId, fileId: file!.id, createdAt: now });
+        await tdb
+          .insert(messageFiles)
+          .values({ messageId, fileId: file!.id, createdAt: now });
+      }
+
+      const result = await caller.messages.search({ query: 'manylimitfile' });
+
+      expect(result.messages.length).toBe(0);
+      expect(result.files.length).toBe(25);
+      expect(result.truncated).toBe(total > 25);
     }
-
-    const result = await caller.messages.search({ query: 'manylimitfile' });
-
-    expect(result.messages.length).toBe(0);
-    expect(result.files.length).toBe(25);
-    expect(result.truncated).toBe(true);
-  });
+  );
 
   test('should match non ascii messages and file names regardless of case', async () => {
     const { caller } = await initTest(1);

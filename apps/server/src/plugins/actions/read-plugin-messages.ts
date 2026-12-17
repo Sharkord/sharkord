@@ -1,3 +1,4 @@
+import type { TSearchPluginMessagesOptions } from '@sharkord/plugin-sdk';
 import {
   DEFAULT_MESSAGES_LIMIT,
   type TJoinedMessage,
@@ -22,13 +23,6 @@ import { invariant } from '../../utils/invariant';
 import { canPluginSeeChannel } from './plugin-channel-access';
 
 const SEARCH_RESULTS_LIMIT = 25;
-
-type TSearchPluginMessagesOptions = {
-  channelId?: number;
-  userId?: number;
-  limit?: number;
-  before?: number;
-};
 
 type TListPluginMessagesOptions = {
   channelId: number;
@@ -124,7 +118,9 @@ const searchPluginMessages = async (
     limit = SEARCH_RESULTS_LIMIT,
     before
   }: TSearchPluginMessagesOptions = {}
-): Promise<TJoinedMessage[]> => {
+) => {
+  const empty = { messages: [], truncated: false, nextBefore: undefined };
+
   const normalizedQuery = normalizeSearchText(query);
 
   invariant(
@@ -155,7 +151,7 @@ const searchPluginMessages = async (
       .limit(1)
       .get();
 
-    if (!user || user.banned) return [];
+    if (!user || user.banned) return empty;
 
     const userChannels = await getChannelsForUser(userId);
     const userChannelIds = new Set(userChannels.map(({ id }) => id));
@@ -163,7 +159,7 @@ const searchPluginMessages = async (
     searchable = searchable.filter(({ id }) => userChannelIds.has(id));
   }
 
-  if (searchable.length === 0) return [];
+  if (searchable.length === 0) return empty;
 
   const cursor = await resolveBeforeCursor(pluginId, before);
 
@@ -172,15 +168,19 @@ const searchPluginMessages = async (
     SEARCH_RESULTS_LIMIT
   );
 
-  const { matches } = await searchMessages({
+  const { matches, truncated, nextBefore } = await searchMessages({
     query: normalizedQuery,
     channelIds: searchable.map(({ id }) => id),
     limit: safeLimit,
     before: cursor
   });
 
-  return joinMessagesWithRelations(matches.map(({ message }) => message));
+  const results = await joinMessagesWithRelations(
+    matches.map(({ message }) => message)
+  );
+
+  return { messages: results, truncated, nextBefore };
 };
 
 export { getPluginMessage, listPluginMessages, searchPluginMessages };
-export type { TListPluginMessagesOptions, TSearchPluginMessagesOptions };
+export type { TListPluginMessagesOptions };

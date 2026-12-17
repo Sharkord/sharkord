@@ -67,8 +67,9 @@ class PluginPermissionRegistry {
     const { requiresPermission, requiresNativePermission } = policy;
 
     if (
-      typeof requiresPermission === 'string' &&
-      !this.get(pluginId, requiresPermission)
+      requiresPermission != null &&
+      (typeof requiresPermission !== 'string' ||
+        !this.get(pluginId, requiresPermission))
     ) {
       throw new Error(
         `requiresPermission '${requiresPermission}' is not a registered plugin permission.`
