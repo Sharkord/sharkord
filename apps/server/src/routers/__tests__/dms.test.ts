@@ -4,7 +4,7 @@ import {
   type TInvokerContext
 } from '@sharkord/shared';
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import fs from 'fs/promises';
 import path from 'path';
 import { initTest } from '../../__tests__/helpers';
@@ -889,6 +889,129 @@ describe('plugin conversations', () => {
       await expect(
         runCommand('send-message', { channelId: 3, content: 'hijack' })
       ).rejects.toThrow('Plugins can only send to their own direct messages.');
+    });
+  });
+
+  describe('reading its conversations', () => {
+    type TConversation = {
+      userId: number;
+      channelId: number;
+      createdAt: number;
+      lastMessageAt: number | null;
+    };
+
+    const list = async (options?: Record<string, unknown>) =>
+      (
+        (await runCommand(
+          'list-dms',
+          options ? { options: JSON.stringify(options) } : {}
+        )) as { conversations: TConversation[] }
+      ).conversations;
+
+    const get = async (userId: number) =>
+      (
+        (await runCommand('get-dm', { userId })) as {
+          conversation: TConversation | null;
+        }
+      ).conversation;
+
+    const newestMessageAt = async (channelId: number) => {
+      const [newest] = await tdb
+        .select({ createdAt: messages.createdAt })
+        .from(messages)
+        .where(eq(messages.channelId, channelId))
+        .orderBy(desc(messages.createdAt))
+        .limit(1);
+
+      return newest!.createdAt;
+    };
+
+    test('should list only its own conversations, with their latest message', async () => {
+      const { caller } = await initTest(1);
+      const { channelId: opened } = await caller.dms.openPlugin({
+        pluginId: PLUGIN_ID
+      });
+      const { channelId: messaged } = await sendDm(2, '<p>hi</p>');
+      const { channelId: someoneElses } = await sendDm(5, '<p>hi</p>');
+
+      await tdb
+        .update(directMessages)
+        .set({ pluginId: 'plugin-b' })
+        .where(eq(directMessages.channelId, someoneElses));
+
+      expect(await list()).toEqual([
+        {
+          userId: 1,
+          channelId: opened,
+          createdAt: expect.any(Number),
+          lastMessageAt: null
+        },
+        {
+          userId: 2,
+          channelId: messaged,
+          createdAt: expect.any(Number),
+          lastMessageAt: await newestMessageAt(messaged)
+        }
+      ]);
+    });
+
+    test('should count a message from the user as the latest', async () => {
+      const { channelId } = await sendDm(1, '<p>hi</p>');
+      const { caller } = await initTest(1);
+
+      await caller.messages.send({
+        channelId,
+        content: '<p>answer</p>',
+        files: []
+      });
+
+      const [conversation] = await list();
+
+      expect(conversation!.lastMessageAt).toBe(
+        await newestMessageAt(channelId)
+      );
+    });
+
+    test('should page with limit and after', async () => {
+      const first = await sendDm(1, '<p>a</p>');
+      const second = await sendDm(2, '<p>b</p>');
+
+      const firstPage = await list({ limit: 1 });
+      const secondPage = await list({ limit: 1, after: first.channelId });
+
+      expect(firstPage.map(({ channelId }) => channelId)).toEqual([
+        first.channelId
+      ]);
+      expect(secondPage.map(({ channelId }) => channelId)).toEqual([
+        second.channelId
+      ]);
+    });
+
+    test('should refuse a limit out of range', async () => {
+      await expect(list({ limit: 0 })).rejects.toThrow(
+        'The limit must be between 1 and 100.'
+      );
+      await expect(list({ limit: 101 })).rejects.toThrow(
+        'The limit must be between 1 and 100.'
+      );
+    });
+
+    test('should find the conversation with a user without creating one', async () => {
+      const { channelId } = await sendDm(2, '<p>hi</p>');
+
+      expect(await get(2)).toEqual({
+        userId: 2,
+        channelId,
+        createdAt: expect.any(Number),
+        lastMessageAt: await newestMessageAt(channelId)
+      });
+      expect(await get(5)).toBeNull();
+      expect(
+        await tdb
+          .select()
+          .from(directMessages)
+          .where(eq(directMessages.userOneId, 5))
+      ).toHaveLength(0);
     });
   });
 

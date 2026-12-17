@@ -32,6 +32,30 @@ const onLoad = (ctx) => {
 
   ctx.commands.register({
     requiresPermission: null,
+    name: 'list-dms',
+    description: 'List conversations from JSON options',
+    args: [{ name: 'options', type: 'string', required: false }],
+    async executes(invokerCtx, args) {
+      return {
+        conversations: await ctx.dms.list(
+          args.options ? JSON.parse(args.options) : undefined
+        )
+      };
+    }
+  });
+
+  ctx.commands.register({
+    requiresPermission: null,
+    name: 'get-dm',
+    description: 'Find the conversation with a user',
+    args: [{ name: 'userId', type: 'number', required: true }],
+    async executes(invokerCtx, args) {
+      return { conversation: (await ctx.dms.get(args.userId)) ?? null };
+    }
+  });
+
+  ctx.commands.register({
+    requiresPermission: null,
     name: 'stop-dms',
     description: 'Stop taking direct messages',
     async executes() {

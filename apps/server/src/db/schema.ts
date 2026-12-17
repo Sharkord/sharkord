@@ -619,7 +619,8 @@ const directMessages = sqliteTable(
       sql`(user_two_id IS NULL) <> (plugin_id IS NULL)`
     ),
     index('direct_messages_user_one_idx').on(t.userOneId),
-    index('direct_messages_user_two_idx').on(t.userTwoId)
+    index('direct_messages_user_two_idx').on(t.userTwoId),
+    index('direct_messages_plugin_channel_idx').on(t.pluginId, t.channelId)
   ]
 );
 

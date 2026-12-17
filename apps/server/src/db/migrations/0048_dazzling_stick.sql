@@ -1,0 +1,1 @@
+CREATE INDEX `direct_messages_plugin_channel_idx` ON `direct_messages` (`plugin_id`,`channel_id`);

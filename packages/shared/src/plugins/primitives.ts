@@ -31,3 +31,11 @@ export const PLUGIN_STORAGE_KEY_MAX_LENGTH = 256;
 export const PLUGIN_STORAGE_VALUE_MAX_BYTES = 64 * 1024; // 64 kb
 
 export const PLUGIN_STORAGE_LIST_MAX_LIMIT = 1000;
+
+export type TPluginConversation = {
+  userId: number;
+  channelId: number;
+  createdAt: number;
+  /** the newest message in it, from either side, or null when it is empty */
+  lastMessageAt: number | null;
+};

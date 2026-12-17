@@ -69,6 +69,10 @@ import {
   removePluginReaction
 } from './actions/react-plugin-message';
 import {
+  getPluginConversationWith,
+  listPluginConversations
+} from './actions/read-plugin-dms';
+import {
   getPluginMessage,
   listPluginMessages,
   searchPluginMessages,
@@ -339,7 +343,9 @@ const createContext = (deps: TContextDependencies): PluginContext => {
     dms: {
       onMessage: deps.registerDirectMessageHandler,
       send: async (userId, content, options) =>
-        sendPluginDirectMessage(pluginId, userId, content, options)
+        sendPluginDirectMessage(pluginId, userId, content, options),
+      list: async (options) => listPluginConversations(pluginId, options),
+      get: async (userId) => getPluginConversationWith(pluginId, userId)
     },
     settings: { register: deps.registerSettings },
     hooks: {

@@ -31,6 +31,7 @@ import type {
   TPluginActions,
   TPluginComponentsMapBySlotId,
   TPluginContract,
+  TPluginConversation,
   TPluginMessageComponent,
   TPluginMessageComponentProps,
   TPluginMessageComponentsMap,
@@ -937,6 +938,20 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
       content: string,
       options?: TPluginMessageSendOptions
     ): Promise<{ channelId: number; messageId: number }>;
+    /**
+     * The plugin's own conversations, ordered by `channelId`. `limit`
+     * defaults to and is capped at 100, and `after` is the last `channelId` of
+     * the previous page.
+     */
+    list(options?: {
+      limit?: number;
+      after?: number;
+    }): Promise<TPluginConversation[]>;
+    /**
+     * The conversation with `userId`, or undefined when there is none. Never
+     * creates one, unlike `send`.
+     */
+    get(userId: number): Promise<TPluginConversation | undefined>;
   };
 
   /**
@@ -1242,6 +1257,7 @@ export type {
   TPluginActions,
   TPluginComponentsMapBySlotId,
   TPluginContract,
+  TPluginConversation,
   TPluginMessageComponent,
   TPluginMessageComponentProps,
   TPluginMessageComponentsMap,
