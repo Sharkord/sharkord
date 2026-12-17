@@ -2532,11 +2532,11 @@ export { onLoad, onUnload };
       await pluginManager.load('plugin-message-actions');
 
       await expect(deleteMany([])).rejects.toThrow(
-        'Delete between 1 and 100 messages at a time.'
+        'You can only delete up to 100 messages at a time.'
       );
       await expect(
         deleteMany(Array.from({ length: 101 }, (_, index) => index + 1))
-      ).rejects.toThrow('Delete between 1 and 100 messages at a time.');
+      ).rejects.toThrow('You can only delete up to 100 messages at a time.');
     });
 
     test('should let plugin send inline replies', async () => {

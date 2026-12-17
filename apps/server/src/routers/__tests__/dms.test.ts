@@ -989,10 +989,10 @@ describe('plugin conversations', () => {
 
     test('should refuse a limit out of range', async () => {
       await expect(list({ limit: 0 })).rejects.toThrow(
-        'The limit must be between 1 and 100.'
+        'You can only request up to 100 conversations at a time.'
       );
       await expect(list({ limit: 101 })).rejects.toThrow(
-        'The limit must be between 1 and 100.'
+        'You can only request up to 100 conversations at a time.'
       );
     });
 
