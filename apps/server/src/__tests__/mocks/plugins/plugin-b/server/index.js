@@ -72,6 +72,39 @@ const onLoad = (ctx) => {
     }
   });
 
+  // one argument of every richer kind, all optional so each can be tested alone
+  ctx.commands.register({
+    requiresPermission: null,
+    name: 'echo-rich-args',
+    description: 'Returns its pickers, choices and limited args',
+    args: [
+      { name: 'target', type: 'user' },
+      { name: 'room', type: 'channel', channelTypes: ['VOICE'] },
+      { name: 'role', type: 'role' },
+      {
+        name: 'mode',
+        type: 'string',
+        choices: [
+          { value: 'soft', label: 'Soft' },
+          { value: 'hard', label: 'Hard' }
+        ],
+        default: 'soft'
+      },
+      {
+        name: 'count',
+        type: 'number',
+        min: 1,
+        max: 100,
+        integer: true,
+        default: 10
+      },
+      { name: 'reason', type: 'string', minLength: 3, maxLength: 20 }
+    ],
+    async executes(invokerCtx, args) {
+      return args;
+    }
+  });
+
   // hands the whole invoker context back, so tests can assert what reached it
   ctx.commands.register({
     requiresPermission: null,

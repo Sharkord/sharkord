@@ -3,6 +3,7 @@ import {
   ChannelPermission,
   ChannelType,
   DEFAULT_LOCALE,
+  DELETED_USER_IDENTITY_AND_NAME,
   OWNER_ROLE_ID,
   Permission,
   PLUGIN_MESSAGE_COMPONENTS_MAX_BYTES,
@@ -1345,6 +1346,106 @@ describe('plugins router', () => {
       })) as TInvokerContext;
 
       expect(invoker.userId).toBe(1);
+    });
+  });
+
+  describe('rich command arguments', () => {
+    beforeEach(() => pluginManager.load('plugin-b'));
+
+    const runAs = (userId: number, args: Record<string, unknown>) =>
+      pluginManager.executeCommand(
+        'plugin-b',
+        'echo-rich-args',
+        { userId, source: 'api', locale: DEFAULT_LOCALE },
+        args
+      );
+
+    const run = (args: Record<string, unknown>) => runAs(1, args);
+
+    test('should fill defaults for arguments left empty', async () => {
+      expect(await run({})).toEqual({ mode: 'soft', count: 10 });
+      expect(await run({ mode: '', count: '' })).toEqual({
+        mode: 'soft',
+        count: 10
+      });
+    });
+
+    test('should pass picked ids as numbers', async () => {
+      expect(await run({ target: '2', room: 2, role: 2 })).toMatchObject({
+        target: 2,
+        room: 2,
+        role: 2
+      });
+    });
+
+    test('should refuse a user that does not exist', async () => {
+      await expect(run({ target: 999 })).rejects.toThrow(
+        '/echo-rich-args: target was not found'
+      );
+    });
+
+    test('should refuse a deleted user', async () => {
+      await tdb
+        .update(users)
+        .set({ name: DELETED_USER_IDENTITY_AND_NAME })
+        .where(eq(users.id, 3));
+
+      await expect(run({ target: 3 })).rejects.toThrow('target was not found');
+    });
+
+    test('should refuse a role that does not exist', async () => {
+      await expect(run({ role: 999 })).rejects.toThrow('role was not found');
+    });
+
+    test('should refuse a channel of a type the argument does not take', async () => {
+      await expect(run({ room: 1 })).rejects.toThrow('room was not found');
+    });
+
+    test('should refuse a channel the user running the command cannot see', async () => {
+      expect(await run({ room: 4 })).toMatchObject({ room: 4 });
+      await expect(runAs(2, { room: 4 })).rejects.toThrow('room was not found');
+    });
+
+    test('should refuse a direct message channel, even for a participant', async () => {
+      await expect(runAs(3, { room: 3 })).rejects.toThrow('room was not found');
+    });
+
+    test('should refuse a value outside the choices', async () => {
+      await expect(run({ mode: 'medium' })).rejects.toThrow(
+        'mode must be one of soft, hard'
+      );
+    });
+
+    test('should refuse numbers outside the limits or with decimals', async () => {
+      await expect(run({ count: 0 })).rejects.toThrow('count');
+      await expect(run({ count: 101 })).rejects.toThrow('count');
+      await expect(run({ count: 1.5 })).rejects.toThrow('count');
+    });
+
+    test('should refuse text outside the length limits', async () => {
+      await expect(run({ reason: 'ab' })).rejects.toThrow('reason');
+      await expect(run({ reason: 'x'.repeat(21) })).rejects.toThrow('reason');
+    });
+
+    test('should read picker ids typed in chat', async () => {
+      const { caller } = await initTest();
+
+      await caller.messages.send({
+        channelId: 1,
+        content: '<p>/echo-rich-args 2 2 2</p>',
+        files: []
+      });
+
+      await Bun.sleep(50);
+
+      const { messages: sent } = await caller.messages.get({
+        channelId: 1,
+        cursor: null,
+        limit: 1
+      });
+
+      expect(sent[0]!.content).toContain('data-status="completed"');
+      expect(sent[0]!.content).toContain('&quot;target&quot;: 2');
     });
   });
 

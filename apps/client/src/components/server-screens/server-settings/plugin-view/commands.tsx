@@ -1,3 +1,7 @@
+import {
+  getInitialCommandValues,
+  isCommandArgMissing
+} from '@/components/command-arg-control/helpers';
 import { SettingsListEditor } from '@/components/server-screens/settings-shell/list-editor';
 import {
   useCurrentVoiceChannelId,
@@ -15,18 +19,6 @@ import { useTranslation } from 'react-i18next';
 import { Args } from './args';
 import { Response } from './response';
 import type { TCommandResponse } from './types';
-
-const getInitialArgs = (command: TCommandInfo | undefined) => {
-  const args: Record<string, unknown> = {};
-
-  for (const arg of command?.args ?? []) {
-    if (arg.type === 'boolean') {
-      args[arg.name] = false;
-    }
-  }
-
-  return args;
-};
 
 type TCommandItemProps = {
   command: TCommandInfo;
@@ -107,18 +99,20 @@ type TCommandRunnerProps = {
 
 const CommandRunner = memo(({ pluginId, command }: TCommandRunnerProps) => {
   const { t } = useTranslation('settings');
-  const [args, setArgs] = useState(() => getInitialArgs(command));
+  const [args, setArgs] = useState(() =>
+    getInitialCommandValues(command.args ?? [])
+  );
   const [isExecuting, setIsExecuting] = useState(false);
   const [response, setResponse] = useState<TCommandResponse | null>(null);
 
   const commandArgs = command.args ?? [];
 
-  const handleArgChange = useCallback((argName: string, value: unknown) => {
+  const handleArgChange = useCallback((argName: string, value: string) => {
     setArgs((prev) => ({ ...prev, [argName]: value }));
   }, []);
 
   const canExecute = commandArgs.every(
-    (arg) => !arg.required || args[arg.name] !== undefined
+    (arg) => !isCommandArgMissing(arg, args[arg.name])
   );
 
   const handleExecute = useCallback(async () => {
@@ -133,7 +127,9 @@ const CommandRunner = memo(({ pluginId, command }: TCommandRunnerProps) => {
       const data = await trpc.plugins.executeCommand.mutate({
         pluginId,
         commandName: command.name,
-        args
+        args: Object.fromEntries(
+          Object.entries(args).filter(([, value]) => value !== '')
+        )
       });
 
       setResponse({ success: true, data });

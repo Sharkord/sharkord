@@ -43,6 +43,36 @@ describe('command-parser', () => {
       );
     });
 
+    test('should keep the type of picker arguments so the chip can show names', () => {
+      const args = [
+        { name: 'target', type: 'user' as const },
+        { name: 'note', type: 'string' as const }
+      ];
+      const command: RegisteredCommand & {
+        status: 'pending' | 'completed' | 'failed';
+      } = {
+        pluginId: 'test-plugin',
+        name: 'warn',
+        status: 'pending',
+        args,
+        command: {
+          requiresPermission: null,
+          name: 'warn',
+          args,
+          executes: async () => ({})
+        }
+      };
+
+      const parsed = parseDomCommand({
+        attribs: toAttribs(toDomCommand(command, ['2', 'hi']))
+      });
+
+      expect(parsed.args).toEqual([
+        { name: 'target', value: '2', type: 'user' },
+        { name: 'note', value: 'hi' }
+      ]);
+    });
+
     test('should convert command with string argument', () => {
       const command: RegisteredCommand & {
         status: 'pending' | 'completed' | 'failed';

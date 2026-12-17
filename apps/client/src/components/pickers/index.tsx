@@ -90,4 +90,4 @@ const RoleDot = memo(({ color }: { color: string }) => (
   />
 ));
 
-export { ChannelPicker, RolePicker, UserPicker };
+export { ChannelPicker, RoleDot, RolePicker, UserPicker };

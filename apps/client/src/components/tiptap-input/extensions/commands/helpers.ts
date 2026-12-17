@@ -1,3 +1,4 @@
+import { isCommandArgMissing } from '@/components/command-arg-control/helpers';
 import { MessageNodeType, type TCommandArg } from '@sharkord/shared';
 
 type TPluginCommandValues = Record<string, string>;
@@ -74,8 +75,8 @@ const findMissingRequiredCommandArg = (
       node.getAttribute('data-command-values'),
       {}
     );
-    const missing = argDefs.find(
-      (arg) => arg.required && !(values[arg.name] ?? '')
+    const missing = argDefs.find((arg) =>
+      isCommandArgMissing(arg, values[arg.name])
     );
 
     if (missing) {

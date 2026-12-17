@@ -32,7 +32,10 @@ import { deletePluginCapabilities } from '../db/queries/plugin-capabilities';
 import { deleteAllPluginUserData } from '../db/queries/plugin-user-data';
 import { getSettings } from '../db/queries/server';
 import { PLUGINS_PATH } from '../helpers/paths';
-import { parsePluginCommandArgs } from '../helpers/plugin-command-args';
+import {
+  assertValidCommandArgs,
+  parsePluginCommandArgs
+} from '../helpers/plugin-command-args';
 import {
   getPluginClientEntryPath,
   getPluginDataPath,
@@ -143,10 +146,11 @@ class PluginManager {
   ) => {
     const definition = this.commandRegistry.get(pluginId, commandName);
 
-    const parsedArgs = parsePluginCommandArgs(
+    const parsedArgs = await parsePluginCommandArgs(
       commandName,
       definition?.args,
-      args
+      args,
+      invokerCtx.userId
     );
 
     return this.commandRegistry.execute(
@@ -631,6 +635,8 @@ class PluginManager {
     pluginId: string,
     command: CommandDefinition<unknown>
   ) => {
+    assertValidCommandArgs(command.name, command.args);
+
     const existing = this.getCommandByName(command.name);
 
     if (existing && existing.pluginId !== pluginId) {

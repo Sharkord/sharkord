@@ -1,4 +1,8 @@
+import { RoleDot } from '@/components/pickers';
+import { useChannelById } from '@/features/server/channels/hooks';
 import { usePluginMetadata } from '@/features/server/plugins/hooks';
+import { useRoleById } from '@/features/server/roles/hooks';
+import { useUserById } from '@/features/server/users/hooks';
 import { type TParsedDomCommand } from '@sharkord/shared';
 import {
   CheckCircle2,
@@ -21,6 +25,51 @@ const formatValue = (value: unknown): string =>
 
 const isFilled = (value: unknown) =>
   value !== undefined && value !== null && value !== '';
+
+type TArgValueProps = {
+  value: string;
+};
+
+const UserArgValue = memo(({ value }: TArgValueProps) => {
+  const user = useUserById(Number(value));
+
+  return <>{user ? `@${user.name}` : value}</>;
+});
+
+const ChannelArgValue = memo(({ value }: TArgValueProps) => {
+  const channel = useChannelById(Number(value));
+
+  return <>{channel ? `#${channel.name}` : value}</>;
+});
+
+const RoleArgValue = memo(({ value }: TArgValueProps) => {
+  const role = useRoleById(Number(value));
+
+  if (!role) return <>{value}</>;
+
+  return (
+    <span className="inline-flex items-center gap-1">
+      <RoleDot color={role.color} />
+      {role.name}
+    </span>
+  );
+});
+
+const PICKED_VALUE_COMPONENTS = {
+  user: UserArgValue,
+  channel: ChannelArgValue,
+  role: RoleArgValue
+};
+
+const ArgValue = memo(({ arg }: { arg: TParsedDomCommand['args'][number] }) => {
+  if (arg.type) {
+    const PickedValue = PICKED_VALUE_COMPONENTS[arg.type];
+
+    return <PickedValue value={formatValue(arg.value)} />;
+  }
+
+  return <>{formatValue(arg.value)}</>;
+});
 
 const CommandOverride = memo(({ command }: TCommandOverrideProps) => {
   const { t } = useTranslation('common');
@@ -103,7 +152,7 @@ const CommandOverride = memo(({ command }: TCommandOverrideProps) => {
                     {arg.name}:
                   </span>
                   <span className="truncate font-mono text-xs text-foreground">
-                    {formatValue(arg.value)}
+                    <ArgValue arg={arg} />
                   </span>
                 </div>
               ))}

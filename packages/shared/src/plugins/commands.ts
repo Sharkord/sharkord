@@ -1,13 +1,12 @@
 import z from 'zod';
+import type { ChannelType } from '../statics/channel-type';
 import type { TLocale } from '../statics/supported-locales';
 import type { TPluginAccessPolicy } from './capabilities';
 import { zHttpUrl, zPluginId } from './primitives';
 
-/** One argument of a slash command, rendered as a field in the command chip. */
-export type TCommandArg = {
+type TCommandArgBase = {
   name: string;
   description?: string;
-  type: 'string' | 'number' | 'boolean';
   required?: boolean;
   /**
    * Masks the value in the rendered chip and server activity log.
@@ -16,6 +15,75 @@ export type TCommandArg = {
    */
   sensitive?: boolean;
 };
+
+/** One of a fixed set of values, shown as `label` and passed as `value`. */
+export type TCommandArgChoice<T extends string | number> = {
+  value: T;
+  label: string;
+};
+
+export type TStringCommandArg = TCommandArgBase & {
+  type: 'string';
+  /** limits the value to these, shown as a list to pick from */
+  choices?: TCommandArgChoice<string>[];
+  minLength?: number;
+  maxLength?: number;
+  /** used when the argument is left empty */
+  default?: string;
+};
+
+export type TNumberCommandArg = TCommandArgBase & {
+  type: 'number';
+  /** limits the value to these, shown as a list to pick from */
+  choices?: TCommandArgChoice<number>[];
+  min?: number;
+  max?: number;
+  /** refuses decimals */
+  integer?: boolean;
+  /** used when the argument is left empty */
+  default?: number;
+};
+
+export type TBooleanCommandArg = TCommandArgBase & {
+  type: 'boolean';
+  /** used when the argument is left empty */
+  default?: boolean;
+};
+
+/** A user picker. The handler receives the user id, checked to exist. */
+export type TUserCommandArg = TCommandArgBase & {
+  type: 'user';
+};
+
+/**
+ * A channel picker. The handler receives the channel id, checked to be one the
+ * person running the command can see, and never a direct message.
+ */
+export type TChannelCommandArg = TCommandArgBase & {
+  type: 'channel';
+  /** only channels of these types can be picked */
+  channelTypes?: ChannelType[];
+};
+
+/** A role picker. The handler receives the role id, checked to exist. */
+export type TRoleCommandArg = TCommandArgBase & {
+  type: 'role';
+};
+
+export const PICKER_ARG_TYPES_LIST = ['user', 'channel', 'role'] as const;
+
+export const PICKER_ARG_TYPES = new Set<TCommandArg['type']>(
+  PICKER_ARG_TYPES_LIST
+);
+
+/** One argument of a slash command, rendered as a field in the command chip. */
+export type TCommandArg =
+  | TStringCommandArg
+  | TNumberCommandArg
+  | TBooleanCommandArg
+  | TUserCommandArg
+  | TChannelCommandArg
+  | TRoleCommandArg;
 
 /** Where an invocation came from, since a command can arrive both ways. */
 export type TInvokerSource = 'chat' | 'api';
@@ -141,7 +209,8 @@ export const zParsedDomCommand = z.object({
   args: z.array(
     z.object({
       name: z.string(),
-      value: z.unknown()
+      value: z.unknown(),
+      type: z.enum(PICKER_ARG_TYPES_LIST).optional()
     })
   )
 });
