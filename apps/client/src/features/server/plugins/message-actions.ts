@@ -1,23 +1,32 @@
+import { uploadFiles } from '@/helpers/upload-file';
 import { getTRPCClient } from '@/lib/trpc';
 import {
   prepareMessageHtml,
-  type TPluginMessageActions
+  type TPluginMessageActions,
+  type TPluginSendOptions
 } from '@sharkord/shared';
 
 const sendMessage = async (
   channelId: number,
   content: string,
-  parentMessageId?: number,
+  options?: TPluginSendOptions,
   replyToMessageId?: number
 ) => {
+  const files = options?.files ?? [];
+  const uploaded = await uploadFiles(files);
+
+  if (uploaded.length !== files.length) {
+    throw new Error('Upload failed');
+  }
+
   const trpc = getTRPCClient();
 
   await trpc.messages.send.mutate({
     channelId,
-    parentMessageId,
+    parentMessageId: options?.parentMessageId,
     replyToMessageId,
     content: prepareMessageHtml(`<p>${content}</p>`),
-    files: []
+    files: uploaded.map(({ id }) => id)
   });
 };
 
@@ -48,8 +57,17 @@ export const messageActions: TPluginMessageActions = {
     return trpc.messages.search.query({ query });
   },
   sendMessage,
-  replyToMessage: ({ channelId, messageId, parentMessageId }, content) =>
-    sendMessage(channelId, content, parentMessageId, messageId),
+  replyToMessage: (
+    { channelId, messageId, parentMessageId },
+    content,
+    options
+  ) =>
+    sendMessage(
+      channelId,
+      content,
+      { parentMessageId, files: options?.files },
+      messageId
+    ),
   editMessage: async (messageId, content) => {
     const trpc = getTRPCClient();
 

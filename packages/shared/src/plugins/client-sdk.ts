@@ -115,6 +115,12 @@ export type TPluginMessagePage = {
 };
 
 /** message operations performed as the signed-in user. */
+export type TPluginSendOptions = {
+  parentMessageId?: number;
+  /** a generated Blob needs a name: `new File([blob], 'chart.png', { type: 'image/png' })` */
+  files?: File[];
+};
+
 export type TPluginMessageActions = {
   /** fetches one accessible message by ID, including files and reactions. */
   getMessage: (messageId: number) => Promise<TJoinedMessage>;
@@ -132,16 +138,21 @@ export type TPluginMessageActions = {
   getPinnedMessages: (channelId: number) => Promise<TJoinedMessage[]>;
   /** searches message text and filenames in visible non-DM channels using 2 to 24 characters. */
   searchMessages: (query: string) => Promise<TSearchResults>;
-  /** sends as the signed-in user. pass the thread root ID to post a reply. */
+  /**
+   * Sends as the signed-in user. `parentMessageId` posts into that thread.
+   * `files` are uploaded first under the same rules as the composer, and when
+   * one fails nothing is sent and the promise rejects.
+   */
   sendMessage: (
     channelId: number,
     content: string,
-    parentMessageId?: number
+    options?: TPluginSendOptions
   ) => Promise<void>;
   /** quotes a message in its channel or thread. pass the MESSAGE_ACTIONS props as the target. */
   replyToMessage: (
     target: TPluginMessageTarget,
-    content: string
+    content: string,
+    options?: Pick<TPluginSendOptions, 'files'>
   ) => Promise<void>;
   /** replaces the message body using the same formatting as sendMessage. */
   editMessage: (messageId: number, content: string) => Promise<void>;
