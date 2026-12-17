@@ -1,66 +1,65 @@
-import type { TCommandArg, TCommandInfo } from '@sharkord/shared';
-import {
-  Group,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@sharkord/ui';
+import type { TCommandArg } from '@sharkord/shared';
+import { Group, Input, Switch } from '@sharkord/ui';
 import { memo, useCallback } from 'react';
-import { useTranslation } from 'react-i18next';
 
 type TArgFieldProps = {
   arg: TCommandArg;
   value: unknown;
-  onChange: (argName: string, value: string, type: string) => void;
+  onChange: (argName: string, value: unknown) => void;
+  onEnter: () => void;
 };
 
-const ArgField = memo(({ arg, value, onChange }: TArgFieldProps) => {
-  const { t } = useTranslation('settings');
-
-  const handleSelect = useCallback(
-    (next: string) => onChange(arg.name, next, arg.type),
-    [onChange, arg.name, arg.type]
+const ArgField = memo(({ arg, value, onChange, onEnter }: TArgFieldProps) => {
+  const handleSwitch = useCallback(
+    (checked: boolean) => onChange(arg.name, checked),
+    [onChange, arg.name]
   );
 
   const handleInput = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) =>
-      onChange(arg.name, e.target.value, arg.type),
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const raw = e.target.value;
+
+      if (raw === '') {
+        onChange(arg.name, undefined);
+
+        return;
+      }
+
+      onChange(arg.name, arg.type === 'number' ? Number(raw) : raw);
+    },
     [onChange, arg.name, arg.type]
   );
 
-  const stringValue = value === undefined ? '' : String(value);
-
   let field = (
     <Input
-      type={arg.type === 'number' ? 'number' : 'text'}
-      value={stringValue}
+      type={arg.sensitive ? 'password' : 'text'}
+      autoComplete="off"
+      className="max-w-md"
+      value={value === undefined ? '' : String(value)}
       onChange={handleInput}
-      placeholder={t('argValuePlaceholder', { name: arg.name })}
+      onEnter={onEnter}
     />
   );
 
   if (arg.type === 'boolean') {
+    field = <Switch checked={Boolean(value)} onCheckedChange={handleSwitch} />;
+  } else if (arg.type === 'number') {
     field = (
-      <Select value={stringValue} onValueChange={handleSelect}>
-        <SelectTrigger>
-          <SelectValue placeholder={t('argSelectValuePlaceholder')} />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="true">{t('argTrue')}</SelectItem>
-          <SelectItem value="false">{t('argFalse')}</SelectItem>
-        </SelectContent>
-      </Select>
+      <Input
+        type="number"
+        className="max-w-xs"
+        value={value === undefined ? '' : String(value)}
+        onChange={handleInput}
+        onEnter={onEnter}
+      />
     );
   }
 
   return (
     <Group
       label={arg.name}
-      description={`(${arg.type}) ${arg.description ?? ''}`}
-      required={arg.required}
+      description={arg.description}
+      required={arg.required && arg.type !== 'boolean'}
     >
       {field}
     </Group>
@@ -68,26 +67,24 @@ const ArgField = memo(({ arg, value, onChange }: TArgFieldProps) => {
 });
 
 type TArgsProps = {
-  selectedCommandInfo: TCommandInfo;
-  commandArgs: Record<string, unknown>;
-  handleArgChange: (argName: string, value: string, type: string) => void;
+  args: TCommandArg[];
+  values: Record<string, unknown>;
+  onChange: (argName: string, value: unknown) => void;
+  onEnter: () => void;
 };
 
-const Args = memo(
-  ({ selectedCommandInfo, commandArgs, handleArgChange }: TArgsProps) => {
-    return (
-      <div className="space-y-4">
-        {(selectedCommandInfo.args || []).map((arg) => (
-          <ArgField
-            key={arg.name}
-            arg={arg}
-            value={commandArgs[arg.name]}
-            onChange={handleArgChange}
-          />
-        ))}
-      </div>
-    );
-  }
-);
+const Args = memo(({ args, values, onChange, onEnter }: TArgsProps) => (
+  <div className="space-y-4">
+    {args.map((arg) => (
+      <ArgField
+        key={arg.name}
+        arg={arg}
+        value={values[arg.name]}
+        onChange={onChange}
+        onEnter={onEnter}
+      />
+    ))}
+  </div>
+));
 
 export { Args };
