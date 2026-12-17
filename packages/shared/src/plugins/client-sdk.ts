@@ -484,6 +484,10 @@ export type TPluginClientEvents = {
     state: TVoiceUserState;
   };
   'voice:reaction': { channelId: number; userId: number; emoji: string };
+  /** the connection dropped and Sharkord is retrying. once per outage */
+  'connection:lost': Record<string, never>;
+  /** back after a drop: pushes sent meanwhile were lost, so fetch again */
+  'connection:restored': Record<string, never>;
   /** current navigation after a local selection or sidebar change. */
   'navigation:changed': Pick<
     TPluginStoreState,

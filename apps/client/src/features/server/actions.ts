@@ -28,6 +28,7 @@ import {
   setPluginCapabilityAccess,
   setPluginCommands
 } from './plugins/actions';
+import { dispatchClientEvent } from './plugins/client-events';
 import { dismissUnloadedPluginToasts } from './plugins/plugin-toast';
 import { connectedSelector, infoSelector } from './selectors';
 import { serverSliceActions } from './slice';
@@ -196,6 +197,7 @@ export const reconnectToServer = (info: TDisconnectInfo) => {
 
   if (reconnectAttempt === 0) {
     playSound(SoundType.SERVER_RECONNECTING);
+    dispatchClientEvent('connection:lost', {});
   }
 
   reconnectAttempt += 1;
@@ -230,8 +232,10 @@ export const reconnectToServer = (info: TDisconnectInfo) => {
       // connect() opens the password dialog instead of joining when the server asks for one,
       // so reconnecting stays true until setInitialData clears it
       await connect();
+
       cancelReconnect();
       playSound(SoundType.SERVER_RECONNECTED);
+      dispatchClientEvent('connection:restored', {});
 
       pushVoiceDebugEvent('ws', 'reconnected', {
         voiceChannelId: currentVoiceChannelIdSelector(store.getState())
