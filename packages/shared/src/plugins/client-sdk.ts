@@ -12,7 +12,11 @@ import type {
   TJoinedRole,
   TSearchResults
 } from '../tables';
-import type { TMessagesCursor, TPublicServerSettings } from '../types';
+import type {
+  TChannelPermissionsMap,
+  TMessagesCursor,
+  TPublicServerSettings
+} from '../types';
 import type { TVoiceMap, TVoiceUserState } from '../voice';
 import type { PluginCapabilityType } from './capabilities';
 import type { TPluginPageParams } from './components';
@@ -407,6 +411,15 @@ export type TPluginToast = {
   dismiss: (id: string) => void;
 };
 
+/** a reaction seen on a message the client has loaded. one of userId and pluginId is set. */
+export type TPluginClientReactionEvent = {
+  messageId: number;
+  channelId: number;
+  emoji: string;
+  userId: number | null;
+  pluginId: string | null;
+};
+
 /** payloads delivered to a mounted component by useClientEvent. */
 export type TPluginClientEvents = {
   'message:created': TJoinedMessage;
@@ -421,9 +434,36 @@ export type TPluginClientEvents = {
     userId: number;
     parentMessageId?: number;
   };
+  'message:pinned': { messageId: number; channelId: number };
+  'message:unpinned': { messageId: number; channelId: number };
+  'reaction:added': TPluginClientReactionEvent;
+  'reaction:removed': TPluginClientReactionEvent;
+  'thread:updated': {
+    parentMessageId: number;
+    channelId: number;
+    replyCount: number;
+    replyUserIds: number[];
+  };
+  /** the current user started following the thread. */
+  'thread:followed': { parentMessageId: number; channelId: number };
+  /** the current user stopped following the thread. */
+  'thread:unfollowed': { parentMessageId: number; channelId: number };
   'channel:created': TChannel;
   'channel:updated': TChannel;
   'channel:deleted': { channelId: number };
+  /** what the current user may do in the channel changed. */
+  'channel:permissions_updated': {
+    channelId: number;
+    permissions: TChannelPermissionsMap;
+  };
+  'role:created': TJoinedRole;
+  'role:updated': TJoinedRole;
+  'role:deleted': { roleId: number };
+  'role:assigned': { userId: number; roleId: number };
+  'role:removed': { userId: number; roleId: number };
+  'emoji:created': TJoinedEmoji;
+  'emoji:updated': TJoinedEmoji;
+  'emoji:deleted': { emojiId: number };
   'user:created': TJoinedPublicUser;
   'user:updated': TJoinedPublicUser;
   'user:deleted': { userId: number; deletedUserId: number; isWipe: boolean };

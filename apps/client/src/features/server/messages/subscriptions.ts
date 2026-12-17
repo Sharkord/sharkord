@@ -1,7 +1,9 @@
+import { store } from '@/features/store';
 import { logDebug } from '@/helpers/browser-logger';
 import { getTRPCClient } from '@/lib/trpc';
 import type { TJoinedMessage, TThreadSummary } from '@sharkord/shared';
-import { getMessageConversation } from '../helpers';
+import { getConversationKey, getMessageConversation } from '../helpers';
+import { getReactionChanges } from '../plugins/client-event-changes';
 import { dispatchClientEvent } from '../plugins/client-events';
 import { handleSubscriptionError } from '../subscription-error';
 import {
@@ -11,6 +13,7 @@ import {
   updateMessage,
   updateThreadSummary
 } from './actions';
+import { messageByIdSelector } from './selectors';
 
 const subscribeToMessages = () => {
   const trpc = getTRPCClient();
@@ -27,8 +30,44 @@ const subscribeToMessages = () => {
   const onMessageUpdateSub = trpc.messages.onUpdate.subscribe(undefined, {
     onData: (message: TJoinedMessage) => {
       logDebug('[EVENTS] messages.onUpdate', { message });
+
+      const conversationKey = getConversationKey(
+        getMessageConversation(message)
+      );
+
+      const previous = messageByIdSelector(
+        store.getState(),
+        conversationKey,
+        message.id
+      );
+
       updateMessage(message);
       dispatchClientEvent('message:updated', message);
+
+      if (!previous) return;
+
+      const { id: messageId, channelId } = message;
+
+      if (!!previous.pinned !== !!message.pinned) {
+        dispatchClientEvent(
+          message.pinned ? 'message:pinned' : 'message:unpinned',
+          { messageId, channelId }
+        );
+      }
+
+      const { added, removed } = getReactionChanges(
+        message,
+        previous.reactions,
+        message.reactions
+      );
+
+      added.forEach((reaction) => {
+        dispatchClientEvent('reaction:added', reaction);
+      });
+
+      removed.forEach((reaction) => {
+        dispatchClientEvent('reaction:removed', reaction);
+      });
     },
     onError: handleSubscriptionError('onMessageUpdate')
   });
@@ -96,6 +135,12 @@ const subscribeToMessages = () => {
           replyUserIds
         });
         updateThreadSummary(channelId, messageId, {
+          replyCount,
+          replyUserIds
+        });
+        dispatchClientEvent('thread:updated', {
+          parentMessageId: messageId,
+          channelId,
           replyCount,
           replyUserIds
         });

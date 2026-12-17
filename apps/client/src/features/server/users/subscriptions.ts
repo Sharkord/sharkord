@@ -1,6 +1,8 @@
+import { store } from '@/features/store';
 import { logDebug } from '@/helpers/browser-logger';
 import { getTRPCClient } from '@/lib/trpc';
 import { UserStatus, type TJoinedPublicUser } from '@sharkord/shared';
+import { getIdChanges } from '../plugins/client-event-changes';
 import { dispatchClientEvent } from '../plugins/client-events';
 import { handleSubscriptionError } from '../subscription-error';
 import {
@@ -10,6 +12,7 @@ import {
   updateUser,
   wipeUser
 } from './actions';
+import { userByIdSelector } from './selectors';
 
 const subscribeToUsers = () => {
   const trpc = getTRPCClient();
@@ -44,8 +47,23 @@ const subscribeToUsers = () => {
   const onUserUpdateSub = trpc.users.onUpdate.subscribe(undefined, {
     onData: (user: TJoinedPublicUser) => {
       logDebug('[EVENTS] users.onUpdate', { user });
+
+      const previous = userByIdSelector(store.getState(), user.id);
+
       updateUser(user.id, user);
       dispatchClientEvent('user:updated', user);
+
+      if (!previous) return;
+
+      const { added, removed } = getIdChanges(previous.roleIds, user.roleIds);
+
+      added.forEach((roleId) => {
+        dispatchClientEvent('role:assigned', { userId: user.id, roleId });
+      });
+
+      removed.forEach((roleId) => {
+        dispatchClientEvent('role:removed', { userId: user.id, roleId });
+      });
     },
     onError: handleSubscriptionError('onUserUpdate')
   });
