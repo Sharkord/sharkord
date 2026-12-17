@@ -1,6 +1,7 @@
 import { logDebug } from '@/helpers/browser-logger';
 import { getTRPCClient } from '@/lib/trpc';
 import type { TCategory } from '@sharkord/shared';
+import { dispatchClientEvent } from '../plugins/client-events';
 import { handleSubscriptionError } from '../subscription-error';
 import { addCategory, removeCategory, updateCategory } from './actions';
 
@@ -11,6 +12,7 @@ const subscribeToCategories = () => {
     onData: (category: TCategory) => {
       logDebug('[EVENTS] categories.onCreate', { category });
       addCategory(category);
+      dispatchClientEvent('category:created', category);
     },
     onError: handleSubscriptionError('onCategoryCreate')
   });
@@ -19,6 +21,7 @@ const subscribeToCategories = () => {
     onData: (categoryId: number) => {
       logDebug('[EVENTS] categories.onDelete', { categoryId });
       removeCategory(categoryId);
+      dispatchClientEvent('category:deleted', { categoryId });
     },
     onError: handleSubscriptionError('onCategoryDelete')
   });
@@ -27,6 +30,7 @@ const subscribeToCategories = () => {
     onData: (category: TCategory) => {
       logDebug('[EVENTS] categories.onUpdate', { category });
       updateCategory(category.id, category);
+      dispatchClientEvent('category:updated', category);
     },
     onError: handleSubscriptionError('onCategoryUpdate')
   });

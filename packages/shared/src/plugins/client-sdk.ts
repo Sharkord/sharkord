@@ -456,6 +456,9 @@ export type TPluginClientEvents = {
     channelId: number;
     permissions: TChannelPermissionsMap;
   };
+  'category:created': TCategory;
+  'category:updated': TCategory;
+  'category:deleted': { categoryId: number };
   'role:created': TJoinedRole;
   'role:updated': TJoinedRole;
   'role:deleted': { roleId: number };
