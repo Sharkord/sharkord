@@ -21,7 +21,8 @@ import { channelUserCan } from '../db/queries/channels';
 import {
   deletePluginUserData,
   getPluginUserData,
-  setPluginUserData
+  setPluginUserData,
+  updatePluginUserData
 } from '../db/queries/plugin-user-data';
 import { getRole, getRoles, userCan } from '../db/queries/roles';
 import { getPublicUserById, getPublicUsers } from '../db/queries/users';
@@ -52,7 +53,8 @@ import {
   deletePluginStorage,
   getPluginStorage,
   listPluginStorageEntries,
-  setPluginStorage
+  setPluginStorage,
+  updatePluginStorage
 } from './actions/plugin-storage';
 import {
   pushToAllPluginClients,
@@ -239,6 +241,15 @@ const createUnloadContext = ({
     get: async <T = unknown>(key: string) =>
       (await getPluginStorage(pluginId, key)) as T | undefined,
     set: async (key, value) => setPluginStorage(pluginId, key, value),
+    update: async <T = unknown>(
+      key: string,
+      updater: (current: T | undefined) => T | undefined
+    ) =>
+      (await updatePluginStorage(
+        pluginId,
+        key,
+        updater as (current: unknown) => unknown
+      )) as T | undefined,
     delete: async (key) => deletePluginStorage(pluginId, key),
     list: async (options) => listPluginStorageEntries(pluginId, options)
   },
@@ -395,6 +406,8 @@ const createContext = (deps: TContextDependencies): PluginContext => {
       get: async (userId: number) => getPluginUserData(pluginId, userId),
       set: async (userId: number, data: Record<string, unknown>) =>
         setPluginUserData(pluginId, userId, data),
+      update: async (userId, updater) =>
+        updatePluginUserData(pluginId, userId, updater),
       delete: async (userId: number) => deletePluginUserData(pluginId, userId)
     },
     users: {

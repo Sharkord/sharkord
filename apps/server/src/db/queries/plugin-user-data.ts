@@ -25,11 +25,7 @@ const getPluginUserData = async (
   return row?.data ?? DEFAULT_DATA;
 };
 
-const setPluginUserData = async (
-  pluginId: string,
-  userId: number,
-  data: Record<string, unknown>
-) => {
+const assertUserDataSize = (data: Record<string, unknown>) => {
   invariant(
     Buffer.byteLength(JSON.stringify(data)) <= PLUGIN_USER_DATA_MAX_BYTES,
     {
@@ -37,6 +33,14 @@ const setPluginUserData = async (
       message: `Plugin data for one user cannot exceed ${PLUGIN_USER_DATA_MAX_BYTES} bytes.`
     }
   );
+};
+
+const setPluginUserData = async (
+  pluginId: string,
+  userId: number,
+  data: Record<string, unknown>
+) => {
+  assertUserDataSize(data);
 
   const now = Date.now();
 
@@ -47,6 +51,52 @@ const setPluginUserData = async (
       target: [pluginUserData.pluginId, pluginUserData.userId],
       set: { data, updatedAt: now }
     });
+};
+
+const updatePluginUserData = (
+  pluginId: string,
+  userId: number,
+  updater: (current: Record<string, unknown>) => Record<string, unknown>
+) => {
+  const row = db
+    .select({ data: pluginUserData.data })
+    .from(pluginUserData)
+    .where(
+      and(
+        eq(pluginUserData.pluginId, pluginId),
+        eq(pluginUserData.userId, userId)
+      )
+    )
+    .limit(1)
+    .get();
+
+  const data: unknown = updater(row?.data ?? DEFAULT_DATA);
+
+  invariant(!(data instanceof Promise), {
+    code: 'BAD_REQUEST',
+    message: 'The user data updater must be synchronous.'
+  });
+
+  invariant(typeof data === 'object' && data !== null && !Array.isArray(data), {
+    code: 'BAD_REQUEST',
+    message: 'Plugin data for one user must be an object.'
+  });
+
+  const next = data as Record<string, unknown>;
+
+  assertUserDataSize(next);
+
+  const now = Date.now();
+
+  db.insert(pluginUserData)
+    .values({ pluginId, userId, data: next, updatedAt: now })
+    .onConflictDoUpdate({
+      target: [pluginUserData.pluginId, pluginUserData.userId],
+      set: { data: next, updatedAt: now }
+    })
+    .run();
+
+  return next;
 };
 
 const deletePluginUserData = async (pluginId: string, userId: number) => {
@@ -69,5 +119,6 @@ export {
   deleteAllPluginUserData,
   deletePluginUserData,
   getPluginUserData,
-  setPluginUserData
+  setPluginUserData,
+  updatePluginUserData
 };

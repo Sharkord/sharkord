@@ -401,6 +401,63 @@ const onLoad = (ctx) => {
     }
   });
 
+  const storageUpdaters = {
+    increment: (current = 0) => current + 1,
+    throw: () => {
+      throw new Error('Not enough coins');
+    },
+    async: async (current = 0) => current + 1,
+    delete: () => undefined,
+    big: () => 'x'.repeat(70_000),
+    function: () => () => {}
+  };
+
+  ctx.commands.register({
+    requiresPermission: null,
+    name: 'storage-update',
+    description: 'Update a key with one of the named updaters',
+    args: [
+      { name: 'key', type: 'string', required: true },
+      { name: 'updater', type: 'string', required: true }
+    ],
+    async executes(invokerCtx, args) {
+      return {
+        value: await ctx.storage.update(
+          args.key,
+          storageUpdaters[args.updater]
+        )
+      };
+    }
+  });
+
+  // five increments started together, either with update or with get then set
+  ctx.commands.register({
+    requiresPermission: null,
+    name: 'storage-race',
+    description: 'Increment a key five times at once',
+    args: [
+      { name: 'key', type: 'string', required: true },
+      { name: 'atomic', type: 'boolean', required: true }
+    ],
+    async executes(invokerCtx, args) {
+      const increment = async () => {
+        if (args.atomic) {
+          await ctx.storage.update(args.key, storageUpdaters.increment);
+
+          return;
+        }
+
+        const current = await ctx.storage.get(args.key);
+
+        await ctx.storage.set(args.key, (current ?? 0) + 1);
+      };
+
+      await Promise.all([1, 2, 3, 4, 5].map(increment));
+
+      return { value: await ctx.storage.get(args.key) };
+    }
+  });
+
   ctx.commands.register({
     requiresPermission: null,
     name: 'storage-get',
@@ -700,6 +757,36 @@ const onLoad = (ctx) => {
       if (args.value !== undefined) {
         await ctx.userData.set(args.userId, { note: args.value });
       }
+
+      return { data: await ctx.userData.get(args.userId) };
+    }
+  });
+
+  const userDataUpdaters = {
+    increment: (data) => ({ ...data, count: (data.count ?? 0) + 1 }),
+    throw: () => {
+      throw new Error('Not enough coins');
+    },
+    async: async (data) => data,
+    big: () => ({ note: 'x'.repeat(70_000) }),
+    list: () => [1, 2]
+  };
+
+  ctx.commands.register({
+    requiresPermission: null,
+    name: 'user-data-update',
+    description: 'Update per-user data with one of the named updaters',
+    args: [
+      { name: 'userId', type: 'number', required: true },
+      { name: 'updater', type: 'string', required: true },
+      { name: 'times', type: 'number', required: false }
+    ],
+    async executes(invokerCtx, args) {
+      const updates = Array.from({ length: args.times ?? 1 }, () =>
+        ctx.userData.update(args.userId, userDataUpdaters[args.updater])
+      );
+
+      await Promise.all(updates);
 
       return { data: await ctx.userData.get(args.userId) };
     }

@@ -2887,6 +2887,48 @@ describe('plugins router', () => {
       expect((await run('remember', { userId: 2 })).data).toEqual({});
     });
 
+    const update = (userId: number, updater: string, times?: number) =>
+      run('user-data-update', { userId, updater, times });
+
+    test('should update user data from what is stored', async () => {
+      await run('remember', { userId: 2, value: 'hello' });
+
+      const result = await update(2, 'increment');
+
+      expect(result.data).toEqual({ note: 'hello', count: 1 });
+    });
+
+    test('should not lose user data updates made at the same time', async () => {
+      const result = await update(2, 'increment', 5);
+
+      expect(result.data).toEqual({ count: 5 });
+    });
+
+    test('should write no user data when the updater throws', async () => {
+      await run('remember', { userId: 2, value: 'hello' });
+
+      await expect(update(2, 'throw')).rejects.toThrow('Not enough coins');
+      expect((await run('remember', { userId: 2 })).data).toEqual({
+        note: 'hello'
+      });
+    });
+
+    test('should refuse user data updaters that break the rules', async () => {
+      await run('remember', { userId: 2, value: 'hello' });
+
+      await expect(update(2, 'async')).rejects.toThrow(
+        'The user data updater must be synchronous.'
+      );
+      await expect(update(2, 'list')).rejects.toThrow(
+        'Plugin data for one user must be an object.'
+      );
+      await expect(update(2, 'big')).rejects.toThrow('cannot exceed');
+
+      expect((await run('remember', { userId: 2 })).data).toEqual({
+        note: 'hello'
+      });
+    });
+
     test('should delete a user blob', async () => {
       await run('remember', { userId: 2, value: 'hello' });
       await run('forget', { userId: 2 });
@@ -3115,6 +3157,75 @@ describe('plugins router', () => {
       await expect(list({ limit: 1001 })).rejects.toThrow(
         'The limit must be between 1 and 1000.'
       );
+    });
+
+    const update = (key: string, updater: string) =>
+      run('storage-update', { key, updater });
+
+    const stored = async (key: string) =>
+      (await run('storage-get', { key })).value;
+
+    test('should update a value from the one stored', async () => {
+      await set('coins', 5);
+
+      expect((await update('coins', 'increment')).value).toBe(6);
+      expect(await stored('coins')).toBe(6);
+    });
+
+    test('should start an update from undefined when nothing is stored', async () => {
+      await update('coins', 'increment');
+
+      expect(await stored('coins')).toBe(1);
+    });
+
+    // the get then set run proves the race is real, so the update run means something
+    test('should not lose updates made at the same time', async () => {
+      await run('storage-race', { key: 'unsafe', atomic: false });
+      await run('storage-race', { key: 'safe', atomic: true });
+
+      expect(await stored('unsafe')).toBeLessThan(5);
+      expect(await stored('safe')).toBe(5);
+    });
+
+    test('should write nothing when the updater throws', async () => {
+      await set('coins', 5);
+
+      await expect(update('coins', 'throw')).rejects.toThrow(
+        'Not enough coins'
+      );
+
+      expect(await stored('coins')).toBe(5);
+    });
+
+    test('should refuse an async updater and write nothing', async () => {
+      await set('coins', 5);
+
+      await expect(update('coins', 'async')).rejects.toThrow(
+        'The storage updater must be synchronous.'
+      );
+
+      expect(await stored('coins')).toBe(5);
+    });
+
+    test('should delete the key when the updater returns undefined', async () => {
+      await set('coins', 5);
+      await update('coins', 'delete');
+
+      expect(await tdb.select().from(pluginStorage)).toHaveLength(0);
+    });
+
+    test('should refuse an updated value that breaks the storage rules', async () => {
+      await set('coins', 5);
+
+      await expect(update('coins', 'big')).rejects.toThrow('cannot exceed');
+      await expect(update('coins', 'function')).rejects.toThrow(
+        'Storage values must be JSON.'
+      );
+      await expect(update('k'.repeat(257), 'increment')).rejects.toThrow(
+        'Storage keys must be between 1 and 256 characters.'
+      );
+
+      expect(await stored('coins')).toBe(5);
     });
 
     test('should refuse a key over the length cap', async () => {

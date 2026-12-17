@@ -942,6 +942,19 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
   storage: {
     get<T = unknown>(key: string): Promise<T | undefined>;
     set(key: string, value: unknown): Promise<void>;
+    /**
+     * Reads the value, passes it to `updater` and stores what it returns, with
+     * nothing able to run in between. Use it instead of `get` then `set`
+     * whenever two handlers could change the same key at once.
+     *
+     * The updater must be synchronous, that is what makes it atomic. Throw in
+     * it to cancel: nothing is written and the error reaches you. Return
+     * `undefined` to delete the key. Resolves with the stored value.
+     */
+    update<T = unknown>(
+      key: string,
+      updater: (current: T | undefined) => T | undefined
+    ): Promise<T | undefined>;
     delete(key: string): Promise<void>;
     /**
      * Ordered by key. `limit` defaults to 100, and `after` is the last key of
@@ -957,6 +970,16 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
   userData: {
     get(userId: number): Promise<TContractUserData<C>>;
     set(userId: number, data: TContractUserData<C>): Promise<void>;
+    /**
+     * Reads the user's data, passes it to `updater` and stores what it
+     * returns, with nothing able to run in between. The updater must be
+     * synchronous, and throwing in it writes nothing. Resolves with the
+     * stored data.
+     */
+    update(
+      userId: number,
+      updater: (current: TContractUserData<C>) => TContractUserData<C>
+    ): Promise<TContractUserData<C>>;
     delete(userId: number): Promise<void>;
   };
 

@@ -18,6 +18,44 @@ const setPluginStorageValue = async (
     });
 };
 
+const updatePluginStorageValue = (
+  pluginId: string,
+  key: string,
+  next: (current: unknown) => unknown
+) => {
+  const where = and(
+    eq(pluginStorage.pluginId, pluginId),
+    eq(pluginStorage.key, key)
+  );
+
+  const row = db
+    .select({ value: pluginStorage.value })
+    .from(pluginStorage)
+    .where(where)
+    .limit(1)
+    .get();
+
+  const value = next(row?.value);
+
+  if (value === undefined) {
+    db.delete(pluginStorage).where(where).run();
+
+    return undefined;
+  }
+
+  const now = Date.now();
+
+  db.insert(pluginStorage)
+    .values({ pluginId, key, value, updatedAt: now })
+    .onConflictDoUpdate({
+      target: [pluginStorage.pluginId, pluginStorage.key],
+      set: { value, updatedAt: now }
+    })
+    .run();
+
+  return value;
+};
+
 const deletePluginStorageValue = async (pluginId: string, key: string) => {
   await db
     .delete(pluginStorage)
@@ -33,5 +71,6 @@ const deleteAllPluginStorage = async (pluginId: string) => {
 export {
   deleteAllPluginStorage,
   deletePluginStorageValue,
-  setPluginStorageValue
+  setPluginStorageValue,
+  updatePluginStorageValue
 };
