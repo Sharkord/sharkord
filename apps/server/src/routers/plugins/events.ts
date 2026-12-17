@@ -83,6 +83,10 @@ const onPushRoute = protectedProcedure.subscription(async ({ ctx }) => {
   return ctx.pubsub.subscribeFor(ctx.user.id, ServerEvents.PLUGIN_PUSH);
 });
 
+const onNotificationRoute = protectedProcedure.subscription(async ({ ctx }) => {
+  return ctx.pubsub.subscribeFor(ctx.user.id, ServerEvents.PLUGIN_NOTIFICATION);
+});
+
 const onEphemeralResponseRoute = protectedProcedure.subscription(
   async ({ ctx }) => {
     return ctx.pubsub.subscribeFor(
@@ -98,6 +102,7 @@ export {
   onComponentsChangeRoute,
   onEphemeralResponseRoute,
   onMetadataChangeRoute,
+  onNotificationRoute,
   onPluginLogRoute,
   onPushRoute
 };

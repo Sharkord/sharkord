@@ -760,6 +760,25 @@ const onLoad = (ctx) => {
 
   ctx.commands.register({
     requiresPermission: null,
+    name: 'notify',
+    description: 'Send a native notification to users',
+    args: [
+      { name: 'userIds', type: 'string', required: true },
+      { name: 'dataSize', type: 'number', required: false }
+    ],
+    async executes(invokerCtx, args) {
+      await ctx.notifications.send(JSON.parse(args.userIds), {
+        title: 'Ticket assigned',
+        body: 'A new ticket is yours.',
+        data: args.dataSize ? 'x'.repeat(args.dataSize) : { ticketId: 42 }
+      });
+
+      return { ok: true };
+    }
+  });
+
+  ctx.commands.register({
+    requiresPermission: null,
     name: 'push',
     description: 'Push something to plugin clients',
     args: [

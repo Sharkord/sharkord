@@ -87,6 +87,7 @@ import {
   searchPluginMessages
 } from './actions/read-plugin-messages';
 import { sendPluginDirectMessage } from './actions/send-plugin-direct-message';
+import { sendPluginNotification } from './actions/send-plugin-notification';
 import { sendPluginVoiceReaction } from './actions/send-plugin-voice-reaction';
 import { setPluginMessageComponents } from './actions/set-plugin-message-components';
 import {
@@ -421,6 +422,10 @@ const createContext = (deps: TContextDependencies): PluginContext => {
         assignPluginUserRole(userId, roleId),
       remove: async (userId: number, roleId: number) =>
         removePluginUserRole(userId, roleId)
+    },
+    notifications: {
+      send: async (userIds, notification) =>
+        sendPluginNotification(pluginId, userIds, notification)
     },
     threads: {
       list: async (options) => listPluginThreads(pluginId, options),

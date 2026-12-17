@@ -7,6 +7,7 @@ import {
   OWNER_ROLE_ID,
   Permission,
   PLUGIN_MESSAGE_COMPONENTS_MAX_BYTES,
+  PLUGIN_NOTIFICATION_DATA_MAX_LENGTH,
   PLUGIN_NOTIFICATIONS_CAPABILITY,
   PluginCapabilityMode,
   PluginCapabilityType,
@@ -17,6 +18,7 @@ import {
   type TPluginCapabilityAccessRule,
   type TPluginEphemeralResponse,
   type TPluginInfo,
+  type TPluginNotificationEvent,
   type TPluginPushEvent
 } from '@sharkord/shared';
 import { beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
@@ -4647,6 +4649,88 @@ describe('plugins router', () => {
           })
         ).rejects.toThrow('cannot exceed');
       });
+    });
+  });
+
+  describe('notifications', () => {
+    beforeEach(() => pluginManager.load('plugin-b'));
+
+    const listen = (userId: number) => {
+      const received: TPluginNotificationEvent[] = [];
+
+      const subscription = pubsub
+        .subscribeFor(userId, ServerEvents.PLUGIN_NOTIFICATION)
+        .subscribe({ next: (event) => received.push(event) });
+
+      return { received, stop: () => subscription.unsubscribe() };
+    };
+
+    const notify = async (args: Record<string, unknown>) => {
+      const { caller } = await initTest();
+
+      return caller.plugins.executeCommand({
+        pluginId: 'plugin-b',
+        commandName: 'notify',
+        args
+      });
+    };
+
+    test('should reach every addressed user with the notification', async () => {
+      const first = listen(2);
+      const second = listen(3);
+
+      await notify({ userIds: JSON.stringify([2, 3]) });
+
+      const expected = {
+        pluginId: 'plugin-b',
+        notification: {
+          title: 'Ticket assigned',
+          body: 'A new ticket is yours.',
+          data: { ticketId: 42 }
+        }
+      };
+
+      expect(first.received).toEqual([expected]);
+      expect(second.received).toEqual([expected]);
+
+      first.stop();
+      second.stop();
+    });
+
+    test('should take a single user id too', async () => {
+      const target = listen(2);
+
+      await notify({ userIds: '2' });
+
+      expect(target.received).toHaveLength(1);
+
+      target.stop();
+    });
+
+    test('should not reach anyone who was not addressed', async () => {
+      const other = listen(5);
+
+      await notify({ userIds: JSON.stringify([2]) });
+
+      expect(other.received).toEqual([]);
+
+      other.stop();
+    });
+
+    test('should refuse data over the size the client shows', async () => {
+      const target = listen(2);
+
+      await expect(
+        notify({
+          userIds: '2',
+          dataSize: PLUGIN_NOTIFICATION_DATA_MAX_LENGTH
+        })
+      ).rejects.toThrow(
+        `Notification data cannot exceed ${PLUGIN_NOTIFICATION_DATA_MAX_LENGTH} characters.`
+      );
+      expect(target.received).toEqual([]);
+
+      target.stop();
     });
   });
 

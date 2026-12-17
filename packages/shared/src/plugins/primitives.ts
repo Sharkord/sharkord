@@ -1,4 +1,5 @@
 import z from 'zod';
+import type { TPluginNotification } from '../notifications';
 
 export const zPluginId = z
   .string()
@@ -16,6 +17,11 @@ export const PLUGIN_USER_DATA_MAX_BYTES = 64 * 1024; // 64 kb
 export type TPluginPushEvent = {
   pluginId: string;
   data: unknown;
+};
+
+export type TPluginNotificationEvent = {
+  pluginId: string;
+  notification: TPluginNotification;
 };
 
 export const PLUGIN_PUSH_MAX_BYTES = 64 * 1024; // 64 kb

@@ -36,6 +36,7 @@ import type {
   TPluginMessageComponent,
   TPluginMessageComponentProps,
   TPluginMessageComponentsMap,
+  TPluginNotification,
   TPluginPermissionDefinition,
   TPluginSettingDefinition,
   TPluginSlotProps,
@@ -1064,6 +1065,21 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
    * Threads are messages with replies. Read a thread's replies with
    * `messages.list({ channelId, parentMessageId })`.
    */
+  /**
+   * Native notifications, shown by the user's own Sharkord the same way
+   * `useNotify` shows them, so a plugin with no client code can notify too.
+   * The user's notification settings, an admin's restriction on this plugin
+   * and the per-plugin rate limit all apply. Only users who are online get
+   * them: there is no delivery later. A click opens Sharkord, and reaches your
+   * `useNotificationClick` with `data` when you have a client.
+   */
+  notifications: {
+    send(
+      userIds: number | number[],
+      notification: TPluginNotification
+    ): Promise<void>;
+  };
+
   threads: {
     /**
      * The channel's threads, latest reply first, at most 100 at a time.
@@ -1460,6 +1476,7 @@ export type {
   TPluginMessageComponent,
   TPluginMessageComponentProps,
   TPluginMessageComponentsMap,
+  TPluginNotification,
   TPluginPermissionDefinition,
   TPluginSlotProps,
   TPluginSlotRequirements,

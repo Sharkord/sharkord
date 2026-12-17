@@ -52,6 +52,7 @@ export enum ServerEvents {
   PLUGIN_CAPABILITY_ACCESS_CHANGE = 'pluginCapabilityAccessChange',
   PLUGIN_METADATA_CHANGE = 'pluginMetadataChange',
   PLUGIN_PUSH = 'pluginPush',
+  PLUGIN_NOTIFICATION = 'pluginNotification',
   PLUGIN_EPHEMERAL_RESPONSE = 'pluginEphemeralResponse',
 
   CATEGORY_CREATE = 'categoryCreate',

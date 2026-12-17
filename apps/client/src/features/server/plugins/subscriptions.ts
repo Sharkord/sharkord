@@ -5,6 +5,7 @@ import { pluginNavigationSelector } from '../selectors';
 import { handleSubscriptionError } from '../subscription-error';
 import {
   processPluginComponents,
+  sendPluginNotification,
   setPluginCapabilityAccess,
   setPluginCommands,
   setPluginsMetadata,
@@ -81,6 +82,14 @@ const subscribeToPlugins = () => {
     onError: handleSubscriptionError('onPush')
   });
 
+  const onNotificationSub = trpc.plugins.onNotification.subscribe(undefined, {
+    onData: ({ pluginId, notification }) => {
+      logDebug('[EVENTS] plugins.onNotification', { pluginId });
+      sendPluginNotification(pluginId, notification);
+    },
+    onError: handleSubscriptionError('onNotification')
+  });
+
   const onEphemeralResponseSub = trpc.plugins.onEphemeralResponse.subscribe(
     undefined,
     {
@@ -99,6 +108,7 @@ const subscribeToPlugins = () => {
     onCapabilityAccessChangeSub.unsubscribe();
     onEphemeralResponseSub.unsubscribe();
     onPushSub.unsubscribe();
+    onNotificationSub.unsubscribe();
     onCommandsChangeSub.unsubscribe();
     onComponentsChangeSub.unsubscribe();
     onMetadataChangeSub.unsubscribe();
