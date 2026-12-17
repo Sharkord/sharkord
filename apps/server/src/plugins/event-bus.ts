@@ -7,6 +7,8 @@ import { isDirectMessagePayload } from './is-direct-message-payload';
 type THandler<T> = (payload: T) => void | Promise<void>;
 
 class EventBus<Events = EventPayloads> {
+  constructor(private hidesDirectMessages = false) {}
+
   private handlers = new Map<string, Map<keyof Events, Set<THandler<never>>>>();
 
   public register = <E extends keyof Events & string>(
@@ -94,7 +96,9 @@ class EventBus<Events = EventPayloads> {
 
     if (handlers.length === 0) return;
 
-    if (await isDirectMessagePayload(payload)) return;
+    if (this.hidesDirectMessages && (await isDirectMessagePayload(payload))) {
+      return;
+    }
 
     return this.run(event, payload, handlers);
   };
@@ -140,6 +144,6 @@ class EventBus<Events = EventPayloads> {
   public hasPlugin = (pluginId: string) => this.handlers.has(pluginId);
 }
 
-const eventBus = new EventBus();
+const eventBus = new EventBus(true);
 
 export { eventBus, EventBus };

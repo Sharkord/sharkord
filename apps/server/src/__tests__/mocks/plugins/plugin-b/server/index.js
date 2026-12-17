@@ -778,6 +778,11 @@ const onLoad = (ctx) => {
     },
     async: async (data) => data,
     big: () => ({ note: 'x'.repeat(70_000) }),
+    editInPlaceThenThrow: (data) => {
+      data.leaked = true;
+
+      throw new Error('Not enough coins');
+    },
     list: () => [1, 2]
   };
 

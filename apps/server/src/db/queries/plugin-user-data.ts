@@ -4,8 +4,6 @@ import { db } from '..';
 import { invariant } from '../../utils/invariant';
 import { pluginUserData } from '../schema';
 
-const DEFAULT_DATA: Record<string, unknown> = {};
-
 const getPluginUserData = async (
   pluginId: string,
   userId: number
@@ -22,7 +20,7 @@ const getPluginUserData = async (
     .limit(1)
     .get();
 
-  return row?.data ?? DEFAULT_DATA;
+  return row?.data ?? {};
 };
 
 const assertUserDataSize = (data: Record<string, unknown>) => {
@@ -70,7 +68,7 @@ const updatePluginUserData = (
     .limit(1)
     .get();
 
-  const data: unknown = updater(row?.data ?? DEFAULT_DATA);
+  const data: unknown = updater(row?.data ?? {});
 
   invariant(!(data instanceof Promise), {
     code: 'BAD_REQUEST',

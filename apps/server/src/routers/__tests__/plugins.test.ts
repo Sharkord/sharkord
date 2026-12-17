@@ -2994,6 +2994,14 @@ describe('plugins router', () => {
       });
     });
 
+    test('should not leak an edit made in place to users without data', async () => {
+      await expect(update(2, 'editInPlaceThenThrow')).rejects.toThrow(
+        'Not enough coins'
+      );
+
+      expect((await run('remember', { userId: 5 })).data).toEqual({});
+    });
+
     test('should refuse user data updaters that break the rules', async () => {
       await run('remember', { userId: 2, value: 'hello' });
 

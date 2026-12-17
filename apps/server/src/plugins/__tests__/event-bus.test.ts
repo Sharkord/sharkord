@@ -131,6 +131,40 @@ describe('event-bus', () => {
   });
 
   describe('emit', () => {
+    const dmMessage = {
+      messageId: 2,
+      channelId: 3,
+      userId: 3,
+      pluginId: null,
+      content: 'Hello User B',
+      textContent: 'Hello User B',
+      parentMessageId: null,
+      replyToMessageId: null,
+      fileIds: []
+    };
+
+    test('should keep payloads in a dm from the server event bus', async () => {
+      const serverBus = new EventBus(true);
+      const handler = mock(() => {});
+
+      serverBus.register('plugin1', 'message:created', handler);
+
+      await serverBus.emit('message:created', dmMessage);
+
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    // plugin api payloads belong to the plugins, so a dm channel in one is not filtered
+    test('should deliver payloads that mention a dm channel on other buses', async () => {
+      const handler = mock(() => {});
+
+      eventBus.register('plugin1', 'message:created', handler);
+
+      await eventBus.emit('message:created', dmMessage);
+
+      expect(handler).toHaveBeenCalledTimes(1);
+    });
+
     test('should call registered handler when event is emitted', async () => {
       const handler = mock(() => {});
 

@@ -7,7 +7,6 @@ import type {
 import { and, eq } from 'drizzle-orm';
 import { db } from '../../db';
 import { getChannelPermissionOverrides } from '../../db/queries/channels';
-import { isDirectMessageChannel } from '../../db/queries/dms';
 import { categories, channels } from '../../db/schema';
 import {
   createCategory,
@@ -73,17 +72,14 @@ const groupAllowed = <TRow extends TOverrideRow>(
 const getPluginChannelPermissions = async (
   channelId: number
 ): Promise<TChannelPermissionOverrides> => {
-  const [isDmChannel, channel] = await Promise.all([
-    isDirectMessageChannel(channelId),
-    db
-      .select({ id: channels.id })
-      .from(channels)
-      .where(eq(channels.id, channelId))
-      .limit(1)
-      .get()
-  ]);
+  const channel = await db
+    .select({ isDm: channels.isDm })
+    .from(channels)
+    .where(eq(channels.id, channelId))
+    .limit(1)
+    .get();
 
-  invariant(!isDmChannel, {
+  invariant(!channel?.isDm, {
     code: 'FORBIDDEN',
     message: 'Cannot view DM channel permissions'
   });
@@ -137,6 +133,7 @@ const getPluginChannel = async (
     .select()
     .from(channels)
     .where(and(eq(channels.id, channelId), eq(channels.isDm, false)))
+    .limit(1)
     .get()) as TChannel | undefined;
 
 const getPluginCategory = async (
@@ -146,6 +143,7 @@ const getPluginCategory = async (
     .select()
     .from(categories)
     .where(eq(categories.id, categoryId))
+    .limit(1)
     .get()) as TCategory | undefined;
 
 export {

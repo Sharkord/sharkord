@@ -56,7 +56,7 @@ export type TBeforeFileSaveUpdate = {
  * Can read the bytes through `readBytes()` and replace them through the update,
  * so it is where scanning, stripping metadata and re-encoding belong. Runs
  * before the size and quota checks, so a replacement is measured, not the
- * original.
+ * original. Attachments in direct messages never reach it.
  */
 export type TBeforeFileSaveHook = (
   payload: TBeforeFileSavePayload
@@ -95,6 +95,8 @@ export type TBeforeMessageSaveUpdate = {
  * `content` is sanitized HTML and `textContent` the plain text of it, so match
  * on the text and return HTML. A replacement is sanitized again, and one that
  * leaves nothing behind is refused.
+ *
+ * Never runs in direct messages, a plugin's own conversations included.
  */
 export type TBeforeMessageSaveHook = (
   payload: TBeforeMessageSavePayload
@@ -131,7 +133,8 @@ export type TBeforeVoiceJoinPayload = {
 /**
  * Runs before someone joins a voice channel. A gate only: allow or refuse, with
  * nothing to change. Check `movedByModerator` before refusing, or a moderator
- * moving someone will be blocked by rules meant for the user.
+ * moving someone will be blocked by rules meant for the user. Calls in direct
+ * messages never reach it.
  */
 export type TBeforeVoiceJoinHook = (
   payload: TBeforeVoiceJoinPayload
@@ -167,6 +170,8 @@ export type TBeforeReactionPayload = {
  * Runs before a user adds a reaction. A gate only. `emoji` is a unicode emoji
  * or a custom emoji name, as the user sent it. Removing a reaction is never
  * gated, and neither are the plugin's own reactions.
+ *
+ * Never runs in direct messages, a plugin's own conversations included.
  */
 export type TBeforeReactionHook = (
   payload: TBeforeReactionPayload
@@ -202,7 +207,8 @@ export type TBeforeChannelDeletePayload = {
 
 /**
  * Runs before a channel is deleted, whether a person or a plugin is deleting
- * it. A gate only, for protecting channels that must not go away.
+ * it. A gate only, for protecting channels that must not go away. Direct
+ * message channels never reach it.
  */
 export type TBeforeChannelDeleteHook = (
   payload: TBeforeChannelDeletePayload
@@ -227,6 +233,8 @@ export type TBeforeMessageDeletePayload = {
  * Runs before a user deletes a message, their own or, as a moderator, someone
  * else's. A gate only, for protecting messages and for copying them before
  * they are gone. Deletions by plugins are not gated.
+ *
+ * Never runs in direct messages, a plugin's own conversations included.
  */
 export type TBeforeMessageDeleteHook = (
   payload: TBeforeMessageDeletePayload

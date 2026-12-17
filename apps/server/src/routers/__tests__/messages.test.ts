@@ -643,6 +643,19 @@ describe('messages router', () => {
     expect(result.truncated).toBe(false);
   });
 
+  test('should match a query with repeated whitespace between words', async () => {
+    const { caller } = await initTest(1);
+
+    await caller.messages.send({
+      channelId: 1,
+      content: 'a distinctive needle in the haystack'
+    });
+
+    const result = await caller.messages.search({ query: 'needle  in\tthe' });
+
+    expect(result.messages.length).toBe(1);
+  });
+
   test('should flag a search with more matches than it returns as truncated', async () => {
     const { caller } = await initTest(1);
 

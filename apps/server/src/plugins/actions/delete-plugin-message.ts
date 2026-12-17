@@ -1,13 +1,10 @@
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { pluginManager } from '..';
 import { db } from '../../db';
 import { deleteMessage, deleteMessages } from '../../db/mutations/messages';
-import { messages } from '../../db/schema';
+import { channels, directMessages, messages } from '../../db/schema';
 import { invariant } from '../../utils/invariant';
-import {
-  canPluginSeeChannel,
-  loadPluginVisibleMessage
-} from './plugin-channel-access';
+import { loadPluginVisibleMessage } from './plugin-channel-access';
 
 const DELETE_MANY_MAX_MESSAGES = 100;
 
@@ -55,22 +52,31 @@ const deletePluginMessages = async (
     .select({
       id: messages.id,
       channelId: messages.channelId,
-      parentMessageId: messages.parentMessageId
+      parentMessageId: messages.parentMessageId,
+      isDm: channels.isDm,
+      dmPluginId: directMessages.pluginId
     })
     .from(messages)
+    .innerJoin(channels, eq(channels.id, messages.channelId))
+    .leftJoin(directMessages, eq(directMessages.channelId, messages.channelId))
     .where(inArray(messages.id, ids));
 
-  const channelIds = [...new Set(rows.map(({ channelId }) => channelId))];
-  const visible = await Promise.all(
-    channelIds.map((channelId) => canPluginSeeChannel(pluginId, channelId))
+  const visible = rows.every(
+    ({ isDm, dmPluginId }) => !isDm || dmPluginId === pluginId
   );
 
-  invariant(rows.length === ids.length && visible.every(Boolean), {
+  invariant(rows.length === ids.length && visible, {
     code: 'NOT_FOUND',
     message: 'Message not found'
   });
 
-  await deleteMessages(rows);
+  await deleteMessages(
+    rows.map(({ id, channelId, parentMessageId }) => ({
+      id,
+      channelId,
+      parentMessageId
+    }))
+  );
 };
 
 export { deletePluginMessage, deletePluginMessages };

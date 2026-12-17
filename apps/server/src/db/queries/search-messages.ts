@@ -95,7 +95,8 @@ const searchMessages = async ({
   limit,
   before
 }: TSearchMessagesOptions) => {
-  const glob = buildHtmlGlob(query);
+  const normalizedQuery = normalizeSearchText(query);
+  const glob = buildHtmlGlob(normalizedQuery);
   const matches: TSearchMatch[] = [];
   let cursor = before;
   let exhausted = false;
@@ -131,7 +132,7 @@ const searchMessages = async ({
 
       const plainContent = getPlainTextFromHtml(row.message.content ?? '');
 
-      if (normalizeSearchText(plainContent).includes(query)) {
+      if (normalizeSearchText(plainContent).includes(normalizedQuery)) {
         matches.push({ ...row, plainContent });
       }
     }

@@ -110,9 +110,8 @@ class PluginSettingsManager {
 
     eventBus.emitTo(pluginId, 'setting:set', { key, value });
 
-    const definition = this.settingDefinitions
-      .get(pluginId)
-      ?.find((d) => d.key === key);
+    const definitions = this.settingDefinitions.get(pluginId) ?? [];
+    const definition = definitions.find((d) => d.key === key);
 
     if (definition && isPublicSetting(definition)) {
       this.onPublicChange();
