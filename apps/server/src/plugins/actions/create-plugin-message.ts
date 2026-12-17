@@ -7,7 +7,7 @@ import { eq } from 'drizzle-orm';
 import { pluginManager } from '..';
 import { db } from '../../db';
 import { publishMessage, publishReplyCount } from '../../db/publishers';
-import { getDirectMessagePluginId } from '../../db/queries/dms';
+import { getPluginConversation } from '../../db/queries/dms';
 import { getSettings } from '../../db/queries/server';
 import { channels, messageFiles, messages } from '../../db/schema';
 import { fileManager } from '../../helpers/file-manager';
@@ -16,6 +16,7 @@ import { followThreadOnReply } from '../../helpers/threads';
 import { enqueueProcessMetadata } from '../../queues/message-metadata';
 import { invariant } from '../../utils/invariant';
 import { eventBus } from '../event-bus';
+import { assertPluginCanMessageUser } from './assert-plugin-can-message-user';
 import { parsePluginMessageComponents } from './plugin-message-components';
 
 type TPluginMessageFile = {
@@ -65,12 +66,14 @@ const createPluginMessage = async (
   });
 
   if (channel.isDm) {
-    const dmPluginId = await getDirectMessagePluginId(channelId);
+    const conversation = await getPluginConversation(channelId);
 
-    invariant(dmPluginId === pluginId, {
+    invariant(conversation?.pluginId === pluginId, {
       code: 'FORBIDDEN',
       message: 'Plugins can only send to their own direct messages.'
     });
+
+    await assertPluginCanMessageUser(pluginId, conversation.userId);
   }
 
   if (parentMessageId) {

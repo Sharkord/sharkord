@@ -1,7 +1,8 @@
-import { getPlainTextFromHtml } from '@sharkord/shared';
-import { and, desc, eq, inArray, lt, or, sql, type SQL } from 'drizzle-orm';
+import { getPlainTextFromHtml, type TMessagesCursor } from '@sharkord/shared';
+import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { db } from '..';
 import { channels, messages } from '../schema';
+import { olderThanCursor } from './messages';
 
 // this search is pretty basic and it CAN be optimized, however it might not be worth it
 // some things things we can do:
@@ -12,7 +13,7 @@ import { channels, messages } from '../schema';
 
 const SEARCH_QUERY_MIN_LENGTH = 2; // minimum length for search query to prevent too broad searches
 const SEARCH_QUERY_MAX_LENGTH = 24; // maximum length for search query to prevent performance issues and potential abuse
-const BATCH_SIZE = 1000; // rows read from the database per round
+const BATCH_SIZE = 1000; // rows read per round once markup got in the way of the first one
 const MAX_BATCHES = 5; // bounds a search whose glob keeps matching markup only
 
 const GLOB_SPECIAL_CHARS = new Set(['*', '?', '[']);
@@ -22,6 +23,23 @@ const HTML_ESCAPES: Record<string, string> = {
   '<': '&lt;',
   '>': '&gt;'
 };
+
+// formatting can split a word in the stored html (hel<strong>lo</strong>), so
+// these tags are dropped before matching. the sanitizer never lets them keep an
+// attribute, so the bare tag is the only form they are stored in
+const INLINE_TAGS = [
+  '<strong>',
+  '</strong>',
+  '<em>',
+  '</em>',
+  '<code>',
+  '</code>'
+];
+
+const contentWithoutInlineTags = INLINE_TAGS.reduce<SQL>(
+  (expression, tag) => sql`replace(${expression}, ${tag}, '')`,
+  sql`${messages.content}`
+);
 
 const normalizeSearchText = (text: string) =>
   text.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -58,10 +76,8 @@ type TSearchMessagesOptions = {
   query: string;
   channelIds: number[];
   limit: number;
-  before?: number;
+  before?: TMessagesCursor;
 };
-
-type TSearchCursor = { createdAt: number; id: number };
 
 type TSearchMatch = {
   message: typeof messages.$inferSelect;
@@ -81,29 +97,20 @@ const searchMessages = async ({
 }: TSearchMessagesOptions) => {
   const glob = buildHtmlGlob(query);
   const matches: TSearchMatch[] = [];
-  let cursor: TSearchCursor | undefined;
+  let cursor = before;
   let exhausted = false;
 
   for (let batch = 0; batch < MAX_BATCHES && matches.length <= limit; batch++) {
+    // the glob rarely matches markup alone, so the first round asks for just
+    // enough rows to fill the page and tell whether there is more
+    const size = batch === 0 ? limit + 1 : BATCH_SIZE;
     const conditions: (SQL | undefined)[] = [
       inArray(messages.channelId, channelIds),
-      sql`${messages.content} GLOB ${glob}`
+      sql`${contentWithoutInlineTags} GLOB ${glob}`
     ];
 
-    if (before !== undefined) {
-      conditions.push(lt(messages.createdAt, before));
-    }
-
     if (cursor) {
-      conditions.push(
-        or(
-          lt(messages.createdAt, cursor.createdAt),
-          and(
-            eq(messages.createdAt, cursor.createdAt),
-            lt(messages.id, cursor.id)
-          )
-        )
-      );
+      conditions.push(olderThanCursor(cursor));
     }
 
     const rows = await db
@@ -116,9 +123,12 @@ const searchMessages = async ({
       .innerJoin(channels, eq(channels.id, messages.channelId))
       .where(and(...conditions))
       .orderBy(desc(messages.createdAt), desc(messages.id))
-      .limit(BATCH_SIZE);
+      .limit(size);
 
     for (const row of rows) {
+      // one past the limit is all truncated needs, the rest would be wasted work
+      if (matches.length > limit) break;
+
       const plainContent = getPlainTextFromHtml(row.message.content ?? '');
 
       if (normalizeSearchText(plainContent).includes(query)) {
@@ -128,7 +138,7 @@ const searchMessages = async ({
 
     const last = rows[rows.length - 1];
 
-    if (!last || rows.length < BATCH_SIZE) {
+    if (!last || rows.length < size) {
       exhausted = true;
 
       break;

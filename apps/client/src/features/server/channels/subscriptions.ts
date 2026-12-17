@@ -25,8 +25,8 @@ const subscribeToChannels = () => {
   const onChannelDeleteSub = trpc.channels.onDelete.subscribe(undefined, {
     onData: (channelId) => {
       logDebug('[EVENTS] channels.onDelete', { channelId });
-      removeChannel(channelId);
       dispatchClientEvent('channel:deleted', { channelId });
+      removeChannel(channelId);
     },
     onError: handleSubscriptionError('onChannelDelete')
   });

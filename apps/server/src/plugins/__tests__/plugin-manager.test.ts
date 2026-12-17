@@ -17,7 +17,7 @@ import {
   spyOn,
   test
 } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import fs from 'fs/promises';
 import path from 'path';
 import { pluginManager } from '..';
@@ -1520,6 +1520,7 @@ export { onLoad, onUnload };
         args
       )) as {
         count: number;
+        ids: number[];
         contents: string[];
         createdAt: number[];
         found?: boolean;
@@ -1568,11 +1569,51 @@ export { onLoad, onUnload };
       const secondPage = await run('list-messages', {
         channelId: 1,
         limit: 1,
-        before: firstPage.createdAt[0]
+        before: firstPage.ids[0]
       });
 
       expect(secondPage.count).toBe(1);
       expect(secondPage.contents[0]).not.toBe(firstPage.contents[0]);
+    });
+
+    test('should not skip a message sharing its createdAt with the cursor', async () => {
+      const send = async (content: string) =>
+        (
+          (await pluginManager.executeCommand(
+            'plugin-message-actions',
+            'send-message',
+            mockInvokerCtx,
+            { channelId: 1, content }
+          )) as { messageId: number }
+        ).messageId;
+
+      const first = await send('same moment one');
+      const second = await send('same moment two');
+      const now = Date.now() + 60_000;
+
+      await tdb
+        .update(messages)
+        .set({ createdAt: now })
+        .where(inArray(messages.id, [first, second]));
+
+      const firstPage = await run('list-messages', { channelId: 1, limit: 1 });
+      const secondPage = await run('list-messages', {
+        channelId: 1,
+        limit: 1,
+        before: firstPage.ids[0]
+      });
+
+      expect([...firstPage.ids, ...secondPage.ids]).toEqual([second, first]);
+    });
+
+    test('should refuse a cursor the plugin cannot read', async () => {
+      // message 2 sits in the direct message between users 3 and 4
+      await expect(
+        run('list-messages', { channelId: 1, before: 2 })
+      ).rejects.toThrow('Message not found');
+      await expect(
+        run('list-messages', { channelId: 1, before: 999999 })
+      ).rejects.toThrow('Message not found');
     });
 
     // the cap is enforced by the server, not trusted from the plugin
@@ -1684,11 +1725,42 @@ export { onLoad, onUnload };
       const secondPage = await search({
         query: 'paged match',
         limit: 1,
-        before: firstPage.createdAt[0]
+        before: firstPage.ids[0]
       });
 
       expect(firstPage.ids).toEqual([newer]);
       expect(secondPage.ids).toEqual([older]);
+    });
+
+    test('should page past matches sharing a createdAt', async () => {
+      const first = await send(1, 'tied match one');
+      const second = await send(1, 'tied match two');
+
+      await tdb
+        .update(messages)
+        .set({ createdAt: 5000 })
+        .where(inArray(messages.id, [first, second]));
+
+      const firstPage = await search({ query: 'tied match', limit: 1 });
+      const secondPage = await search({
+        query: 'tied match',
+        limit: 1,
+        before: firstPage.ids[0]
+      });
+
+      expect([...firstPage.ids, ...secondPage.ids]).toEqual([second, first]);
+    });
+
+    // formatting inside a word splits it in the stored html
+    test('should find a word that formatting splits in two', async () => {
+      const messageId = await send(
+        1,
+        '<p>hel<strong>lo</strong> wo<em>rl</em>d</p>'
+      );
+
+      const result = await search({ query: 'hello world' });
+
+      expect(result.ids).toEqual([messageId]);
     });
 
     // the cap is enforced by the server, not trusted from the plugin

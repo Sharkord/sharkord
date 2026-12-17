@@ -129,6 +129,7 @@ const onLoad = (ctx) => {
 
       return {
         count: messages.length,
+        ids: messages.map((message) => message.id),
         contents: messages.map((message) => message.content),
         createdAt: messages.map((message) => message.createdAt)
       };

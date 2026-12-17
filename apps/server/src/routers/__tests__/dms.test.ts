@@ -1173,6 +1173,81 @@ describe('privacy of direct messages from plugins', () => {
     ).rejects.toThrow('Message not found');
   });
 
+  test('should not let a plugin delete a direct message between users', async () => {
+    await pluginManager.load('plugin-message-actions');
+
+    await expect(
+      run('plugin-message-actions', 'delete-message', {
+        messageId: DM_MESSAGE_ID
+      })
+    ).rejects.toThrow('Message not found');
+
+    const message = await tdb
+      .select({ id: messages.id })
+      .from(messages)
+      .where(eq(messages.id, DM_MESSAGE_ID))
+      .get();
+
+    expect(message).toBeDefined();
+  });
+
+  test('should let a plugin delete in its own conversation', async () => {
+    await pluginManager.load('plugin-message-actions');
+
+    const { messageId } = (await run('plugin-message-actions', 'send-dm', {
+      userId: 1,
+      content: '<p>hello</p>'
+    })) as { messageId: number };
+
+    await run('plugin-message-actions', 'delete-message', { messageId });
+
+    const message = await tdb
+      .select({ id: messages.id })
+      .from(messages)
+      .where(eq(messages.id, messageId))
+      .get();
+
+    expect(message).toBeUndefined();
+  });
+
+  // messages.send with the id of an existing conversation must not get around
+  // what dms.send checks before it starts one
+  test('should not post into its conversation with a banned user', async () => {
+    await pluginManager.load('plugin-message-actions');
+
+    const { channelId } = (await run('plugin-message-actions', 'send-dm', {
+      userId: 2,
+      content: '<p>hello</p>'
+    })) as { channelId: number };
+
+    await tdb.update(users).set({ banned: true }).where(eq(users.id, 2));
+
+    await expect(
+      run('plugin-message-actions', 'send-message', {
+        channelId,
+        content: '<p>still there?</p>'
+      })
+    ).rejects.toThrow('User not found');
+  });
+
+  test('should not post into its conversation once direct messages are off', async () => {
+    await pluginManager.load('plugin-message-actions');
+
+    const { channelId } = (await run('plugin-message-actions', 'send-dm', {
+      userId: 1,
+      content: '<p>hello</p>'
+    })) as { channelId: number };
+
+    await tdb.update(settings).set({ directMessagesEnabled: false });
+
+    await expect(
+      run('plugin-message-actions', 'send-message', {
+        channelId,
+        content: '<p>still there?</p>'
+      })
+    ).rejects.toThrow('Direct messages are disabled on this server');
+  });
+
   test('should still let a plugin read its own conversations', async () => {
     await pluginManager.load('plugin-message-actions');
 

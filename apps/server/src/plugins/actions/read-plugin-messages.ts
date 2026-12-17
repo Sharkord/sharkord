@@ -1,9 +1,14 @@
-import { DEFAULT_MESSAGES_LIMIT, type TJoinedMessage } from '@sharkord/shared';
-import { and, desc, eq, lt } from 'drizzle-orm';
+import {
+  DEFAULT_MESSAGES_LIMIT,
+  type TJoinedMessage,
+  type TMessagesCursor
+} from '@sharkord/shared';
+import { and, desc, eq, type SQL } from 'drizzle-orm';
 import { db } from '../../db';
 import {
   getMessage,
-  joinMessagesWithRelations
+  joinMessagesWithRelations,
+  olderThanCursor
 } from '../../db/queries/messages';
 import {
   normalizeSearchText,
@@ -30,6 +35,34 @@ type TListPluginMessagesOptions = {
   parentMessageId?: number;
 };
 
+const resolveBeforeCursor = async (
+  pluginId: string,
+  before: number | undefined
+): Promise<TMessagesCursor | undefined> => {
+  if (before === undefined) return undefined;
+
+  const message = await db
+    .select({
+      id: messages.id,
+      createdAt: messages.createdAt,
+      channelId: messages.channelId
+    })
+    .from(messages)
+    .where(eq(messages.id, before))
+    .limit(1)
+    .get();
+
+  const visible =
+    !!message && (await canPluginSeeChannel(pluginId, message.channelId));
+
+  invariant(message && visible, {
+    code: 'NOT_FOUND',
+    message: 'Message not found'
+  });
+
+  return { createdAt: message.createdAt, id: message.id };
+};
+
 const listPluginMessages = async (
   pluginId: string,
   {
@@ -41,19 +74,20 @@ const listPluginMessages = async (
 ): Promise<TJoinedMessage[]> => {
   if (!(await canPluginSeeChannel(pluginId, channelId))) return [];
 
+  const cursor = await resolveBeforeCursor(pluginId, before);
   const safeLimit = Math.min(
     Math.max(Math.trunc(limit) || 1, 1),
     DEFAULT_MESSAGES_LIMIT
   );
 
-  const conditions = [eq(messages.channelId, channelId)];
+  const conditions: (SQL | undefined)[] = [eq(messages.channelId, channelId)];
 
   if (parentMessageId !== undefined) {
     conditions.push(eq(messages.parentMessageId, parentMessageId));
   }
 
-  if (before !== undefined) {
-    conditions.push(lt(messages.createdAt, before));
+  if (cursor) {
+    conditions.push(olderThanCursor(cursor));
   }
 
   const rows = await db
@@ -80,6 +114,7 @@ const getPluginMessage = async (
 };
 
 const searchPluginMessages = async (
+  pluginId: string,
   query: string,
   {
     channelId,
@@ -111,6 +146,8 @@ const searchPluginMessages = async (
 
   if (searchable.length === 0) return [];
 
+  const cursor = await resolveBeforeCursor(pluginId, before);
+
   const safeLimit = Math.min(
     Math.max(Math.trunc(limit) || 1, 1),
     SEARCH_RESULTS_LIMIT
@@ -120,7 +157,7 @@ const searchPluginMessages = async (
     query: normalizedQuery,
     channelIds: searchable.map(({ id }) => id),
     limit: safeLimit,
-    before
+    before: cursor
   });
 
   return joinMessagesWithRelations(matches.map(({ message }) => message));

@@ -236,6 +236,12 @@ const getReaction = async (
     )
     .get();
 
+const olderThanCursor = (cursor: TMessagesCursor) =>
+  or(
+    lt(messages.createdAt, cursor.createdAt),
+    and(eq(messages.createdAt, cursor.createdAt), lt(messages.id, cursor.id))
+  );
+
 const JUMP_CONTEXT_LIMIT = 20;
 
 type TMessagesPageOptions = {
@@ -309,20 +315,7 @@ const getMessagesPage = async ({
     rows = await db
       .select()
       .from(messages)
-      .where(
-        cursor
-          ? and(
-              where,
-              or(
-                lt(messages.createdAt, cursor.createdAt),
-                and(
-                  eq(messages.createdAt, cursor.createdAt),
-                  lt(messages.id, cursor.id)
-                )
-              )
-            )
-          : where
-      )
+      .where(cursor ? and(where, olderThanCursor(cursor)) : where)
       .orderBy(desc(messages.createdAt), desc(messages.id))
       .limit(limit + 1);
 
@@ -353,5 +346,6 @@ export {
   getMessagesPage,
   getNonDirectMessagesFromUserId,
   getReaction,
-  joinMessagesWithRelations
+  joinMessagesWithRelations,
+  olderThanCursor
 };

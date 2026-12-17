@@ -223,6 +223,22 @@ const getDirectMessagePluginId = async (
   return dm?.pluginId ?? null;
 };
 
+const getPluginConversation = async (channelId: number) => {
+  const dm = await db
+    .select({
+      pluginId: directMessages.pluginId,
+      userId: directMessages.userOneId
+    })
+    .from(directMessages)
+    .where(eq(directMessages.channelId, channelId))
+    .limit(1)
+    .get();
+
+  if (!dm?.pluginId) return undefined;
+
+  return { pluginId: dm.pluginId, userId: dm.userId };
+};
+
 export {
   assertDmChannel,
   getClosedAtKey,
@@ -231,6 +247,7 @@ export {
   getDirectMessageChannelParticipantIds,
   getDirectMessageConversations,
   getDirectMessagePluginId,
+  getPluginConversation,
   getPluginDirectMessage,
   isDirectMessageChannel,
   isUserDmParticipant,

@@ -1,9 +1,7 @@
-import { eq } from 'drizzle-orm';
 import { pluginManager } from '..';
-import { db } from '../../db';
 import { deleteMessage } from '../../db/mutations/messages';
-import { messages } from '../../db/schema';
 import { invariant } from '../../utils/invariant';
+import { loadPluginVisibleMessage } from './plugin-channel-access';
 
 type TDeletePluginMessageOptions = {
   pluginId: string;
@@ -20,22 +18,12 @@ const deletePluginMessage = async (
     message: 'Plugin is not enabled.'
   });
 
-  const message = await db
-    .select({
-      channelId: messages.channelId,
-      parentMessageId: messages.parentMessageId
-    })
-    .from(messages)
-    .where(eq(messages.id, messageId))
-    .limit(1)
-    .get();
+  const { channelId, parentMessageId } = await loadPluginVisibleMessage(
+    pluginId,
+    messageId
+  );
 
-  invariant(message, {
-    code: 'NOT_FOUND',
-    message: 'Message not found'
-  });
-
-  await deleteMessage({ id: messageId, ...message });
+  await deleteMessage({ id: messageId, channelId, parentMessageId });
 };
 
 export { deletePluginMessage };

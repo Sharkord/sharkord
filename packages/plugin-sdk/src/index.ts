@@ -661,9 +661,9 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
       options?: TPluginMessageSendOptions
     ): Promise<{ messageId: number }>;
     /**
-     * Any message, not only the plugin's own. An edit looks the links up
-     * again, so pass `previews: false` here too or a message sent without
-     * cards gets them back.
+     * Only the plugin's own messages. An edit looks the links up again, so
+     * pass `previews: false` here too or a message sent without cards gets
+     * them back.
      */
     edit(
       messageId: number,
@@ -679,7 +679,10 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
       messageId: number,
       components: TPluginMessageComponent[] | null
     ): Promise<void>;
-    /** deletes any message, not only your own, so a plugin can moderate */
+    /**
+     * Deletes any message, not only your own, so a plugin can moderate. Direct
+     * messages between users are out of reach, as if they did not exist.
+     */
     delete(messageId: number): Promise<void>;
     get(messageId: number): Promise<TJoinedMessage | undefined>;
     /** thread replies cannot be pinned */
@@ -693,8 +696,8 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
     react(messageId: number, emoji: string): Promise<void>;
     unreact(messageId: number, emoji: string): Promise<void>;
     /**
-     * Newest first. `before` is a `createdAt` to page backwards from, so a
-     * second call passes the `createdAt` of the last message it received.
+     * Newest first. `before` is a message id to page backwards from, so a
+     * second call passes the id of the last message it received.
      */
     list(options: {
       channelId: number;
@@ -707,7 +710,7 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
      * The query needs between 2 and 24 characters. Direct messages are never
      * searched, not even the plugin's own conversations, which `list` reads.
      *
-     * `limit` defaults to and is capped at 25. `before` is a `createdAt` to
+     * `limit` defaults to and is capped at 25. `before` is a message id to
      * page backwards from, like `list`.
      */
     search(

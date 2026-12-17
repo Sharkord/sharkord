@@ -8,8 +8,9 @@ const events = createPluginHandlerRegistry('client event');
 const onClientEvent = events.on;
 
 const isDirectMessageEvent = (data: unknown) => {
-  const { channelId } = data as { channelId?: unknown };
+  const { isDm, channelId } = data as { isDm?: unknown; channelId?: unknown };
 
+  if (typeof isDm === 'boolean') return isDm;
   if (typeof channelId !== 'number') return false;
 
   const state = store.getState();

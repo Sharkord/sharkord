@@ -267,7 +267,7 @@ const createUnloadContext = ({
     list: async (options: TListPluginMessagesOptions) =>
       listPluginMessages(pluginId, options),
     search: async (query: string, options?: TSearchPluginMessagesOptions) =>
-      searchPluginMessages(query, options),
+      searchPluginMessages(pluginId, query, options),
     pin: async (messageId: number) =>
       setPluginMessagePinned(pluginId, messageId, true),
     unpin: async (messageId: number) =>
