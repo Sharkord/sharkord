@@ -110,6 +110,25 @@ export type TReadAsUserOptions = {
   userId?: number;
 };
 
+export type TListMessagesOptions = TReadAsUserOptions & {
+  channelId: number;
+  limit?: number;
+  /** a message id to page backwards from */
+  before?: number;
+  /** a message id to page forwards from, oldest first. not with `before` */
+  after?: number;
+  /** only the replies in this thread */
+  parentMessageId?: number;
+  /** only messages this user wrote */
+  authorId?: number;
+  /** only messages this plugin sent, `ctx.pluginId` for your own */
+  pluginAuthorId?: string;
+  /** `true` for pinned messages only, `false` for the rest */
+  pinned?: boolean;
+  /** `true` for messages with attachments only, `false` for the rest */
+  hasFiles?: boolean;
+};
+
 /** a message with at least one reply */
 export type TPluginThread = {
   /** the parent message, with `replyCount` and its recent `replyUserIds` */
@@ -829,18 +848,13 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
     unreact(messageId: number, emoji: string): Promise<void>;
     /**
      * Newest first. `before` is a message id to page backwards from, so a
-     * second call passes the id of the last message it received.
+     * second call passes the id of the last message it received. With `after`
+     * the order flips to oldest first, to walk forward from a message you
+     * already have.
      *
      * Empty for a channel hidden from `userId`, see `TReadAsUserOptions`.
      */
-    list(
-      options: TReadAsUserOptions & {
-        channelId: number;
-        limit?: number;
-        before?: number;
-        parentMessageId?: number;
-      }
-    ): Promise<TJoinedMessage[]>;
+    list(options: TListMessagesOptions): Promise<TJoinedMessage[]>;
     /**
      * Finds messages whose text contains `query`, ignoring case, newest first.
      * The query needs between 2 and 24 characters. Direct messages are never

@@ -1,4 +1,5 @@
 import type {
+  TListMessagesOptions,
   TReadAsUserOptions,
   TSearchPluginMessagesOptions
 } from '@sharkord/plugin-sdk';
@@ -7,11 +8,12 @@ import {
   type TJoinedMessage,
   type TMessagesCursor
 } from '@sharkord/shared';
-import { and, desc, eq, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, notExists, type SQL } from 'drizzle-orm';
 import { db } from '../../db';
 import {
   getMessage,
   joinMessagesWithRelations,
+  newerThanCursor,
   olderThanCursor
 } from '../../db/queries/messages';
 import {
@@ -20,7 +22,7 @@ import {
   SEARCH_QUERY_MIN_LENGTH,
   searchMessages
 } from '../../db/queries/search-messages';
-import { channels, messages } from '../../db/schema';
+import { channels, messageFiles, messages } from '../../db/schema';
 import { invariant } from '../../utils/invariant';
 import {
   canPluginSeeChannel,
@@ -29,20 +31,12 @@ import {
 
 const SEARCH_RESULTS_LIMIT = 25;
 
-type TListPluginMessagesOptions = {
-  channelId: number;
-  limit?: number;
-  before?: number;
-  parentMessageId?: number;
-  userId?: number;
-};
-
-const resolveBeforeCursor = async (
+const resolveMessageCursor = async (
   pluginId: string,
-  before: number | undefined,
+  messageId: number | undefined,
   userId?: number
 ): Promise<TMessagesCursor | undefined> => {
-  if (before === undefined) return undefined;
+  if (messageId === undefined) return undefined;
 
   const message = await db
     .select({
@@ -51,7 +45,7 @@ const resolveBeforeCursor = async (
       channelId: messages.channelId
     })
     .from(messages)
-    .where(eq(messages.id, before))
+    .where(eq(messages.id, messageId))
     .limit(1)
     .get();
 
@@ -73,17 +67,35 @@ const listPluginMessages = async (
     channelId,
     limit = DEFAULT_MESSAGES_LIMIT,
     before,
+    after,
     parentMessageId,
+    authorId,
+    pluginAuthorId,
+    pinned,
+    hasFiles,
     userId
-  }: TListPluginMessagesOptions
+  }: TListMessagesOptions
 ): Promise<TJoinedMessage[]> => {
+  invariant(before === undefined || after === undefined, {
+    code: 'BAD_REQUEST',
+    message: 'Page with before or after, not both.'
+  });
+
   if (!(await canPluginSeeChannel(pluginId, channelId, userId))) return [];
 
-  const cursor = await resolveBeforeCursor(pluginId, before, userId);
+  const [beforeCursor, afterCursor] = await Promise.all([
+    resolveMessageCursor(pluginId, before, userId),
+    resolveMessageCursor(pluginId, after, userId)
+  ]);
   const safeLimit = Math.min(
     Math.max(Math.trunc(limit) || 1, 1),
     DEFAULT_MESSAGES_LIMIT
   );
+
+  const withFiles = db
+    .select({ messageId: messageFiles.messageId })
+    .from(messageFiles)
+    .where(eq(messageFiles.messageId, messages.id));
 
   const conditions: (SQL | undefined)[] = [eq(messages.channelId, channelId)];
 
@@ -91,15 +103,39 @@ const listPluginMessages = async (
     conditions.push(eq(messages.parentMessageId, parentMessageId));
   }
 
-  if (cursor) {
-    conditions.push(olderThanCursor(cursor));
+  if (authorId !== undefined) {
+    conditions.push(eq(messages.userId, authorId));
   }
+
+  if (pluginAuthorId !== undefined) {
+    conditions.push(eq(messages.pluginId, pluginAuthorId));
+  }
+
+  if (pinned !== undefined) {
+    conditions.push(eq(messages.pinned, pinned));
+  }
+
+  if (hasFiles !== undefined) {
+    conditions.push(hasFiles ? exists(withFiles) : notExists(withFiles));
+  }
+
+  if (beforeCursor) {
+    conditions.push(olderThanCursor(beforeCursor));
+  }
+
+  if (afterCursor) {
+    conditions.push(newerThanCursor(afterCursor));
+  }
+
+  const order = afterCursor
+    ? [asc(messages.createdAt), asc(messages.id)]
+    : [desc(messages.createdAt), desc(messages.id)];
 
   const rows = await db
     .select()
     .from(messages)
     .where(and(...conditions))
-    .orderBy(desc(messages.createdAt), desc(messages.id))
+    .orderBy(...order)
     .limit(safeLimit);
 
   return joinMessagesWithRelations(rows);
@@ -167,7 +203,7 @@ const searchPluginMessages = async (
 
   if (searchable.length === 0) return empty;
 
-  const cursor = await resolveBeforeCursor(pluginId, before, userId);
+  const cursor = await resolveMessageCursor(pluginId, before, userId);
 
   const safeLimit = Math.min(
     Math.max(Math.trunc(limit) || 1, 1),
@@ -189,4 +225,3 @@ const searchPluginMessages = async (
 };
 
 export { getPluginMessage, listPluginMessages, searchPluginMessages };
-export type { TListPluginMessagesOptions };

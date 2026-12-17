@@ -351,6 +351,13 @@
       "when": 1797526912155,
       "tag": "0049_smart_power_man",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "6",
+      "when": 1797545398217,
+      "tag": "0050_glorious_firebrand",
+      "breakpoints": true
     }
   ]
 }

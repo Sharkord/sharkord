@@ -1804,6 +1804,137 @@ export { onLoad, onUnload };
     });
   });
 
+  describe('listing filters', () => {
+    const PLUGIN_ID = 'plugin-message-actions';
+    const SEEDED_WITH_FILE = 1;
+    const RESTRICTED_CHANNEL_ID = 5;
+
+    const list = async (args: Record<string, unknown>) =>
+      (
+        (await pluginManager.executeCommand(
+          PLUGIN_ID,
+          'list-messages',
+          mockInvokerCtx,
+          { channelId: 1, ...args }
+        )) as { ids: number[] }
+      ).ids;
+
+    const sendAsPlugin = async (channelId = 1) => {
+      const { messageId } = (await pluginManager.executeCommand(
+        PLUGIN_ID,
+        'send-message',
+        mockInvokerCtx,
+        { channelId, content: '<p>from the plugin</p>' }
+      )) as { messageId: number };
+
+      return messageId;
+    };
+
+    const sendAsUser = async (userId: number, channelId = 1) => {
+      const { caller } = await initTest(userId);
+
+      return sendMessage(caller, {
+        channelId,
+        content: '<p>from a user</p>',
+        files: []
+      });
+    };
+
+    beforeEach(async () => {
+      await pluginManager.load(PLUGIN_ID);
+    });
+
+    test('should list only what one user wrote', async () => {
+      const first = await sendAsUser(3);
+      await sendAsUser(1);
+      const second = await sendAsUser(3);
+
+      expect(await list({ authorId: 3 })).toEqual([second, first]);
+    });
+
+    test('should list only what one plugin sent', async () => {
+      await sendAsUser(1);
+      const own = await sendAsPlugin();
+
+      expect(await list({ pluginAuthorId: PLUGIN_ID })).toEqual([own]);
+      expect(await list({ pluginAuthorId: 'plugin-b' })).toEqual([]);
+    });
+
+    test('should list pinned and unpinned messages apart', async () => {
+      const { caller } = await initTest(1);
+      const pinned = await sendAsUser(1);
+      const unpinned = await sendAsUser(1);
+
+      await caller.messages.setPinned({ messageId: pinned, pinned: true });
+
+      expect(await list({ pinned: true })).toEqual([pinned]);
+      expect(await list({ pinned: false })).toContain(unpinned);
+      expect(await list({ pinned: false })).not.toContain(pinned);
+    });
+
+    test('should list messages with and without attachments apart', async () => {
+      const plain = await sendAsUser(1);
+
+      expect(await list({ hasFiles: true })).toEqual([SEEDED_WITH_FILE]);
+      expect(await list({ hasFiles: false })).toContain(plain);
+      expect(await list({ hasFiles: false })).not.toContain(SEEDED_WITH_FILE);
+    });
+
+    test('should combine filters', async () => {
+      const { caller } = await initTest(1);
+      const mine = await sendAsUser(3);
+      const pinnedOther = await sendAsUser(1);
+      const pinnedMine = await sendAsUser(3);
+
+      await caller.messages.setPinned({ messageId: pinnedOther, pinned: true });
+      await caller.messages.setPinned({ messageId: pinnedMine, pinned: true });
+
+      expect(await list({ authorId: 3, pinned: true })).toEqual([pinnedMine]);
+      expect(await list({ authorId: 3, pinned: false })).toEqual([mine]);
+    });
+
+    test('should page forward from a message, oldest first', async () => {
+      const start = await sendAsUser(1);
+      const first = await sendAsUser(1);
+      const second = await sendAsUser(1);
+      const third = await sendAsUser(1);
+
+      const page1 = await list({ after: start, limit: 2 });
+      const page2 = await list({ after: page1.at(-1), limit: 2 });
+
+      expect(page1).toEqual([first, second]);
+      expect(page2).toEqual([third]);
+    });
+
+    test('should refuse paging both ways at once', async () => {
+      await expect(list({ before: 3, after: 1 })).rejects.toThrow(
+        'Page with before or after, not both.'
+      );
+    });
+
+    test('should refuse paging forward from a message hidden from the user', async () => {
+      const hidden = await sendAsUser(1, RESTRICTED_CHANNEL_ID);
+
+      await expect(list({ after: hidden, userId: 2 })).rejects.toThrow(
+        'Message not found'
+      );
+      await expect(list({ after: 999999 })).rejects.toThrow(
+        'Message not found'
+      );
+    });
+
+    test('should still narrow filtered reads to what the user can see', async () => {
+      await sendAsUser(1, RESTRICTED_CHANNEL_ID);
+
+      expect(
+        await list({ channelId: RESTRICTED_CHANNEL_ID, authorId: 1, userId: 2 })
+      ).toEqual([]);
+      expect(
+        await list({ channelId: RESTRICTED_CHANNEL_ID, authorId: 1, userId: 1 })
+      ).toHaveLength(1);
+    });
+  });
+
   describe('cancellation', () => {
     const start = (command: string) =>
       pluginManager.executeCommand(

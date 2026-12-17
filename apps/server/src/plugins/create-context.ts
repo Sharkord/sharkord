@@ -84,8 +84,7 @@ import {
 import {
   getPluginMessage,
   listPluginMessages,
-  searchPluginMessages,
-  type TListPluginMessagesOptions
+  searchPluginMessages
 } from './actions/read-plugin-messages';
 import { sendPluginDirectMessage } from './actions/send-plugin-direct-message';
 import { sendPluginVoiceReaction } from './actions/send-plugin-voice-reaction';
@@ -296,8 +295,7 @@ const createUnloadContext = ({
       deletePluginMessages(pluginId, messageIds),
     get: async (messageId, options) =>
       getPluginMessage(pluginId, messageId, options),
-    list: async (options: TListPluginMessagesOptions) =>
-      listPluginMessages(pluginId, options),
+    list: async (options) => listPluginMessages(pluginId, options),
     search: async (query: string, options?: TSearchPluginMessagesOptions) => {
       const { messages } = await searchPluginMessages(pluginId, query, options);
 

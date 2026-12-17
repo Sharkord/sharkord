@@ -363,6 +363,21 @@ const messages = sqliteTable(
       t.parentMessageId,
       t.channelId,
       t.id
+    ),
+    index('messages_channel_user_created_idx').on(
+      t.channelId,
+      t.userId,
+      t.createdAt
+    ),
+    index('messages_channel_plugin_created_idx').on(
+      t.channelId,
+      t.pluginId,
+      t.createdAt
+    ),
+    index('messages_channel_pinned_created_idx').on(
+      t.channelId,
+      t.pinned,
+      t.createdAt
     )
   ]
 );

@@ -156,14 +156,24 @@ const onLoad = (ctx) => {
       { name: 'channelId', type: 'number', required: true },
       { name: 'limit', type: 'number', required: false },
       { name: 'before', type: 'number', required: false },
-      { name: 'userId', type: 'number', required: false }
+      { name: 'userId', type: 'number', required: false },
+      { name: 'after', type: 'number', required: false },
+      { name: 'authorId', type: 'number', required: false },
+      { name: 'pluginAuthorId', type: 'string', required: false },
+      { name: 'pinned', type: 'boolean', required: false },
+      { name: 'hasFiles', type: 'boolean', required: false }
     ],
     async executes(invokerCtx, args) {
       const messages = await ctx.messages.list({
         channelId: args.channelId,
         limit: args.limit,
         before: args.before,
-        userId: args.userId
+        userId: args.userId,
+        after: args.after,
+        authorId: args.authorId,
+        pluginAuthorId: args.pluginAuthorId,
+        pinned: args.pinned,
+        hasFiles: args.hasFiles
       });
 
       return {

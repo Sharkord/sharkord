@@ -12,6 +12,7 @@ import {
   asc,
   desc,
   eq,
+  gt,
   gte,
   inArray,
   lt,
@@ -242,6 +243,12 @@ const olderThanCursor = (cursor: TMessagesCursor) =>
     and(eq(messages.createdAt, cursor.createdAt), lt(messages.id, cursor.id))
   );
 
+const newerThanCursor = (cursor: TMessagesCursor) =>
+  or(
+    gt(messages.createdAt, cursor.createdAt),
+    and(eq(messages.createdAt, cursor.createdAt), gt(messages.id, cursor.id))
+  );
+
 const JUMP_CONTEXT_LIMIT = 20;
 
 type TMessagesPageOptions = {
@@ -347,5 +354,6 @@ export {
   getNonDirectMessagesFromUserId,
   getReaction,
   joinMessagesWithRelations,
+  newerThanCursor,
   olderThanCursor
 };
