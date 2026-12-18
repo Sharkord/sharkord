@@ -34,6 +34,7 @@ const SidebarEntry = memo(
     return (
       <button
         data-testid={TestId.SETTINGS_SIDEBAR_ENTRY}
+        aria-current={isSelected ? 'page' : undefined}
         onClick={handleClick}
         className={cn(
           'flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-accent',

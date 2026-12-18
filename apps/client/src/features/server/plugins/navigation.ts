@@ -86,7 +86,8 @@ export const navigationActions: TPluginNavigationActions = {
     closeServerScreens();
     setActivePluginPage({ pluginId, pageId, params });
   },
-  openUserSettings: () => openServerScreen(ServerScreen.USER_SETTINGS),
+  openUserSettings: (tab) =>
+    openServerScreen(ServerScreen.USER_SETTINGS, { initialTab: tab }),
   openDirectMessage: async (userId) => {
     const channelId = await openDirectMessage(userId);
 

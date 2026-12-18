@@ -47,7 +47,8 @@ import type {
   TPluginToast,
   TPluginToastOptions,
   TPluginUserData,
-  TPluginUserPickerProps
+  TPluginUserPickerProps,
+  TUserSettingsTab
 } from '@sharkord/shared';
 // deep import: the barrel is tree shakeable now that the package declares
 // itself side effect free, and this does not rely on the bundler honouring it
@@ -370,5 +371,6 @@ export type {
   TPluginTextRendererProps,
   TPluginToast,
   TPluginToastOptions,
-  TPluginUserPickerProps
+  TPluginUserPickerProps,
+  TUserSettingsTab
 };

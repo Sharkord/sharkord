@@ -684,6 +684,37 @@ test('plugin navigation opens profiles, settings and direct messages', async ({
   );
   const entry = settingsEntry(page, 'E2E Plugin');
   await expect(entry).toBeVisible();
+  await expect(settingsEntry(page, 'Profile')).toHaveAttribute(
+    'aria-current',
+    'page'
+  );
+
+  await page.evaluate(() =>
+    window.__SHARKORD_STORE__.actions.openUserSettings({
+      pluginId: 'e2e-plugin'
+    })
+  );
+  await expect(entry).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('e2e-plugin-user-settings')).toBeVisible();
+
+  await page.evaluate(() =>
+    window.__SHARKORD_STORE__.actions.openUserSettings('notifications')
+  );
+  await expect(settingsEntry(page, 'Notifications')).toHaveAttribute(
+    'aria-current',
+    'page'
+  );
+
+  await page.evaluate(() =>
+    window.__SHARKORD_STORE__.actions.openUserSettings({
+      pluginId: 'not-installed'
+    })
+  );
+  await expect(settingsEntry(page, 'Profile')).toHaveAttribute(
+    'aria-current',
+    'page'
+  );
+
   const self = page.evaluate(() =>
     window.__SHARKORD_STORE__.actions.openDirectMessage(1)
   );

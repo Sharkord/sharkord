@@ -172,6 +172,18 @@ export type TPluginMessageActions = {
 };
 
 /** navigation available to plugins in the signed-in client. */
+/** a tab of the user settings: one of Sharkord's own, or a plugin's. */
+export type TUserSettingsTab =
+  | 'profile'
+  | 'devices'
+  | 'hotkeys'
+  | 'password'
+  | 'sessions'
+  | 'notifications'
+  | 'others'
+  | 'delete-account'
+  | { pluginId: string };
+
 export type TPluginNavigationActions = {
   /** opens and highlights a message. Include `parentMessageId` for a thread reply. */
   jumpToMessage: (target: TPluginMessageTarget) => void;
@@ -188,8 +200,12 @@ export type TPluginNavigationActions = {
     pageId: string,
     params?: TPluginPageParams
   ) => void;
-  /** opens the signed-in user's settings. */
-  openUserSettings: () => void;
+  /**
+   * opens the signed-in user's settings, on the first tab or the one given.
+   * `{ pluginId }` is the tab of that plugin's USER_SETTINGS slot. A tab the
+   * user cannot see falls back to the first one.
+   */
+  openUserSettings: (tab?: TUserSettingsTab) => void;
   /** opens a direct conversation and returns its channel ID. */
   openDirectMessage: (userId: number) => Promise<number>;
 };
