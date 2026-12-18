@@ -3635,6 +3635,29 @@ describe('plugins router', () => {
       expect(bystander.received).toEqual([]);
     });
 
+    test('should post a message that only starts with a command name', async () => {
+      const { caller } = await initTest();
+      const invoker = listen(1);
+
+      const messageId = await caller.messages.send({
+        channelId: 1,
+        content: '<p>whisper hello</p>',
+        files: []
+      });
+
+      await Bun.sleep(50);
+
+      invoker.subscription.unsubscribe();
+
+      const [message] = await tdb
+        .select({ content: messages.content })
+        .from(messages)
+        .where(eq(messages.id, messageId!));
+
+      expect(message?.content).toBe('<p>whisper hello</p>');
+      expect(invoker.received).toEqual([]);
+    });
+
     test('should tell the invoker privately when it fails', async () => {
       const { caller } = await initTest();
       const invoker = listen(1);

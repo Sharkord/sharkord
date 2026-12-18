@@ -211,146 +211,144 @@ const sendMessageRoute = protectedProcedure
             foundCommand.name
           ));
 
-        invariant(canRunCommand || !plainText.startsWith('/'), {
+        invariant(canRunCommand, {
           code: 'FORBIDDEN',
           message: 'You do not have access to this command.'
         });
 
-        if (canRunCommand) {
-          const argsObject: Record<string, unknown> = {};
+        const argsObject: Record<string, unknown> = {};
 
-          // an empty token holds the place of an argument left blank, so the
-          // ones after it keep their position
-          foundCommand.args?.forEach((argDef, index) => {
-            const value = args[index];
+        // an empty token holds the place of an argument left blank, so the
+        // ones after it keep their position
+        foundCommand.args?.forEach((argDef, index) => {
+          const value = args[index];
 
-            if (value !== undefined && value !== '') {
-              argsObject[argDef.name] = value;
+          if (value !== undefined && value !== '') {
+            argsObject[argDef.name] = value;
+          }
+        });
+
+        const logCommandRun = () => {
+          enqueueActivityLog({
+            type: ActivityLogType.EXECUTED_PLUGIN_COMMAND,
+            userId: ctx.user.id,
+            details: {
+              pluginId: foundCommand.pluginId,
+              commandName: foundCommand.name,
+              args: redactCommandArgs(foundCommand.args, argsObject)
             }
           });
+        };
 
-          const logCommandRun = () => {
-            enqueueActivityLog({
-              type: ActivityLogType.EXECUTED_PLUGIN_COMMAND,
-              userId: ctx.user.id,
-              details: {
+        // nothing is stored, so the answer goes to the invoker alone
+        if (foundCommand.command.ephemeral) {
+          const publishResponse = (
+            status: TPluginEphemeralResponse['status'],
+            response: unknown
+          ) => {
+            ctx.pubsub.publishFor(
+              ctx.user.id,
+              ServerEvents.PLUGIN_EPHEMERAL_RESPONSE,
+              {
                 pluginId: foundCommand.pluginId,
                 commandName: foundCommand.name,
-                args: redactCommandArgs(foundCommand.args, argsObject)
+                channelId: input.channelId,
+                status,
+                response: stringifyCommandResponse(response)
               }
-            });
+            );
           };
 
-          // nothing is stored, so the answer goes to the invoker alone
-          if (foundCommand.command.ephemeral) {
-            const publishResponse = (
-              status: TPluginEphemeralResponse['status'],
-              response: unknown
-            ) => {
-              ctx.pubsub.publishFor(
-                ctx.user.id,
-                ServerEvents.PLUGIN_EPHEMERAL_RESPONSE,
-                {
-                  pluginId: foundCommand.pluginId,
-                  commandName: foundCommand.name,
-                  channelId: input.channelId,
-                  status,
-                  response: stringifyCommandResponse(response)
-                }
-              );
-            };
+          pluginManager
+            .executeCommand(
+              foundCommand.pluginId,
+              foundCommand.name,
+              getInvokerCtxFromTrpcCtx(ctx, {
+                source: 'chat',
+                channelId: input.channelId,
+                parentMessageId: input.parentMessageId
+              }),
+              argsObject
+            )
+            .then((response) => publishResponse('completed', response))
+            .catch((error) =>
+              publishResponse('failed', error?.message || 'Unknown error')
+            )
+            .finally(logCommandRun);
 
-            pluginManager
-              .executeCommand(
-                foundCommand.pluginId,
-                foundCommand.name,
-                getInvokerCtxFromTrpcCtx(ctx, {
-                  source: 'chat',
-                  channelId: input.channelId,
-                  parentMessageId: input.parentMessageId
-                }),
-                argsObject
-              )
-              .then((response) => publishResponse('completed', response))
-              .catch((error) =>
-                publishResponse('failed', error?.message || 'Unknown error')
-              )
-              .finally(logCommandRun);
-
-            return null;
-          }
-
-          const pluginLogo = pluginManager.getPluginLogo(foundCommand.pluginId);
-
-          editable = false;
-          commandPluginId = foundCommand.pluginId;
-
-          targetContent = toDomCommand(
-            { ...foundCommand, imageUrl: pluginLogo, status: 'pending' },
-            args
-          );
-
-          eventText = redactCommandText(
-            foundCommand.name,
-            foundCommand.args,
-            args
-          );
-
-          // do not await, let it run in background
-          commandExecutor = (messageId: number) => {
-            const updateCommandStatus = async (
-              status: 'completed' | 'failed',
-              response?: unknown
-            ) => {
-              const updatedContent = toDomCommand(
-                {
-                  ...foundCommand,
-                  imageUrl: pluginLogo,
-                  response,
-                  status
-                },
-                args
-              );
-
-              // awaited before publishing, otherwise clients are told to
-              // refetch a message whose new content has not been written yet
-              await db
-                .update(messages)
-                .set({ content: updatedContent })
-                .where(eq(messages.id, messageId));
-
-              publishMessage(messageId, input.channelId, 'update');
-            };
-
-            pluginManager
-              .executeCommand(
-                foundCommand.pluginId,
-                foundCommand.name,
-                getInvokerCtxFromTrpcCtx(ctx, {
-                  source: 'chat',
-                  channelId: input.channelId,
-                  parentMessageId: input.parentMessageId,
-                  messageId
-                }),
-                argsObject
-              )
-              .then((response) => updateCommandStatus('completed', response))
-              .catch((error) =>
-                updateCommandStatus('failed', error?.message || 'Unknown error')
-              )
-              // the handler above is what writes the status, so a failure in it is the end
-              // of the line: there is nothing further to fall back to and no request left
-              // to answer
-              .catch((error) =>
-                logger.error(
-                  'Failed to record the status of command %s: %s',
-                  foundCommand.name,
-                  getErrorMessage(error)
-                )
-              )
-              .finally(logCommandRun);
-          };
+          return null;
         }
+
+        const pluginLogo = pluginManager.getPluginLogo(foundCommand.pluginId);
+
+        editable = false;
+        commandPluginId = foundCommand.pluginId;
+
+        targetContent = toDomCommand(
+          { ...foundCommand, imageUrl: pluginLogo, status: 'pending' },
+          args
+        );
+
+        eventText = redactCommandText(
+          foundCommand.name,
+          foundCommand.args,
+          args
+        );
+
+        // do not await, let it run in background
+        commandExecutor = (messageId: number) => {
+          const updateCommandStatus = async (
+            status: 'completed' | 'failed',
+            response?: unknown
+          ) => {
+            const updatedContent = toDomCommand(
+              {
+                ...foundCommand,
+                imageUrl: pluginLogo,
+                response,
+                status
+              },
+              args
+            );
+
+            // awaited before publishing, otherwise clients are told to
+            // refetch a message whose new content has not been written yet
+            await db
+              .update(messages)
+              .set({ content: updatedContent })
+              .where(eq(messages.id, messageId));
+
+            publishMessage(messageId, input.channelId, 'update');
+          };
+
+          pluginManager
+            .executeCommand(
+              foundCommand.pluginId,
+              foundCommand.name,
+              getInvokerCtxFromTrpcCtx(ctx, {
+                source: 'chat',
+                channelId: input.channelId,
+                parentMessageId: input.parentMessageId,
+                messageId
+              }),
+              argsObject
+            )
+            .then((response) => updateCommandStatus('completed', response))
+            .catch((error) =>
+              updateCommandStatus('failed', error?.message || 'Unknown error')
+            )
+            // the handler above is what writes the status, so a failure in it is the end
+            // of the line: there is nothing further to fall back to and no request left
+            // to answer
+            .catch((error) =>
+              logger.error(
+                'Failed to record the status of command %s: %s',
+                foundCommand.name,
+                getErrorMessage(error)
+              )
+            )
+            .finally(logCommandRun);
+        };
       }
     }
 
