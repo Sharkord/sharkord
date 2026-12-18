@@ -55,6 +55,108 @@ const onLoad = (ctx) => {
       return { message: 'pong' };
     }
   });
+
+  // what message events reported for the last sign in, so a test can prove the
+  // token never reached a plugin
+  let signInText = '';
+
+  ctx.events.on('message:created', ({ textContent }) => {
+    if (textContent.startsWith('/e2e-login')) {
+      signInText = textContent;
+    }
+  });
+
+  ctx.commands.register({
+    requiresPermission: 'ping',
+    name: 'e2e-login',
+    description: 'Takes a token that must stay hidden',
+    args: [
+      { name: 'account', type: 'string', required: true },
+      { name: 'token', type: 'string', required: true, sensitive: true }
+    ],
+    async executes() {
+      return { message: 'signed in' };
+    }
+  });
+
+  ctx.actions.register({
+    requiresPermission: 'ping',
+    name: 'e2e-sign-in-text',
+    async executes() {
+      return signInText;
+    }
+  });
+
+  // never finishes on its own: only the plugin stopping can end it
+  ctx.commands.register({
+    requiresPermission: 'ping',
+    name: 'e2e-wait',
+    description: 'Runs until the plugin stops',
+    async executes({ signal }) {
+      await new Promise((_, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), {
+          once: true
+        });
+      });
+    }
+  });
+
+  ctx.actions.register({
+    requiresPermission: 'ping',
+    name: 'e2e-notify',
+    async executes(_ctx, { userId, tag }) {
+      await ctx.notifications.send(userId, {
+        title: 'Build finished',
+        body: `Sent to ${userId} ${tag}`,
+        data: { build: 7 }
+      });
+
+      return { ok: true };
+    }
+  });
+
+  ctx.actions.register({
+    requiresPermission: 'ping',
+    name: 'e2e-category-cycle',
+    async executes(_ctx, { name }) {
+      const category = await ctx.categories.create(name);
+
+      await ctx.categories.update(category.id, `${name} renamed`);
+      await ctx.categories.delete(category.id);
+
+      return { ok: true };
+    }
+  });
+
+  ctx.actions.register({
+    requiresPermission: 'ping',
+    name: 'e2e-history',
+    async executes(_ctx, options) {
+      const messages = await ctx.messages.list(options);
+
+      return messages.map(({ id }) => id);
+    }
+  });
+
+  // walks every page one thread at a time, so a broken cursor shows up as a
+  // repeated or missing id
+  ctx.actions.register({
+    requiresPermission: 'ping',
+    name: 'e2e-threads',
+    async executes(_ctx, { channelId }) {
+      const ids = [];
+      let before;
+
+      for (;;) {
+        const page = await ctx.threads.list({ channelId, limit: 1, before });
+
+        if (page.length === 0) return ids;
+
+        ids.push(...page.map(({ message }) => message.id));
+        before = page.at(-1);
+      }
+    }
+  });
 };
 
 export { onLoad };

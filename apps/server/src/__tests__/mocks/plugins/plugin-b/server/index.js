@@ -698,7 +698,7 @@ const onLoad = (ctx) => {
     args: [
       { name: 'channelId', type: 'number', required: true },
       { name: 'userId', type: 'number', required: true },
-      { name: 'emoji', type: 'string', required: true }
+      { name: 'emoji', type: 'string' }
     ],
     async executes(invokerCtx, args) {
       await ctx.voice.react(args.channelId, args.userId, args.emoji);

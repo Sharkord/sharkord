@@ -35,44 +35,54 @@ const withChoices = <T extends z.ZodType<string | number>>(
 
 const buildArgSchema = (arg: TCommandArg) => {
   if (arg.type === 'number') {
-    let schema = z.coerce.number();
+    let schema = z.coerce.number({ error: 'must be a number' });
 
     if (arg.integer) {
-      schema = schema.int();
+      schema = schema.int({ error: 'must be a whole number' });
     }
 
     if (arg.min !== undefined) {
-      schema = schema.min(arg.min);
+      schema = schema.min(arg.min, { error: `must be at least ${arg.min}` });
     }
 
     if (arg.max !== undefined) {
-      schema = schema.max(arg.max);
+      schema = schema.max(arg.max, { error: `must be at most ${arg.max}` });
     }
 
     return withChoices(schema, arg.choices);
   }
 
   if (arg.type === 'boolean') {
-    return z.union([
-      z.boolean(),
-      z.enum(['true', 'false']).transform((value) => value === 'true')
-    ]);
+    return z.union(
+      [
+        z.boolean(),
+        z.enum(['true', 'false']).transform((value) => value === 'true')
+      ],
+      { error: 'must be true or false' }
+    );
   }
 
   if (PICKER_ARG_TYPES.has(arg.type)) {
-    return z.coerce.number().int().positive();
+    return z.coerce
+      .number()
+      .int()
+      .positive({ error: `must be a ${arg.type}` });
   }
 
-  if (arg.type !== 'string') return z.string();
+  let schema = z.string({ error: 'must be text' });
 
-  let schema = z.string();
+  if (arg.type !== 'string') return schema;
 
   if (arg.minLength !== undefined) {
-    schema = schema.min(arg.minLength);
+    schema = schema.min(arg.minLength, {
+      error: `must be at least ${arg.minLength} characters`
+    });
   }
 
   if (arg.maxLength !== undefined) {
-    schema = schema.max(arg.maxLength);
+    schema = schema.max(arg.maxLength, {
+      error: `must be at most ${arg.maxLength} characters`
+    });
   }
 
   return withChoices(schema, arg.choices);
@@ -178,9 +188,20 @@ const parsePluginCommandArgs = async (
 ): Promise<Record<string, unknown>> => {
   if (!args?.length) return raw;
 
-  const result = buildCommandArgsSchema(args).safeParse(
-    withDefaults(args, raw)
+  const filled = withDefaults(args, raw);
+  const missing = args.filter(
+    ({ name, required }) =>
+      required && (filled[name] === undefined || filled[name] === '')
   );
+
+  invariant(missing.length === 0, {
+    code: 'BAD_REQUEST',
+    message: `/${commandName}: ${missing
+      .map(({ name }) => `${name} is required`)
+      .join(', ')}`
+  });
+
+  const result = buildCommandArgsSchema(args).safeParse(filled);
 
   invariant(result.success, {
     code: 'BAD_REQUEST',
@@ -192,11 +213,11 @@ const parsePluginCommandArgs = async (
       .join(', ')}`
   });
 
-  const missing = await findMissingPickedIds(args, result.data, userId);
+  const notFound = await findMissingPickedIds(args, result.data, userId);
 
-  invariant(missing.length === 0, {
+  invariant(notFound.length === 0, {
     code: 'BAD_REQUEST',
-    message: `/${commandName}: ${missing
+    message: `/${commandName}: ${notFound
       .map(({ name }) => `${name} was not found`)
       .join(', ')}`
   });

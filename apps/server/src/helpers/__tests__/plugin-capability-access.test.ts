@@ -7,7 +7,11 @@ import {
 import { describe, expect, spyOn, test } from 'bun:test';
 import { setCapabilityAccess } from '../../db/queries/plugin-capabilities';
 import { pluginManager } from '../../plugins';
-import { canInvoke, canUseCapability } from '../plugin-capability-access';
+import {
+  canInvoke,
+  canUseCapability,
+  getUserIdsWithPluginPermission
+} from '../plugin-capability-access';
 
 const PLUGIN_ID = 'permission-test';
 
@@ -110,5 +114,33 @@ describe('plugin capability access', () => {
         requiresNativePermission: Permission.MANAGE_SETTINGS
       })
     ).toBe(true);
+  });
+
+  test('should narrow a list of users to the holders of a permission', async () => {
+    declare({ key: 'manage', name: 'Manage' });
+
+    expect(
+      await getUserIdsWithPluginPermission([1, 2, 5], PLUGIN_ID, 'manage')
+    ).toEqual([1]);
+
+    await setCapabilityAccess(
+      PLUGIN_ID,
+      PluginCapabilityType.PERMISSION,
+      'manage',
+      PluginCapabilityMode.RESTRICTED,
+      [4]
+    );
+
+    expect(
+      await getUserIdsWithPluginPermission([1, 2, 5], PLUGIN_ID, 'manage')
+    ).toEqual([1, 5]);
+  });
+
+  test('should refuse to look up holders of an undeclared permission', async () => {
+    declare({ key: 'manage', name: 'Manage' });
+
+    expect(
+      getUserIdsWithPluginPermission([1], PLUGIN_ID, 'missing')
+    ).rejects.toThrow("Permission 'missing' is not registered.");
   });
 });

@@ -118,7 +118,7 @@ export type TListMessagesOptions = TReadAsUserOptions & {
   before?: number;
   /** a message id to page forwards from, oldest first. not with `before` */
   after?: number;
-  /** only the replies in this thread */
+  /** only the replies in this thread. without it, replies are listed too */
   parentMessageId?: number;
   /** only messages this user wrote */
   authorId?: number;
@@ -1062,12 +1062,8 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
   };
 
   /**
-   * Threads are messages with replies. Read a thread's replies with
-   * `messages.list({ channelId, parentMessageId })`.
-   */
-  /**
    * Native notifications, shown by the user's own Sharkord the same way
-   * `useNotify` shows them, so a plugin with no client code can notify too.
+   * `useNotify` shows them, so a plugin can notify without any client logic.
    * The user's notification settings, an admin's restriction on this plugin
    * and the per-plugin rate limit all apply. Only users who are online get
    * them: there is no delivery later. A click opens Sharkord, and reaches your
@@ -1080,6 +1076,10 @@ export interface PluginContext<C extends TPluginContract = TPluginContract> {
     ): Promise<void>;
   };
 
+  /**
+   * Threads are messages with replies. Read a thread's replies with
+   * `messages.list({ channelId, parentMessageId })`.
+   */
   threads: {
     /**
      * The channel's threads, latest reply first, at most 100 at a time.

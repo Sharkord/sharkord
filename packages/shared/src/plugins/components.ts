@@ -20,7 +20,7 @@ export enum PluginSlot {
   VOICE_PARTICIPANT_CONTEXT_MENU = 'voice_participant_context_menu',
   /** actions for a message attachment. */
   ATTACHMENT_CONTEXT_MENU = 'attachment_context_menu',
-  /** controls access to the named Background export while connected. */
+  /** controls access to the named Background export while connected or reconnecting. */
   BACKGROUND = 'background',
   /** beside the author of the first message in a group. */
   MESSAGE_AUTHOR = 'message_author',
@@ -266,7 +266,7 @@ export type TPluginSlots = TPluginContextMenus & {
   ]?: TPluginReactComponent<TPluginSlotProps[S]>[];
 };
 
-/** runs hooks while connected. Export it as Background and return null. */
+/** runs hooks while connected or reconnecting. Export it as Background and return null. */
 export type TPluginBackground = () => null;
 
 export type TPluginSlotRequirements = Partial<

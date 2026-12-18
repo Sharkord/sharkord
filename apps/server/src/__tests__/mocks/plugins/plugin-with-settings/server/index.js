@@ -1,6 +1,8 @@
 let pluginSettings = null;
 
 const onLoad = async (ctx) => {
+  ctx.ui.enable();
+
   pluginSettings = await ctx.settings.register([
     {
       key: 'greeting',

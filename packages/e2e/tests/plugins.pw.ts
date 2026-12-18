@@ -862,7 +862,7 @@ test('background follows component access independently of visible slots', async
   await expect(instance).toHaveCount(1);
 });
 
-test('background stops during reconnect and mounts again after joining', async ({
+test('background stays mounted through a reconnect and hears it drop and come back', async ({
   page
 }) => {
   let socket: WebSocketRoute | undefined;
@@ -876,9 +876,11 @@ test('background stops during reconnect and mounts again after joining', async (
   const instance = background(page);
   await expect(instance).toHaveCount(1);
 
+  const before = await instance.getAttribute('data-background-id');
+
   await socket!.close({ code: DisconnectCode.SERVER_SHUTDOWN });
-  await expect(instance).toHaveCount(0);
-  await expect(instance).toHaveCount(1);
+  await expect(instance).toHaveAttribute('data-connection', 'lost,restored');
+  await expect(instance).toHaveAttribute('data-background-id', before!);
 });
 
 test('plugin link previews share native expansion, hiding and fallback behavior', async ({
@@ -1661,4 +1663,305 @@ test('a public setting reaches other users as soon as it is saved', async ({
       await expect(shown).toHaveText(greeting);
     }
   );
+});
+
+test('a sensitive command argument stays masked in the chip and in plugin events', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openChannel(page, 'General');
+
+  await page.evaluate(() =>
+    window.__SHARKORD_STORE__.actions.sendMessage(
+      1,
+      '/e2e-login "release bot" s3cret-token'
+    )
+  );
+
+  const message = messageByText(page, 'e2e-login').last();
+
+  await expect(message).toContainText('Completed');
+  await expect(message).toContainText('****');
+  await expect(message).not.toContainText('s3cret-token');
+
+  const reported = await page.evaluate(() =>
+    window.__SHARKORD_STORE__.actions.executePluginAction(
+      'e2e-plugin',
+      'e2e-sign-in-text'
+    )
+  );
+
+  expect(reported).toBe('/e2e-login "release bot" ****');
+});
+
+test('disabling a plugin stops the command it is running', async ({ page }) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openChannel(page, 'General');
+
+  await page.evaluate(() =>
+    window.__SHARKORD_STORE__.actions.sendMessage(1, '/e2e-wait')
+  );
+
+  const message = messageByText(page, 'e2e-wait').last();
+
+  // the server starts the command before it announces the message, so a
+  // visible message is a running command
+  await expect(message).toBeVisible();
+
+  await openServerSettings(page);
+  await settingsEntry(page, 'Plugins').click();
+
+  const toggle = pluginToggle(page, 'E2E Plugin');
+
+  await toggle.click();
+  await expect(background(page)).toHaveCount(0);
+  await toggle.click();
+  await expect(background(page)).toHaveCount(1);
+  await page.keyboard.press('Escape');
+
+  // the command never ends on its own and times out only after 30 seconds, so
+  // failing within the default expect timeout is the abort on unload
+  await expect(message).toContainText('Failed');
+});
+
+test('a plugin being disabled never renders without its settings', async ({
+  page,
+  browser
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openServerSettings(page);
+  await settingsEntry(page, 'Plugins').click();
+
+  const toggle = pluginToggle(page, 'E2E Plugin');
+
+  await withSecondClient(
+    browser,
+    MODERATOR.identity,
+    MODERATOR.password,
+    async (member) => {
+      const shown = member.getByTestId('e2e-plugin-greeting');
+
+      await expect(shown).toBeVisible();
+
+      // every text the greeting ever renders, including the last one before
+      // it unmounts, which the assertions below would be too late to see. a
+      // string, as this package is typed without the dom
+      await member.evaluate(`
+        window.__rendered = [];
+
+        new MutationObserver(() => {
+          const element = document.querySelector(
+            '[data-testid="e2e-plugin-greeting"]'
+          );
+
+          if (element) {
+            window.__rendered.push(element.textContent ?? '');
+          }
+        }).observe(document.body, {
+          subtree: true,
+          childList: true,
+          characterData: true
+        });
+      `);
+
+      await toggle.click();
+      await expect(shown).toHaveCount(0);
+      await toggle.click();
+      await expect(shown).toBeVisible();
+
+      const rendered = await member.evaluate(
+        () => (window as unknown as Record<string, string[]>).__rendered
+      );
+
+      expect(rendered).not.toContain('undefined');
+    }
+  );
+});
+
+test('a plugin pages a thread forward and walks every thread once', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openChannel(page, 'General');
+
+  const token = `history ${Date.now()}`;
+
+  await sendMessage(page, token);
+
+  const parentId = Number(
+    await page
+      .locator('[data-message-id]')
+      .filter({ hasText: token })
+      .getAttribute('data-message-id')
+  );
+
+  // a thread rather than the channel, so messages other specs send into General
+  // cannot land between the replies
+  await page.evaluate(async (parentMessageId) => {
+    const { actions } = window.__SHARKORD_STORE__;
+
+    for (const reply of ['first', 'second', 'third']) {
+      await actions.sendMessage(1, reply, { parentMessageId });
+    }
+  }, parentId);
+
+  const history = (options: Record<string, number>) =>
+    page.evaluate(
+      (payload) =>
+        window.__SHARKORD_STORE__.actions.executePluginAction<number[]>(
+          'e2e-plugin',
+          'e2e-history',
+          payload
+        ),
+      { channelId: 1, parentMessageId: parentId, ...options }
+    );
+
+  const newestFirst = await history({ limit: 10 });
+
+  expect(newestFirst).toHaveLength(3);
+
+  const [oldest, ...rest] = [...newestFirst].reverse();
+
+  expect(await history({ after: oldest! })).toEqual(rest);
+
+  const threads = await page.evaluate(() =>
+    window.__SHARKORD_STORE__.actions.executePluginAction<number[]>(
+      'e2e-plugin',
+      'e2e-threads',
+      { channelId: 1 }
+    )
+  );
+
+  expect(threads.filter((id) => id === parentId)).toHaveLength(1);
+  expect(new Set(threads).size).toBe(threads.length);
+});
+
+test('a deleted thread reply tells mounted plugins which thread it left', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await openChannel(page, 'General');
+
+  const token = `deleted reply ${Date.now()}`;
+
+  await sendMessage(page, token);
+
+  const parentId = Number(
+    await page
+      .locator('[data-message-id]')
+      .filter({ hasText: token })
+      .getAttribute('data-message-id')
+  );
+
+  const replyId = await page.evaluate(async (parentMessageId) => {
+    const { actions } = window.__SHARKORD_STORE__;
+
+    await actions.sendMessage(1, 'about to go', { parentMessageId });
+
+    const [reply] = await actions.executePluginAction<number[]>(
+      'e2e-plugin',
+      'e2e-history',
+      { channelId: 1, parentMessageId, limit: 1 }
+    );
+
+    await actions.deleteMessage(reply!);
+
+    return reply!;
+  }, parentId);
+
+  await expect(background(page)).toHaveAttribute(
+    'data-deleted',
+    `${replyId} in ${parentId}`
+  );
+});
+
+test('category changes reach mounted plugin components in order', async ({
+  page
+}) => {
+  await loginAs(page, OWNER.identity, OWNER.password);
+  await expect(background(page)).toHaveCount(1);
+
+  const name = `Cat ${Date.now().toString().slice(-8)}`;
+
+  await page.evaluate(
+    (category) =>
+      window.__SHARKORD_STORE__.actions.executePluginAction(
+        'e2e-plugin',
+        'e2e-category-cycle',
+        { name: category }
+      ),
+    name
+  );
+
+  // other specs create categories in parallel, so their events may sit between
+  // these three
+  await expect(background(page)).toHaveAttribute(
+    'data-category-events',
+    new RegExp(
+      `created ${name},(?:.*,)?updated ${name} renamed,(?:.*,)?deleted`
+    )
+  );
+});
+
+test('a plugin notification reaches only the user it was sent to', async ({
+  page
+}) => {
+  // headless chromium cannot show a system notification, so a stand-in records
+  // what would have been shown. plugin notifications are opt in on the web
+  await page.addInitScript(() => {
+    const target = window as unknown as Record<string, unknown>;
+    const shown: string[] = [];
+
+    class StandIn {
+      static permission = 'granted';
+
+      static requestPermission = async () => 'granted';
+
+      constructor(title: string, options?: { body?: string }) {
+        shown.push(`${title}: ${options?.body}`);
+      }
+
+      close() {
+        // nothing to close
+      }
+    }
+
+    localStorage.setItem('sharkord-notify-plugins', 'true');
+    target.__shown = shown;
+    target.Notification = StandIn;
+  });
+
+  await loginAs(page, MODERATOR.identity, MODERATOR.password);
+  await expect(background(page)).toHaveCount(1);
+
+  // the same user may be signed in elsewhere in a parallel run, so this run
+  // only counts the notifications it tagged
+  const tag = `run ${Date.now()}`;
+
+  const shown = async () => {
+    const all = await page.evaluate(
+      () => (window as unknown as { __shown: string[] }).__shown
+    );
+
+    return all.filter((text) => text.endsWith(tag));
+  };
+
+  const notify = (userId: number) =>
+    page.evaluate(
+      (payload) =>
+        window.__SHARKORD_STORE__.actions.executePluginAction(
+          'e2e-plugin',
+          'e2e-notify',
+          payload
+        ),
+      { userId, tag }
+    );
+
+  // the owner is user 1 and offline here, the moderator is user 5
+  await notify(1);
+  await notify(5);
+
+  await expect
+    .poll(shown)
+    .toEqual([`E2E Plugin: Build finished: Sent to 5 ${tag}`]);
 });

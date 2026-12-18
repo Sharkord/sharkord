@@ -9,7 +9,8 @@ type TCommandArgBase = {
   description?: string;
   required?: boolean;
   /**
-   * Masks the value in the rendered chip and server activity log.
+   * Masks the value in the rendered chip, the server activity log and the
+   * message events other plugins receive.
    * For passwords and tokens. It hides the value from onlookers, not from the
    * server.
    */

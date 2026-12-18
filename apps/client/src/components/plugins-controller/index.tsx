@@ -1,6 +1,6 @@
 import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
 import { setPluginsLoading, updatePluginUi } from '@/features/app/actions';
-import { useIsConnected } from '@/features/server/hooks';
+import { useIsConnected, useIsReconnecting } from '@/features/server/hooks';
 import { processPluginComponents } from '@/features/server/plugins/actions';
 import { connectedSelector } from '@/features/server/selectors';
 import { store } from '@/features/store';
@@ -13,6 +13,7 @@ import { ThemeProviderContext } from '../theme-provider/context';
 
 const PluginsController = memo(() => {
   const connected = useIsConnected();
+  const reconnecting = useIsReconnecting();
   const { i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? i18n.language;
   const { resolvedTheme } = useContext(ThemeProviderContext);
@@ -50,7 +51,7 @@ const PluginsController = memo(() => {
     fetchPlugins();
   }, [fetchPlugins]);
 
-  if (!connected) return null;
+  if (!connected && !reconnecting) return null;
 
   return (
     <div hidden>

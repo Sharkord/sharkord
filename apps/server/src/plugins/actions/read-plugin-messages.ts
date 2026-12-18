@@ -34,7 +34,8 @@ const SEARCH_RESULTS_LIMIT = 25;
 const resolveMessageCursor = async (
   pluginId: string,
   messageId: number | undefined,
-  userId?: number
+  userId?: number,
+  channelId?: number
 ): Promise<TMessagesCursor | undefined> => {
   if (messageId === undefined) return undefined;
 
@@ -51,6 +52,7 @@ const resolveMessageCursor = async (
 
   const visible =
     !!message &&
+    (channelId === undefined || message.channelId === channelId) &&
     (await canPluginSeeChannel(pluginId, message.channelId, userId));
 
   invariant(message && visible, {
@@ -84,8 +86,8 @@ const listPluginMessages = async (
   if (!(await canPluginSeeChannel(pluginId, channelId, userId))) return [];
 
   const [beforeCursor, afterCursor] = await Promise.all([
-    resolveMessageCursor(pluginId, before, userId),
-    resolveMessageCursor(pluginId, after, userId)
+    resolveMessageCursor(pluginId, before, userId, channelId),
+    resolveMessageCursor(pluginId, after, userId, channelId)
   ]);
   const safeLimit = Math.min(
     Math.max(Math.trunc(limit) || 1, 1),

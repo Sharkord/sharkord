@@ -92,9 +92,11 @@ const joinMessagesWithRelations = async (
   } = settings;
 
   const getMetadata = (metadata: TMessage['metadata']) => {
-    if (!enableLinkPreviews) return null;
+    if (!enableLinkPreviews || !metadata) return null;
 
-    return storageMediaProxyEnabled ? proxyMessageMetadata(metadata) : metadata;
+    const entries = metadata.filter(Boolean);
+
+    return storageMediaProxyEnabled ? proxyMessageMetadata(entries) : entries;
   };
 
   const [fileRows, reactionRows, replyToMap] = await Promise.all([

@@ -75,6 +75,58 @@ describe('messages router', () => {
     expect(embedMessage?.metadata).toEqual(stored!.metadata);
   });
 
+  test('should drop the empty previews older versions stored', async () => {
+    const stored = await tdb
+      .select({ metadata: messages.metadata })
+      .from(messages)
+      .where(eq(messages.id, 3))
+      .get();
+
+    await tdb
+      .update(messages)
+      .set({ metadata: [null, ...stored!.metadata!, null] as never })
+      .where(eq(messages.id, 3));
+
+    await tdb.update(settings).set({ storageMediaProxyEnabled: false });
+
+    const { caller } = await initTest(1);
+
+    const { messages: page } = await caller.messages.get({
+      channelId: 1,
+      cursor: null,
+      limit: 50
+    });
+
+    const embedMessage = page.find(({ id }) => id === 3);
+
+    expect(embedMessage?.metadata).toEqual(stored!.metadata);
+  });
+
+  test('should drop the empty previews behind the media proxy too', async () => {
+    const stored = await tdb
+      .select({ metadata: messages.metadata })
+      .from(messages)
+      .where(eq(messages.id, 3))
+      .get();
+
+    await tdb
+      .update(messages)
+      .set({ metadata: [null, ...stored!.metadata!] as never })
+      .where(eq(messages.id, 3));
+
+    const { caller } = await initTest(1);
+
+    const { messages: page } = await caller.messages.get({
+      channelId: 1,
+      cursor: null,
+      limit: 50
+    });
+
+    const embedMessage = page.find(({ id }) => id === 3);
+
+    expect(embedMessage?.metadata).toHaveLength(stored!.metadata!.length);
+  });
+
   test('should hide stored previews while link previews are off', async () => {
     await tdb.update(settings).set({ enableLinkPreviews: false });
 

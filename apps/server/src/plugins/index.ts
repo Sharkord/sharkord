@@ -353,9 +353,9 @@ class PluginManager {
   };
 
   public getPluginIdsWithComponents = (): string[] =>
-    Array.from(this.loadedPlugins.keys()).filter((pluginId) =>
-      this.pluginsWithUi.has(pluginId)
-    );
+    Array.from(this.loadedPlugins.keys())
+      .filter((pluginId) => this.pluginsWithUi.has(pluginId))
+      .sort();
 
   // the only thing a command chip needs off the manifest, and it is on the hot
   // path of every command sent in chat

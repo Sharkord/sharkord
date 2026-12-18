@@ -75,7 +75,7 @@ const ChatAction = ({ channelId, parentMessageId }) => {
     const { actions } = window.__SHARKORD_STORE__;
 
     if (parentMessageId) {
-      return actions.sendMessage(channelId, `Plugin reply to ${target}`, parentMessageId);
+      return actions.sendMessage(channelId, `Plugin reply to ${target}`, { parentMessageId });
     }
 
     return actions.sendMessage(channelId, `Plugin post to ${target}`);
@@ -451,6 +451,21 @@ export const Background = () => {
   usePush(({ value }) => {
     dataset.backgroundPush = value;
   });
+
+  useClientEvent('message:deleted', ({ messageId, parentMessageId }) => {
+    dataset.deleted = `${messageId} in ${parentMessageId}`;
+  });
+
+  // appended rather than replaced, so a test sees every event and their order
+  const append = (key, value) => {
+    dataset[key] = dataset[key] ? `${dataset[key]},${value}` : value;
+  };
+
+  useClientEvent('category:created', ({ name }) => append('categoryEvents', `created ${name}`));
+  useClientEvent('category:updated', ({ name }) => append('categoryEvents', `updated ${name}`));
+  useClientEvent('category:deleted', () => append('categoryEvents', 'deleted'));
+  useClientEvent('connection:lost', () => append('connection', 'lost'));
+  useClientEvent('connection:restored', () => append('connection', 'restored'));
 
   React.useEffect(() => {
     dataset.backgroundId = crypto.randomUUID();

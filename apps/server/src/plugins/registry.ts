@@ -4,7 +4,11 @@ import {
   type TInvokerContext
 } from '@sharkord/shared';
 import { TRPCError } from '@trpc/server';
-import { withAbortableTimeout, withTimeout } from './execution-timeout';
+import {
+  PluginTimeoutError,
+  withAbortableTimeout,
+  withTimeout
+} from './execution-timeout';
 import type { PluginLogger } from './plugin-logger';
 import type { PluginStateStore } from './plugin-state-store';
 
@@ -179,6 +183,13 @@ class PluginRegistry<TDefinition extends TExecutableDefinition> {
         'error',
         `Error executing ${this.kind} '${name}': ${getErrorMessage(error)}`
       );
+
+      if (error instanceof PluginTimeoutError) {
+        throw new TRPCError({
+          code: 'TIMEOUT',
+          message: `The ${this.kind} took too long to respond.`
+        });
+      }
 
       throw error;
     }

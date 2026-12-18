@@ -73,7 +73,7 @@ describe('PluginRegistry', () => {
   });
 
   test('should abort the signal of an execution that times out', async () => {
-    const { registry } = await createRegistry();
+    const { registry, logged } = await createRegistry();
     let signal: AbortSignal | undefined;
 
     registry.register('plugin-a', {
@@ -87,9 +87,12 @@ describe('PluginRegistry', () => {
 
     await expect(
       registry.execute('plugin-a', 'slow', invokerCtx, {})
-    ).rejects.toThrow('exceeded timeout');
+    ).rejects.toThrow('The action took too long to respond.');
 
     expect(signal?.aborted).toBe(true);
+    expect(logged().some((line) => line.includes('exceeded timeout'))).toBe(
+      true
+    );
   });
 
   test('should abort a running execution when its plugin unloads', async () => {

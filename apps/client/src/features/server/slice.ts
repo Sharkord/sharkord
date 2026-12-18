@@ -984,6 +984,17 @@ export const serverSlice = createSlice({
     // PLUGINS ------------------------------------------------------------
 
     setPluginsMetadata: (state, action: PayloadAction<TPluginMetadata[]>) => {
+      const activeIds = new Set(action.payload.map(({ pluginId }) => pluginId));
+
+      for (const { pluginId } of state.pluginsMetadata) {
+        if (activeIds.has(pluginId)) continue;
+
+        delete state.pluginComponents[pluginId];
+        delete state.pluginPages[pluginId];
+        delete state.pluginMessageComponents[pluginId];
+        delete state.pluginTabs[pluginId];
+      }
+
       state.pluginsMetadata = action.payload;
     },
     setPluginCommands: (state, action: PayloadAction<TCommandsMapByPlugin>) => {

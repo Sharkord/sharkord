@@ -527,6 +527,16 @@ export { onLoad, onUnload };
         'plugin-b'
       );
     });
+
+    test('should list plugins in the same order whatever order they loaded in', async () => {
+      await pluginManager.load('plugin-with-settings');
+      await pluginManager.load('plugin-b');
+
+      expect(pluginManager.getPluginIdsWithComponents()).toEqual([
+        'plugin-b',
+        'plugin-with-settings'
+      ]);
+    });
   });
 
   describe('plugin data directory', () => {
@@ -1919,6 +1929,17 @@ export { onLoad, onUnload };
         'Message not found'
       );
       await expect(list({ after: 999999 })).rejects.toThrow(
+        'Message not found'
+      );
+    });
+
+    test('should refuse a cursor from another channel', async () => {
+      const elsewhere = await sendAsUser(1, RESTRICTED_CHANNEL_ID);
+
+      await expect(list({ after: elsewhere })).rejects.toThrow(
+        'Message not found'
+      );
+      await expect(list({ before: elsewhere })).rejects.toThrow(
         'Message not found'
       );
     });

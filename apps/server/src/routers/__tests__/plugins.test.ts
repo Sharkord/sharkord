@@ -1292,13 +1292,14 @@ describe('plugins router', () => {
       const chip = await runInChat('<p>/echo-args abc true</p>');
 
       expect(chip).toContain('data-status="failed"');
-      expect(chip).toContain('count');
+      expect(chip).toContain('/echo-args: count must be a number');
     });
 
     test('should refuse a missing required argument', async () => {
       const chip = await runInChat('<p>/echo-args</p>');
 
       expect(chip).toContain('data-status="failed"');
+      expect(chip).toContain('/echo-args: count is required, flag is required');
     });
 
     test('should coerce api arguments the same way', async () => {
@@ -1318,11 +1319,16 @@ describe('plugins router', () => {
     test('should refuse an argument of the wrong type', async () => {
       await expect(
         echoArgs({ count: { evil: true }, flag: true })
-      ).rejects.toThrow('count');
+      ).rejects.toThrow('count must be a number');
+      await expect(echoArgs({ count: 1, flag: 'maybe' })).rejects.toThrow(
+        'flag must be true or false'
+      );
     });
 
     test('should refuse a missing required argument from the api', async () => {
-      await expect(echoArgs({ flag: true })).rejects.toThrow('count');
+      await expect(echoArgs({ flag: true })).rejects.toThrow(
+        '/echo-args: count is required'
+      );
     });
 
     test('should drop an argument the command never declared', async () => {
@@ -1420,14 +1426,24 @@ describe('plugins router', () => {
     });
 
     test('should refuse numbers outside the limits or with decimals', async () => {
-      await expect(run({ count: 0 })).rejects.toThrow('count');
-      await expect(run({ count: 101 })).rejects.toThrow('count');
-      await expect(run({ count: 1.5 })).rejects.toThrow('count');
+      await expect(run({ count: 0 })).rejects.toThrow(
+        'count must be at least 1'
+      );
+      await expect(run({ count: 101 })).rejects.toThrow(
+        'count must be at most 100'
+      );
+      await expect(run({ count: 1.5 })).rejects.toThrow(
+        'count must be a whole number'
+      );
     });
 
     test('should refuse text outside the length limits', async () => {
-      await expect(run({ reason: 'ab' })).rejects.toThrow('reason');
-      await expect(run({ reason: 'x'.repeat(21) })).rejects.toThrow('reason');
+      await expect(run({ reason: 'ab' })).rejects.toThrow(
+        'reason must be at least 3 characters'
+      );
+      await expect(run({ reason: 'x'.repeat(21) })).rejects.toThrow(
+        'reason must be at most 20 characters'
+      );
     });
 
     test('should read picker ids typed in chat', async () => {
@@ -2637,6 +2653,12 @@ describe('plugins router', () => {
 
       expect(category!.name).toBe('Tickets');
       expect(result.count).toBe(3);
+    });
+
+    test('should explain a category name that is too long in plain words', async () => {
+      await expect(
+        run('make-category', { name: 'x'.repeat(33) })
+      ).rejects.toThrow(/^Too big: expected string to have <=32 characters$/);
     });
 
     test('should delete a category and its channels', async () => {

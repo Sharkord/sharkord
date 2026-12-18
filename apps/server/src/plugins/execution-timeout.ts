@@ -4,6 +4,8 @@ const EVENT_HANDLER_TIMEOUT_MS = 10_000;
 const HOOK_EXECUTION_TIMEOUT_MS = 30_000;
 const LIFECYCLE_TIMEOUT_MS = 30_000;
 
+class PluginTimeoutError extends Error {}
+
 const withTimeout = async <T>(
   task: Promise<T>,
   timeoutMs: number,
@@ -15,7 +17,7 @@ const withTimeout = async <T>(
   const timeoutPromise = new Promise<never>((_, reject) => {
     timeoutHandle = setTimeout(() => {
       onTimeout?.();
-      reject(new Error(timeoutMessage));
+      reject(new PluginTimeoutError(timeoutMessage));
     }, timeoutMs);
   });
 
@@ -53,6 +55,7 @@ export {
   EVENT_HANDLER_TIMEOUT_MS,
   HOOK_EXECUTION_TIMEOUT_MS,
   LIFECYCLE_TIMEOUT_MS,
+  PluginTimeoutError,
   withAbortableTimeout,
   withTimeout
 };
