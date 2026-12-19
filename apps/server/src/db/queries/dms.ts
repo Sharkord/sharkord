@@ -210,34 +210,18 @@ const getPluginDirectMessage = async (userId: number, pluginId: string) =>
     .limit(1)
     .get();
 
-const getDirectMessagePluginId = async (
-  channelId: number
-): Promise<string | null> => {
-  const dm = await db
-    .select({ pluginId: directMessages.pluginId })
-    .from(directMessages)
-    .where(eq(directMessages.channelId, channelId))
-    .limit(1)
-    .get();
-
-  return dm?.pluginId ?? null;
-};
-
-const getPluginConversation = async (channelId: number) => {
-  const dm = await db
+const getChannelDirectMessage = async (channelId: number) =>
+  db
     .select({
+      isDm: channels.isDm,
       pluginId: directMessages.pluginId,
       userId: directMessages.userOneId
     })
-    .from(directMessages)
-    .where(eq(directMessages.channelId, channelId))
+    .from(channels)
+    .leftJoin(directMessages, eq(directMessages.channelId, channels.id))
+    .where(eq(channels.id, channelId))
     .limit(1)
     .get();
-
-  if (!dm?.pluginId) return undefined;
-
-  return { pluginId: dm.pluginId, userId: dm.userId };
-};
 
 type TPluginConversationsOptions = {
   limit: number;
@@ -297,13 +281,12 @@ const getPluginConversations = async (
 
 export {
   assertDmChannel,
+  getChannelDirectMessage,
   getClosedAtKey,
   getDirectMessageChannel,
   getDirectMessageChannelIdsForUser,
   getDirectMessageChannelParticipantIds,
   getDirectMessageConversations,
-  getDirectMessagePluginId,
-  getPluginConversation,
   getPluginConversations,
   getPluginDirectMessage,
   isDirectMessageChannel,

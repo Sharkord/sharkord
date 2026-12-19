@@ -15,6 +15,7 @@ import {
   updateCategory
 } from '../../helpers/categories';
 import {
+  assertChannelPermissionTarget,
   clearChannelPermissions,
   setChannelPermissions,
   type TChannelPermissionTarget
@@ -47,11 +48,14 @@ const deletePluginChannel = (channelId: number) =>
 const reorderPluginChannels = (categoryId: number, channelIds: number[]) =>
   reorderChannels(categoryId, channelIds, PLUGIN_ACTOR);
 
-const setPluginChannelPermissions = (
+const setPluginChannelPermissions = async (
   channelId: number,
   target: TChannelPermissionTarget,
   permissions: ChannelPermission[]
-) => setChannelPermissions(channelId, target, permissions, PLUGIN_ACTOR);
+) => {
+  await assertChannelPermissionTarget(channelId, target, 'update');
+  await setChannelPermissions(channelId, target, permissions, PLUGIN_ACTOR);
+};
 
 type TOverrideRow = { permission: string; allow: boolean };
 
@@ -106,10 +110,13 @@ const getPluginChannelPermissions = async (
   };
 };
 
-const clearPluginChannelPermissions = (
+const clearPluginChannelPermissions = async (
   channelId: number,
   target: TChannelPermissionTarget
-) => clearChannelPermissions(channelId, target, PLUGIN_ACTOR);
+) => {
+  await assertChannelPermissionTarget(channelId, target, 'delete');
+  await clearChannelPermissions(channelId, target, PLUGIN_ACTOR);
+};
 
 const createPluginCategory = (name: string): Promise<TCategory> =>
   createCategory(name, PLUGIN_ACTOR);

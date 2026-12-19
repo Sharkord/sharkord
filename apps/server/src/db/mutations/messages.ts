@@ -59,9 +59,15 @@ const deleteMessages = async (deleted: TDeletableMessage[]) => {
 
   for (const [parentMessageId, channelId] of threads) {
     publishReplyCount(parentMessageId, channelId);
-    // a deleted reply may have been unread, or the mention that made a badge red
-    await refreshThreadFollowers(parentMessageId, channelId);
   }
+
+  // a deleted reply may have been unread, or the mention that made a badge red
+  await refreshThreadFollowers(
+    Array.from(threads, ([parentMessageId, channelId]) => ({
+      parentMessageId,
+      channelId
+    }))
+  );
 
   const events = deleted.map(({ id, channelId, parentMessageId }) => ({
     channelId,

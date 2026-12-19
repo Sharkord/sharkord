@@ -29,6 +29,7 @@ import * as publishers from '../../db/publishers';
 import * as channelQueries from '../../db/queries/channels';
 import {
   files,
+  messageFiles,
   messages,
   pluginData,
   settings,
@@ -41,6 +42,7 @@ import { getPluginDataPath } from '../../helpers/plugin-paths';
 import { pubsub } from '../../utils/pubsub';
 import { handleSocketClose, trackUserSocket } from '../../utils/wss';
 import { deletePluginMessage } from '../actions/delete-plugin-message';
+import { sendPluginDirectMessage } from '../actions/send-plugin-direct-message';
 import { eventBus } from '../event-bus';
 import { withTimeout } from '../execution-timeout';
 
@@ -3074,6 +3076,40 @@ export { onLoad, onUnload };
       const savedContent = await fs.readFile(savedPath, 'utf-8');
 
       expect(savedContent).toBe('original content\nmodified by plugin');
+
+      await fs.unlink(savedPath);
+    });
+
+    test('should keep a file a plugin sends in its own dm from other plugins', async () => {
+      await Promise.all([
+        pluginManager.load('plugin-before-file-save'),
+        pluginManager.load('plugin-message-actions')
+      ]);
+
+      const { messageId } = await sendPluginDirectMessage(
+        'plugin-message-actions',
+        2,
+        'a private file',
+        {
+          files: [
+            {
+              name: 'private.txt',
+              data: new TextEncoder().encode('private content')
+            }
+          ]
+        }
+      );
+
+      const saved = await tdb
+        .select({ name: files.name })
+        .from(messageFiles)
+        .innerJoin(files, eq(files.id, messageFiles.fileId))
+        .where(eq(messageFiles.messageId, messageId))
+        .get();
+
+      const savedPath = path.join(PUBLIC_PATH, saved!.name);
+
+      expect(await fs.readFile(savedPath, 'utf-8')).toBe('private content');
 
       await fs.unlink(savedPath);
     });

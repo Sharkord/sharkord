@@ -396,6 +396,8 @@ describe('plugins router', () => {
     expect((result as Record<string, string>).message).toBe('Hello World');
   });
 
+  // an unknown name gets the same answer as a forbidden one, so nobody can
+  // probe which commands and actions a plugin has
   test('should throw when command does not exist', async () => {
     const { caller } = await initTest();
 
@@ -407,7 +409,7 @@ describe('plugins router', () => {
         commandName: 'nonexistent',
         args: {}
       })
-    ).rejects.toThrow('not found');
+    ).rejects.toThrow('You do not have access to this command.');
   });
 
   test('should throw when plugin is not loaded', async () => {
@@ -419,7 +421,7 @@ describe('plugins router', () => {
         commandName: 'sum',
         args: { a: 1, b: 2 }
       })
-    ).rejects.toThrow('not found');
+    ).rejects.toThrow('You do not have access to this command.');
   });
 
   test('should execute command without args', async () => {
@@ -527,7 +529,7 @@ describe('plugins router', () => {
         actionName: 'nonexistent',
         payload: {}
       })
-    ).rejects.toThrow('not found');
+    ).rejects.toThrow('You do not have access to this action.');
   });
 
   test('should throw when user lacks permissions', async () => {
@@ -4905,6 +4907,36 @@ describe('plugins router', () => {
       await expect(runSum(MODERATOR_USER)).rejects.toThrow(
         'do not have access'
       );
+    });
+
+    test('should not tell a role without a grant which commands and actions exist', async () => {
+      await restrict('sum', [MEMBER_ROLE]);
+      await restrict('sum-action', [MEMBER_ROLE]);
+
+      const { caller } = await initTest(MODERATOR_USER);
+
+      await expect(runSum(MODERATOR_USER)).rejects.toThrow(
+        'You do not have access to this command.'
+      );
+      await expect(
+        caller.plugins.executeCommand({
+          pluginId: 'plugin-b',
+          commandName: 'no-such-command'
+        })
+      ).rejects.toThrow('You do not have access to this command.');
+      await expect(
+        caller.plugins.executeAction({
+          pluginId: 'plugin-b',
+          actionName: 'sum',
+          payload: { a: 1, b: 2 }
+        })
+      ).rejects.toThrow('You do not have access to this action.');
+      await expect(
+        caller.plugins.executeAction({
+          pluginId: 'plugin-b',
+          actionName: 'no-such-action'
+        })
+      ).rejects.toThrow('You do not have access to this action.');
     });
 
     test('a denied slash command is rejected before storing its arguments', async () => {

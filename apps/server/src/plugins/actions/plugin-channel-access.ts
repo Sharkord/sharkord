@@ -2,10 +2,7 @@ import { ChannelPermission } from '@sharkord/shared';
 import { eq } from 'drizzle-orm';
 import { db } from '../../db';
 import { channelUserCan, getChannelsForUser } from '../../db/queries/channels';
-import {
-  getDirectMessagePluginId,
-  isDirectMessageChannel
-} from '../../db/queries/dms';
+import { getChannelDirectMessage } from '../../db/queries/dms';
 import { users } from '../../db/schema';
 import { loadMessage } from '../../helpers/load-message-for-write';
 import { invariant } from '../../utils/invariant';
@@ -42,12 +39,9 @@ const canPluginSeeChannel = async (
   channelId: number,
   userId?: number
 ) => {
-  const [isDm, dmPluginId] = await Promise.all([
-    isDirectMessageChannel(channelId),
-    getDirectMessagePluginId(channelId)
-  ]);
+  const dm = await getChannelDirectMessage(channelId);
 
-  if (isDm && dmPluginId !== pluginId) return false;
+  if (dm?.isDm && dm.pluginId !== pluginId) return false;
   if (userId === undefined) return true;
 
   return canUserSeeChannel(userId, channelId);

@@ -360,7 +360,7 @@ export interface EventPayloads {
     /** the thread the message was a reply in, `null` outside one */
     parentMessageId: number | null;
   };
-  /** a message got its first reply, from a user or a plugin */
+  /** a message got its first reply, from a user or a plugin. fires again when a thread whose replies were all deleted gets a new one */
   'thread:created': {
     parentMessageId: number;
     channelId: number;

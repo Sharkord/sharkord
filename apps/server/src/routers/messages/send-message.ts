@@ -20,10 +20,7 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db';
 import { publishMessage, publishReplyCount } from '../../db/publishers';
-import {
-  assertDmChannel,
-  getDirectMessagePluginId
-} from '../../db/queries/dms';
+import { assertDmChannel, getChannelDirectMessage } from '../../db/queries/dms';
 import { getSettings } from '../../db/queries/server';
 import { messageFiles, messages } from '../../db/schema';
 import { fileManager } from '../../helpers/file-manager';
@@ -125,9 +122,13 @@ const sendMessageRoute = protectedProcedure
 
     const { storageMaxFilesPerMessage, enablePlugins } = settings;
 
-    const dmPluginId = isDmChannel
-      ? await getDirectMessagePluginId(input.channelId)
-      : null;
+    let dmPluginId: string | null = null;
+
+    if (isDmChannel) {
+      const dm = await getChannelDirectMessage(input.channelId);
+
+      dmPluginId = dm?.pluginId ?? null;
+    }
 
     if (dmPluginId) {
       await ctx.needsPermission(Permission.USE_PLUGINS);

@@ -121,8 +121,6 @@ const setChannelPermissions = async (
   permissions: ChannelPermission[],
   actorId: number | null
 ): Promise<void> => {
-  await assertChannelPermissionTarget(channelId, target, 'update');
-
   const createdAt = Date.now();
   const rows = allPermissions.map((permission) => ({
     channelId,
@@ -172,8 +170,6 @@ const clearChannelPermissions = async (
   target: TChannelPermissionTarget,
   actorId: number | null
 ): Promise<void> => {
-  await assertChannelPermissionTarget(channelId, target, 'delete');
-
   await applyAccessChange(channelId, () => {
     db.transaction((tx) => {
       deleteTargetPermissions(tx, channelId, target);

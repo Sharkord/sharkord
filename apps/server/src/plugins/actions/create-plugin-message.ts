@@ -1,4 +1,5 @@
 import {
+  FileSaveType,
   getPlainTextFromHtml,
   isEmptyMessage,
   type TPluginMessageComponent
@@ -7,7 +8,7 @@ import { eq } from 'drizzle-orm';
 import { pluginManager } from '..';
 import { db } from '../../db';
 import { publishMessage, publishReplyCount } from '../../db/publishers';
-import { getPluginConversation } from '../../db/queries/dms';
+import { getChannelDirectMessage } from '../../db/queries/dms';
 import { getSettings } from '../../db/queries/server';
 import { channels, messageFiles, messages } from '../../db/schema';
 import { fileManager } from '../../helpers/file-manager';
@@ -66,9 +67,9 @@ const createPluginMessage = async (
   });
 
   if (channel.isDm) {
-    const conversation = await getPluginConversation(channelId);
+    const conversation = await getChannelDirectMessage(channelId);
 
-    invariant(conversation?.pluginId === pluginId, {
+    invariant(conversation?.pluginId === pluginId && conversation.userId, {
       code: 'FORBIDDEN',
       message: 'Plugins can only send to their own direct messages.'
     });
@@ -150,7 +151,8 @@ const createPluginMessage = async (
     const saved = await fileManager.savePluginFile(
       pluginId,
       file.name,
-      file.data
+      file.data,
+      channel.isDm ? undefined : FileSaveType.MESSAGE
     );
 
     fileIds.push(saved.id);
