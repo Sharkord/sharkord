@@ -49,7 +49,7 @@ const setOrCreateMeta = (name: string, content: string) => {
   el.content = content;
 };
 
-const setOrCreateLink = (rel: string, href: string) => {
+const setOrCreateLink = (rel: string, href: string, type = '') => {
   let el = document.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
 
   if (!el) {
@@ -59,6 +59,7 @@ const setOrCreateLink = (rel: string, href: string) => {
   }
 
   el.href = href;
+  el.type = type;
 };
 
 const applyServerBranding = (info: TServerInfo) => {
@@ -66,17 +67,19 @@ const applyServerBranding = (info: TServerInfo) => {
 
   const serverUrl = getServerUrl();
   let logoUrl = `${serverUrl}/favicon.ico`;
+  let logoType = 'image/x-icon';
   let touchIconUrl = `${serverUrl}/icon-192.png`;
 
   if (info.logo) {
     logoUrl = getFileUrl(info.logo);
+    logoType = info.logo.mimeType;
 
     if (info.logo.mimeType !== 'image/svg+xml') {
       touchIconUrl = logoUrl;
     }
   }
 
-  setOrCreateLink('icon', logoUrl);
+  setOrCreateLink('icon', logoUrl, logoType);
   setOrCreateLink('apple-touch-icon', touchIconUrl);
   setOrCreateMeta('apple-mobile-web-app-title', info.name);
 };
@@ -110,6 +113,15 @@ export const loadApp = async () => {
   setInfo(info);
   applyServerBranding(info);
   setAppLoading(false);
+};
+
+export const refreshServerBranding = async () => {
+  const info = await fetchServerInfo();
+
+  if (!info) return;
+
+  setInfo(info);
+  applyServerBranding(info);
 };
 
 export const setModViewOpen = (isOpen: boolean, userId?: number) =>
