@@ -4,6 +4,7 @@ import { getTRPCClient } from '@/lib/trpc';
 import { cn } from '@/lib/utils';
 import {
   getTrpcError,
+  TestId,
   type TFile,
   type TJoinedMessageReaction
 } from '@sharkord/shared';
@@ -79,6 +80,8 @@ const Reaction = memo(
           size="sm"
           variant="outline"
           onClick={handleClick}
+          data-testid={TestId.MESSAGE_REACTION}
+          data-reacted={isUserReacted}
           className={cn(
             'flex items-center gap-1 h-9',
             isUserReacted ? 'border-border' : 'border-none'

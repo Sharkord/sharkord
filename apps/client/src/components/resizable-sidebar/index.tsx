@@ -56,6 +56,7 @@ const ResizableSidebar = memo(
         style={{
           width: isOpen ? `${width}px` : '0px'
         }}
+        data-open={isOpen}
         {...props}
       >
         {isOpen && (

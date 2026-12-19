@@ -2,6 +2,7 @@ import { ResizableSidebar } from '@/components/resizable-sidebar';
 import { closeThreadSidebar } from '@/features/app/actions';
 import { useThreadSidebar } from '@/features/app/hooks';
 import { LocalStorageKey } from '@/helpers/storage';
+import { TestId } from '@sharkord/shared';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ThreadContent } from './thread-content';
@@ -46,6 +47,7 @@ const ThreadSidebar = memo(({ isOpen }: TThreadSidebarProps) => {
       edge="left"
       isOpen={isOpen}
       fullscreenBelowLg
+      data-testid={TestId.SIDE_PANEL}
     >
       <ThreadContentWrapper />
     </ResizableSidebar>
