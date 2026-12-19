@@ -1026,7 +1026,32 @@ describe('others router', () => {
       });
     });
 
-    test('should refuse to read the limits without MANAGE_SETTINGS', async () => {
+    test('should allow MANAGE_RATE_LIMITS without MANAGE_SETTINGS', async () => {
+      const { caller: owner } = await initTest(1);
+
+      await owner.roles.update({
+        roleId: 2,
+        name: 'Member',
+        color: '#ffffff',
+        permissions: [Permission.MANAGE_RATE_LIMITS],
+        storageQuotaOverrideEnabled: false,
+        storageSpaceQuota: 0
+      });
+
+      const { caller } = await initTest(2);
+      const rateLimits = withOverride(RateLimiter.SEARCH, 3);
+
+      await caller.others.updateRateLimits(rateLimits);
+
+      const { rateLimits: served } = await caller.others.getRateLimits();
+
+      expect(served).toEqual(rateLimits);
+      await expect(caller.others.getSettings()).rejects.toThrow(
+        'Insufficient permissions'
+      );
+    });
+
+    test('should refuse to read the limits without MANAGE_RATE_LIMITS', async () => {
       const { caller } = await initTest(2);
 
       await expect(caller.others.getRateLimits()).rejects.toThrow(
@@ -1034,7 +1059,7 @@ describe('others router', () => {
       );
     });
 
-    test('should refuse to update the limits without MANAGE_SETTINGS', async () => {
+    test('should refuse to update the limits without MANAGE_RATE_LIMITS', async () => {
       const { caller } = await initTest(2);
 
       await expect(

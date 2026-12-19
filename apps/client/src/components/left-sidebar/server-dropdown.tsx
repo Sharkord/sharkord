@@ -28,6 +28,7 @@ const ServerDropdownMenu = memo(() => {
   const serverSettingsPermissions = useMemo(
     () => [
       Permission.MANAGE_SETTINGS,
+      Permission.MANAGE_RATE_LIMITS,
       Permission.MANAGE_ROLES,
       Permission.MANAGE_EMOJIS,
       Permission.MANAGE_STORAGE,
