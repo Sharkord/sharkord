@@ -45,5 +45,10 @@ export enum TestId {
   INSTALLED_PLUGIN_ITEM = 'installed-plugin-item',
   PLUGIN_CAPABILITY_ROW = 'plugin-capability-row',
   CATEGORY_ADD_CHANNEL = 'category-add-channel',
-  CATEGORY_MENU_DELETE = 'category-menu-delete'
+  CATEGORY_MENU_DELETE = 'category-menu-delete',
+
+  RECONNECTING_OVERLAY = 'reconnecting-overlay',
+  SIDE_PANEL = 'side-panel',
+  MESSAGE_REACTION = 'message-reaction',
+  FILE_CARD = 'file-card'
 }
