@@ -12,6 +12,7 @@ import {
   Resolution,
   ScreenContentHint,
   ScreenCursor,
+  ScreenDegradationPreference,
   VideoCodec,
   type TDeviceSettings
 } from '@/types';
@@ -49,7 +50,8 @@ const getDefaultDeviceSettings = (): TDeviceSettings => ({
   screenCodec: isDesktopApp() ? VideoCodec.H264 : VideoCodec.AUTO,
   screenBitrate: DEFAULT_BITRATE,
   screenCursor: ScreenCursor.ALWAYS,
-  screenContentHint: ScreenContentHint.DETAIL
+  screenContentHint: ScreenContentHint.DETAIL,
+  screenDegradationPreference: ScreenDegradationPreference.AUTO
 });
 
 const resolveDeviceId = (

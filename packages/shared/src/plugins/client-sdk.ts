@@ -176,6 +176,7 @@ export type TPluginMessageActions = {
 export type TUserSettingsTab =
   | 'profile'
   | 'devices'
+  | 'screen-sharing'
   | 'hotkeys'
   | 'password'
   | 'sessions'

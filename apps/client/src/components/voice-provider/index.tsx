@@ -31,7 +31,11 @@ import { releaseStalePictureInPicture } from '@/helpers/picture-in-picture';
 import { registerVoiceDebugSource } from '@/helpers/voice-debug';
 import { useScreenShareSupport } from '@/hooks/use-screen-share-support';
 import { getTRPCClient } from '@/lib/trpc';
-import { NoiseSuppression, type TStreamQuality } from '@/types';
+import {
+  NoiseSuppression,
+  ScreenDegradationPreference,
+  type TStreamQuality
+} from '@/types';
 import {
   DEFAULT_BITRATE,
   getErrorMessage,
@@ -1251,6 +1255,29 @@ const VoiceProvider = memo(({ children }: TVoiceProviderProps) => {
             producerId: localScreenShareProducer.current?.id,
             simulcast: !!simulcastCodec
           });
+
+          const { screenDegradationPreference } = screenSettings;
+          const screenRtpSender = localScreenShareProducer.current?.rtpSender;
+
+          if (
+            screenRtpSender &&
+            screenDegradationPreference !== ScreenDegradationPreference.AUTO
+          ) {
+            try {
+              const parameters = screenRtpSender.getParameters();
+
+              await screenRtpSender.setParameters({
+                ...parameters,
+                degradationPreference: screenDegradationPreference
+              });
+            } catch (error) {
+              // firefox and safari reject or ignore it, the browser default then applies
+              voiceLogger.warn('screen: degradation preference not applied', {
+                preference: screenDegradationPreference,
+                error: getErrorMessage(error)
+              });
+            }
+          }
 
           setScreenShareProducer(localScreenShareProducer.current);
 
