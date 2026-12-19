@@ -12,8 +12,11 @@ const NO_MODIFIERS = {
   metaKey: false
 };
 
-const keyboard = (code: string, modifiers: Partial<typeof NO_MODIFIERS> = {}) =>
-  ({ code, ...NO_MODIFIERS, ...modifiers }) as KeyboardEvent;
+const keyboard = (
+  code: string,
+  modifiers: Partial<typeof NO_MODIFIERS> = {},
+  keyCode = 0
+) => ({ code, keyCode, ...NO_MODIFIERS, ...modifiers }) as KeyboardEvent;
 
 describe('combo', () => {
   it('builds keyboard combos from the physical key with ordered modifiers', () => {
@@ -29,6 +32,21 @@ describe('combo', () => {
     expect(comboFromKeyboardEvent(keyboard('ShiftLeft'))).toBeUndefined();
     expect(comboFromKeyboardEvent(keyboard('MetaRight'))).toBeUndefined();
     expect(comboFromKeyboardEvent(keyboard(''))).toBeUndefined();
+    expect(comboFromKeyboardEvent(keyboard('Unidentified'))).toBeUndefined();
+  });
+
+  it('keeps extra keys without a code as Unknown keyCode combos', () => {
+    expect(comboFromKeyboardEvent(keyboard('', {}, 16))).toBeUndefined();
+    expect(
+      comboFromKeyboardEvent(keyboard('Unidentified', {}, 17))
+    ).toBeUndefined();
+    expect(comboFromKeyboardEvent(keyboard('', {}, 168))).toBe('Unknown168');
+    expect(comboFromKeyboardEvent(keyboard('Unidentified', {}, 168))).toBe(
+      'Unknown168'
+    );
+    expect(comboFromKeyboardEvent(keyboard('', { ctrlKey: true }, 168))).toBe(
+      'ctrl+Unknown168'
+    );
   });
 
   it('formats combos for display', () => {
