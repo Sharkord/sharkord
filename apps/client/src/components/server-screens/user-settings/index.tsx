@@ -13,6 +13,7 @@ import {
   KeyRound,
   MonitorSmartphone,
   Package,
+  ScreenShare,
   SlidersHorizontal,
   Trash2,
   User
@@ -28,6 +29,7 @@ import { Notifications } from './notifications';
 import { Others } from './others';
 import { Password } from './password';
 import { Profile } from './profile';
+import { ScreenSharing } from './screen-sharing';
 import { Sessions } from './sessions';
 
 type TUserSettingsProps = TServerScreenBaseProps & {
@@ -67,6 +69,12 @@ const UserSettings = memo(({ close, initialTab }: TUserSettingsProps) => {
         label: t('devicesTab'),
         icon: Headphones,
         content: <Devices />
+      },
+      {
+        id: 'screen-sharing',
+        label: t('screenSharingTab'),
+        icon: ScreenShare,
+        content: <ScreenSharing />
       },
       {
         id: 'hotkeys',
