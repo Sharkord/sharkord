@@ -35,7 +35,7 @@ const executeCommandRoute = protectedProcedure
       ),
       {
         code: 'FORBIDDEN',
-        message: `You do not have access to this command.`
+        message: 'This command is not available.'
       }
     );
 

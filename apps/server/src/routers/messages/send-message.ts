@@ -214,7 +214,7 @@ const sendMessageRoute = protectedProcedure
 
         invariant(canRunCommand, {
           code: 'FORBIDDEN',
-          message: 'You do not have access to this command.'
+          message: 'This command is not available.'
         });
 
         const argsObject: Record<string, unknown> = {};

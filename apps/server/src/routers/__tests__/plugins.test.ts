@@ -409,7 +409,7 @@ describe('plugins router', () => {
         commandName: 'nonexistent',
         args: {}
       })
-    ).rejects.toThrow('You do not have access to this command.');
+    ).rejects.toThrow('This command is not available.');
   });
 
   test('should throw when plugin is not loaded', async () => {
@@ -421,7 +421,7 @@ describe('plugins router', () => {
         commandName: 'sum',
         args: { a: 1, b: 2 }
       })
-    ).rejects.toThrow('You do not have access to this command.');
+    ).rejects.toThrow('This command is not available.');
   });
 
   test('should execute command without args', async () => {
@@ -529,7 +529,7 @@ describe('plugins router', () => {
         actionName: 'nonexistent',
         payload: {}
       })
-    ).rejects.toThrow('You do not have access to this action.');
+    ).rejects.toThrow('This action is not available.');
   });
 
   test('should throw when user lacks permissions', async () => {
@@ -4904,9 +4904,7 @@ describe('plugins router', () => {
     test('should deny a restricted command to a role without a grant', async () => {
       await restrict('sum', [MEMBER_ROLE]);
 
-      await expect(runSum(MODERATOR_USER)).rejects.toThrow(
-        'do not have access'
-      );
+      await expect(runSum(MODERATOR_USER)).rejects.toThrow('is not available');
     });
 
     test('should not tell a role without a grant which commands and actions exist', async () => {
@@ -4916,27 +4914,27 @@ describe('plugins router', () => {
       const { caller } = await initTest(MODERATOR_USER);
 
       await expect(runSum(MODERATOR_USER)).rejects.toThrow(
-        'You do not have access to this command.'
+        'This command is not available.'
       );
       await expect(
         caller.plugins.executeCommand({
           pluginId: 'plugin-b',
           commandName: 'no-such-command'
         })
-      ).rejects.toThrow('You do not have access to this command.');
+      ).rejects.toThrow('This command is not available.');
       await expect(
         caller.plugins.executeAction({
           pluginId: 'plugin-b',
           actionName: 'sum',
           payload: { a: 1, b: 2 }
         })
-      ).rejects.toThrow('You do not have access to this action.');
+      ).rejects.toThrow('This action is not available.');
       await expect(
         caller.plugins.executeAction({
           pluginId: 'plugin-b',
           actionName: 'no-such-action'
         })
-      ).rejects.toThrow('You do not have access to this action.');
+      ).rejects.toThrow('This action is not available.');
     });
 
     test('a denied slash command is rejected before storing its arguments', async () => {
@@ -4956,7 +4954,7 @@ describe('plugins router', () => {
           content: '<p>/sum 2 3</p>',
           files: []
         })
-      ).rejects.toThrow('You do not have access to this command.');
+      ).rejects.toThrow('This command is not available.');
 
       const result = await caller.messages.get({
         channelId: 1,
@@ -4977,9 +4975,7 @@ describe('plugins router', () => {
     test('should deny a restricted command with no roles at all', async () => {
       await restrict('sum', []);
 
-      await expect(runSum(MODERATOR_USER)).rejects.toThrow(
-        'do not have access'
-      );
+      await expect(runSum(MODERATOR_USER)).rejects.toThrow('is not available');
     });
 
     test('should never lock out the owner', async () => {
@@ -5007,7 +5003,7 @@ describe('plugins router', () => {
           actionName: 'multiply',
           payload: { a: 2, b: 3 }
         })
-      ).rejects.toThrow('do not have access');
+      ).rejects.toThrow('is not available');
     });
 
     test('should go back to public when the mode is reset', async () => {
@@ -5146,7 +5142,7 @@ describe('plugins router', () => {
 
         await expect(
           runCommand('plugin-b', 'sum', MODERATOR_USER)
-        ).rejects.toThrow('do not have access');
+        ).rejects.toThrow('is not available');
         expect(
           await runCommand('plugin-b', 'test-command', MODERATOR_USER, {
             message: 'hi'
@@ -5162,7 +5158,7 @@ describe('plugins router', () => {
 
         await expect(
           runCommand('plugin-b', 'sum', MODERATOR_USER)
-        ).rejects.toThrow('do not have access');
+        ).rejects.toThrow('is not available');
         expect(
           await runCommand('plugin-a', 'sum', MODERATOR_USER)
         ).toBeDefined();
@@ -5231,7 +5227,7 @@ describe('plugins router', () => {
 
         await expect(
           runCommand('plugin-b', 'sum', MODERATOR_USER)
-        ).rejects.toThrow('do not have access');
+        ).rejects.toThrow('is not available');
       });
 
       test('should deny a user who loses the granted role', async () => {
@@ -5292,7 +5288,7 @@ describe('plugins router', () => {
 
       test('should deny a declared command to a user without the permission', async () => {
         await expect(runAdminSum(MODERATOR_USER)).rejects.toThrow(
-          'do not have access'
+          'is not available'
         );
       });
 
@@ -5326,7 +5322,7 @@ describe('plugins router', () => {
         await restrict('admin-sum', [MODERATOR_ROLE]);
 
         await expect(runAdminSum(MODERATOR_USER)).rejects.toThrow(
-          'do not have access'
+          'is not available'
         );
       });
 
@@ -5339,7 +5335,7 @@ describe('plugins router', () => {
 
         await restrict('admin-sum', []);
         await expect(runAdminSum(MODERATOR_USER)).rejects.toThrow(
-          'do not have access'
+          'is not available'
         );
 
         const { caller } = await initTest();
@@ -5695,7 +5691,7 @@ describe('plugins router', () => {
               actionName: 'admin-multiply',
               payload: { a: 2, b: 3 }
             })
-          ).rejects.toThrow('do not have access');
+          ).rejects.toThrow('is not available');
         });
       });
     });

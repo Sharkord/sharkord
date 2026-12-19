@@ -34,7 +34,7 @@ const executeActionRoute = protectedProcedure
       ),
       {
         code: 'FORBIDDEN',
-        message: `You do not have access to this action.`
+        message: 'This action is not available.'
       }
     );
 
