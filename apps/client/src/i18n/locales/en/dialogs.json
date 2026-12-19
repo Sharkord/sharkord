@@ -152,5 +152,7 @@
   "serverWizardMediaProxyDisable": "Embedded media loads straight from the original site, which can see the IP address of everyone who views it.",
   "serverWizardDoneTitle": "{{serverName}} is ready!",
   "serverWizardDoneDesc": "Welcome to Sharkord. Your server is set up, invite your friends and enjoy!",
-  "serverWizardDoneButton": "Let's go"
+  "serverWizardDoneButton": "Let's go",
+  "resetCodeTitle": "Password Reset Code",
+  "resetCodeDesc": "Share this code privately with {{name}}. They can use it once under \"Forgot password?\" on the login screen until {{time}}."
 }

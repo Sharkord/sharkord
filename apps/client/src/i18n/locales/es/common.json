@@ -170,5 +170,8 @@
   "pickerNone": "Ninguno",
   "pickerSearch": "Buscar...",
   "pickerEmpty": "Sin resultados",
-  "pickerUnknown": "Desconocido"
+  "pickerUnknown": "Desconocido",
+  "copy": "Copiar",
+  "download": "Descargar",
+  "recoveryCodeCopied": "Código copiado al portapapeles"
 }

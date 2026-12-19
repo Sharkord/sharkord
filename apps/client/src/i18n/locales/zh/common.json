@@ -170,5 +170,8 @@
   "pickerNone": "无",
   "pickerSearch": "搜索...",
   "pickerEmpty": "无结果",
-  "pickerUnknown": "未知"
+  "pickerUnknown": "未知",
+  "copy": "复制",
+  "download": "下载",
+  "recoveryCodeCopied": "代码已复制到剪贴板"
 }

@@ -11,6 +11,7 @@ import { Dialog } from './dialogs';
 import { ImageCropDialog } from './image-crop';
 import { PluginDialog } from './plugin';
 import { PluginInstallConfirmDialog } from './plugin-install-confirm';
+import { ResetCodeDialog } from './reset-code';
 import { ScreenShareOptionsDialog } from './screen-share-options';
 import { SearchDialog } from './search';
 import { ServerPasswordDialog } from './server-password';
@@ -42,7 +43,8 @@ const DialogsMap: any = {
   [Dialog.VOICE_DEBUG]: VoiceDebugDialog,
   [Dialog.SCREEN_SHARE_OPTIONS]: ScreenShareOptionsDialog,
   [Dialog.IMAGE_CROP]: ImageCropDialog,
-  [Dialog.SERVER_UPDATED]: ServerUpdatedDialog
+  [Dialog.SERVER_UPDATED]: ServerUpdatedDialog,
+  [Dialog.RESET_CODE]: ResetCodeDialog
 };
 
 const DialogsProvider = memo(() => {

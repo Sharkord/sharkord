@@ -784,5 +784,15 @@
   "metricsVoiceReceived": "Přijatý provoz",
   "metricsVoiceSent": "Odeslaný provoz",
   "metricsVoiceReceivedTotal": "Celkem přijato",
-  "metricsVoiceSentTotal": "Celkem odesláno"
+  "metricsVoiceSentTotal": "Celkem odesláno",
+  "recoveryCodeTitle": "Obnovovací kód",
+  "recoveryCodeDesc": "Vygenerujte kód, kterým si obnovíte heslo, pokud ho zapomenete. Nový kód nahradí ten předchozí.",
+  "generateRecoveryCodeBtn": "Vygenerovat obnovovací kód",
+  "allowRecoveryCodesLabel": "Povolit obnovovací kódy",
+  "allowRecoveryCodesDesc": "Umožní uživatelům vytvořit si osobní kód pro obnovení zapomenutého hesla. Vypnutím přestanou existující kódy fungovat, dokud volbu znovu nezapnete. Resetovací kódy vygenerované v moderátorském zobrazení fungují vždy.",
+  "resetCodeBtn": "Resetovací kód",
+  "generateResetCodeTitle": "Vygenerovat resetovací kód",
+  "generateResetCodeMsg": "Tímto vytvoříte jednorázový kód, se kterým může kdokoli nastavit nové heslo pro {{name}} a převzít účet. Sdílejte ho, až když si budete jisti, s kým mluvíte.",
+  "generateResetCodeConfirm": "Vygenerovat",
+  "failedGenerateResetCode": "Nepodařilo se vygenerovat resetovací kód"
 }

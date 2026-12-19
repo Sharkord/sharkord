@@ -25,5 +25,18 @@
   },
   "loggingInAutomatically": "正在自动登录...",
   "loadingApp": "正在加载 Sharkord",
-  "loadingPlugins": "正在加载插件"
+  "loadingPlugins": "正在加载插件",
+  "forgotPasswordLink": "忘记密码？",
+  "forgotPasswordTitle": "重置密码",
+  "forgotPasswordDesc": "输入你的恢复码或服务器管理员提供的重置码，然后设置新密码。",
+  "recoveryCodeLabel": "恢复码",
+  "newPasswordLabel": "新密码",
+  "confirmNewPasswordLabel": "确认新密码",
+  "passwordsDoNotMatch": "两次输入的密码不一致",
+  "invalidRecoveryCode": "身份或恢复码无效",
+  "resetPasswordBtn": "重置密码",
+  "backToLoginBtn": "返回登录",
+  "saveRecoveryCodeTitle": "保存你的恢复码",
+  "saveRecoveryCodeDesc": "如果你忘记了密码，可以用此恢复码设置新密码。它只会显示一次，请妥善保存。",
+  "savedRecoveryCodeBtn": "我已保存"
 }

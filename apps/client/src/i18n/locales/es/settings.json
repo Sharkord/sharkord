@@ -784,5 +784,15 @@
   "metricsVoiceReceived": "Tráfico recibido",
   "metricsVoiceSent": "Tráfico enviado",
   "metricsVoiceReceivedTotal": "Total recibido",
-  "metricsVoiceSentTotal": "Total enviado"
+  "metricsVoiceSentTotal": "Total enviado",
+  "recoveryCodeTitle": "Código de recuperación",
+  "recoveryCodeDesc": "Genera un código que te permite restablecer tu contraseña si la olvidas. Un código nuevo reemplaza al anterior.",
+  "generateRecoveryCodeBtn": "Generar código de recuperación",
+  "allowRecoveryCodesLabel": "Permitir códigos de recuperación",
+  "allowRecoveryCodesDesc": "Permite a los usuarios crear un código personal para restablecer una contraseña olvidada. Al desactivarlo, los códigos existentes dejan de funcionar hasta que se vuelva a activar. Los códigos de restablecimiento generados desde la vista de moderación siempre funcionan.",
+  "resetCodeBtn": "Código de restablecimiento",
+  "generateResetCodeTitle": "Generar código de restablecimiento",
+  "generateResetCodeMsg": "Esto crea un código de un solo uso que permite a quien lo tenga establecer una nueva contraseña para {{name}} y tomar el control de la cuenta. Compártelo solo cuando estés seguro de con quién hablas.",
+  "generateResetCodeConfirm": "Generar",
+  "failedGenerateResetCode": "No se pudo generar el código de restablecimiento"
 }
