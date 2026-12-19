@@ -1,8 +1,8 @@
 import type { TFile, TPluginStorageUsage } from '@sharkord/shared';
-import { desc, eq, sql, sum } from 'drizzle-orm';
+import { desc, eq, inArray, sql, sum } from 'drizzle-orm';
 import { db } from '..';
 import { attachFileToken } from '../../helpers/files-crypto';
-import { files, messageFiles } from '../schema';
+import { files, messageFiles, messages } from '../schema';
 import { getSettings } from './server';
 
 const getExceedingOldFiles = async (newFileSize: number) => {
@@ -68,14 +68,17 @@ const getExceedingOldFiles = async (newFileSize: number) => {
   return filesToDelete;
 };
 
-const getFilesByMessageId = async (messageId: number): Promise<TFile[]> =>
+const getFilesByMessageIds = async (messageIds: number[]): Promise<TFile[]> =>
   db
     .select()
     .from(messageFiles)
     .innerJoin(files, eq(messageFiles.fileId, files.id))
-    .where(eq(messageFiles.messageId, messageId))
+    .where(inArray(messageFiles.messageId, messageIds))
     .all()
     .map((row) => row.files);
+
+const getFilesByMessageId = async (messageId: number): Promise<TFile[]> =>
+  getFilesByMessageIds([messageId]);
 
 const getFileNameById = async (fileId: number) =>
   db
@@ -84,6 +87,20 @@ const getFileNameById = async (fileId: number) =>
     .where(eq(files.id, fileId))
     .limit(1)
     .get();
+
+const getFileMessageChannelId = async (
+  fileId: number
+): Promise<number | undefined> => {
+  const row = await db
+    .select({ channelId: messages.channelId })
+    .from(messageFiles)
+    .innerJoin(messages, eq(messages.id, messageFiles.messageId))
+    .where(eq(messageFiles.fileId, fileId))
+    .limit(1)
+    .get();
+
+  return row?.channelId;
+};
 
 const getFilesByUserId = async (
   userId: number,
@@ -213,8 +230,10 @@ const isAssetFile = async (fileId: number): Promise<boolean> => {
 
 export {
   getExceedingOldFiles,
+  getFileMessageChannelId,
   getFileNameById,
   getFilesByMessageId,
+  getFilesByMessageIds,
   getFilesByUserId,
   getOrphanedFileIds,
   getStorageUsageByPlugin,

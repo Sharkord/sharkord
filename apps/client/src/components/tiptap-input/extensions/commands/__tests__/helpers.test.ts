@@ -43,4 +43,17 @@ describe('serializePluginCommandText', () => {
       })
     ).toBe('/toggle true');
   });
+
+  test('should send a picked id as is', () => {
+    expect(
+      serializePluginCommandText(
+        'warn',
+        [
+          { name: 'target', type: 'user' },
+          { name: 'room', type: 'channel' }
+        ],
+        { target: '2', room: '7' }
+      )
+    ).toBe('/warn 2 7');
+  });
 });

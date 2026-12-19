@@ -8,20 +8,21 @@ import {
 import chalk from 'chalk';
 import { eq } from 'drizzle-orm';
 import http from 'http';
-import jwt from 'jsonwebtoken';
 import z from 'zod';
 import { db } from '../db';
 import { createUser } from '../db/mutations/users';
 import { publishUser } from '../db/publishers';
 import { isInviteValid } from '../db/queries/invites';
-import { getServerToken, getSettings } from '../db/queries/server';
+import { getSettings } from '../db/queries/server';
 import { getUserByIdentity } from '../db/queries/users';
 import { users } from '../db/schema';
 import { getWsInfo } from '../helpers/get-ws-info';
 import { getIpBlockKey } from '../helpers/network';
 import { isLocalLoginDisabled } from '../helpers/oidc/settings';
 import { getLoginLockout, getRateLimit } from '../helpers/rate-limits';
+import { issueRecoveryCode } from '../helpers/recovery-codes';
 import { safeCompare } from '../helpers/safe-compare';
+import { signUserToken } from '../helpers/sign-user-token';
 import { logger } from '../logger';
 import { pluginManager } from '../plugins';
 import { runHook } from '../plugins/run-hook';
@@ -150,6 +151,8 @@ const loginRouteHandler = async (
 
   if (!allowed) return;
 
+  let recoveryCode: string | undefined;
+
   if (!existingUser) {
     let inviteRoleId: number | null = null;
 
@@ -186,6 +189,13 @@ const loginRouteHandler = async (
 
     // published only once the registration transaction has committed
     publishUser(registeredUserId, 'create');
+
+    if (settings.allowRecoveryCodes) {
+      ({ code: recoveryCode } = await issueRecoveryCode(
+        registeredUserId,
+        'personal'
+      ));
+    }
 
     if (usedInviteCode) {
       enqueueActivityLog({
@@ -243,16 +253,10 @@ const loginRouteHandler = async (
     );
   }
 
-  const token = jwt.sign(
-    { userId: existingUser.id, tokenVersion: existingUser.tokenVersion },
-    await getServerToken(),
-    {
-      expiresIn: '604800s' // 7 days
-    }
-  );
+  const token = await signUserToken(existingUser.id, existingUser.tokenVersion);
 
   res.writeHead(200, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify({ success: true, token }));
+  res.end(JSON.stringify({ success: true, token, recoveryCode }));
 
   return res;
 };

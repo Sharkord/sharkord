@@ -1,12 +1,13 @@
+import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
 import { useCurrentVoiceChannelId } from '@/features/server/channels/hooks';
 import { useChannelCan } from '@/features/server/hooks';
 import { useOwnPublicUser } from '@/features/server/users/hooks';
 import { useVoice } from '@/features/server/voice/hooks';
 import { cn } from '@/lib/utils';
-import { ChannelPermission } from '@sharkord/shared';
+import { ChannelPermission, PluginSlot } from '@sharkord/shared';
 import { Button } from '@sharkord/ui';
 import { HeadphoneOff, Headphones, Mic, MicOff } from 'lucide-react';
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UserAvatar } from '../user-avatar';
 import { UserPopover } from '../user-popover';
@@ -15,6 +16,11 @@ import { SettingsButton } from './settings-button';
 const UserControl = memo(() => {
   const { t } = useTranslation('sidebar');
   const ownPublicUser = useOwnPublicUser();
+  const userId = ownPublicUser?.id;
+  const pluginProps = useMemo(
+    () => (userId === undefined ? undefined : { userId }),
+    [userId]
+  );
   const currentVoiceChannelId = useCurrentVoiceChannelId();
   const { ownVoiceState, toggleMic, toggleSound } = useVoice();
   const channelCan = useChannelCan(currentVoiceChannelId);
@@ -48,6 +54,11 @@ const UserControl = memo(() => {
           </div>
         </div>
       </UserPopover>
+
+      <PluginSlotRenderer
+        slotId={PluginSlot.USER_CONTROLS}
+        props={pluginProps}
+      />
 
       <div className="flex items-center space-x-0.5">
         <Button

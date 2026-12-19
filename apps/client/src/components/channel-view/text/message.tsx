@@ -1,3 +1,5 @@
+import { PluginMenu } from '@/components/context-menus/plugin-menu';
+import { usePluginMenu } from '@/components/context-menus/use-plugin-menu';
 import { useCan } from '@/features/server/hooks';
 import {
   useIsOwnUser,
@@ -9,6 +11,7 @@ import { cn } from '@/lib/utils';
 import {
   hasMention,
   Permission,
+  PluginSlot,
   TestId,
   type TJoinedMessage
 } from '@sharkord/shared';
@@ -92,6 +95,13 @@ const Message = memo(
       []
     );
 
+    const target = useMemo(
+      () => ({ messageId: message.id, channelId: message.channelId }),
+      [message.id, message.channelId]
+    );
+
+    const menu = usePluginMenu(PluginSlot.MESSAGE_CONTEXT_MENU, target);
+
     const handleLongPress = useCallback(() => setIsTouchOpen(true), []);
 
     const longPressHandlers = useLongPress(handleLongPress);
@@ -116,57 +126,58 @@ const Message = memo(
     }, [editingMessageId, message.id, onEditComplete]);
 
     return (
-      <div
-        className={cn(
-          'min-w-0 flex-1 ml-1 relative hover:bg-secondary/50 rounded-md px-1 py-0.5 group',
-          isActiveThread && 'bg-primary/10',
-          isMentioned && 'border-primary bg-primary/5',
-          isInlineReplyTarget && 'ring-1 ring-primary/50 bg-primary/10',
-          isTouchOpen && 'select-none [-webkit-touch-callout:none]'
-        )}
-        data-testid={TestId.MESSAGE_ITEM}
-        data-message-id={message.id}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-        onContextMenu={handleContextMenu}
-        ref={messageRef}
-        {...longPressHandlers}
-      >
-        {!isEditing ? (
-          <>
-            <MessageRenderer
-              message={message}
-              disableFiles={disableFiles}
-              disableReactions={disableReactions}
-            />
-            {!isThreadReply && replyCount > 0 && (
-              <ThreadRepliesButton
-                messageId={message.id}
-                channelId={message.channelId}
-                replyCount={replyCount}
-                replyUserIds={message.replyUserIds ?? NO_REPLY_USER_IDS}
+      <PluginMenu menu={menu}>
+        <div
+          className={cn(
+            'min-w-0 flex-1 ml-1 relative hover:bg-secondary/50 rounded-md px-1 py-0.5 group',
+            isActiveThread && 'bg-primary/10',
+            isMentioned && 'border-primary bg-primary/5',
+            isInlineReplyTarget && 'ring-1 ring-primary/50 bg-primary/10',
+            isTouchOpen && 'select-none [-webkit-touch-callout:none]'
+          )}
+          data-testid={TestId.MESSAGE_ITEM}
+          data-message-id={message.id}
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
+          onContextMenu={handleContextMenu}
+          ref={messageRef}
+          {...longPressHandlers}
+        >
+          {!isEditing ? (
+            <>
+              <MessageRenderer
+                message={message}
+                disableFiles={disableFiles}
+                disableReactions={disableReactions}
               />
-            )}
-            {!disableActions && (isHovered || isTouchOpen) && (
-              <MessageActions
-                isTouchOpen={isTouchOpen}
-                onEdit={handleEdit}
-                canManage={canManage}
-                messageId={message.id}
-                channelId={message.channelId}
-                editable={message.editable ?? false}
-                isPinned={message.pinned ?? false}
-                disablePin={!!message.parentMessageId}
-                isThreadReply={isThreadReply}
-                onReply={handleReply}
-                onActionDone={closeTouchActions}
-              />
-            )}
-          </>
-        ) : (
-          <MessageEditInline message={message} onBlur={handleEditBlur} />
-        )}
-      </div>
+              {!isThreadReply && replyCount > 0 && (
+                <ThreadRepliesButton
+                  messageId={message.id}
+                  channelId={message.channelId}
+                  replyCount={replyCount}
+                  replyUserIds={message.replyUserIds ?? NO_REPLY_USER_IDS}
+                />
+              )}
+              {!disableActions && (isHovered || isTouchOpen) && (
+                <MessageActions
+                  isTouchOpen={isTouchOpen}
+                  onEdit={handleEdit}
+                  canManage={canManage}
+                  messageId={message.id}
+                  channelId={message.channelId}
+                  editable={message.editable ?? false}
+                  isPinned={message.pinned ?? false}
+                  parentMessageId={message.parentMessageId ?? undefined}
+                  onReply={handleReply}
+                  onActionDone={closeTouchActions}
+                />
+              )}
+            </>
+          ) : (
+            <MessageEditInline message={message} onBlur={handleEditBlur} />
+          )}
+        </div>
+      </PluginMenu>
     );
   }
 );

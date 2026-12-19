@@ -1,33 +1,36 @@
-import { useDevices } from '@/components/devices-provider/hooks/use-devices';
+import { ChannelPicker, RolePicker, UserPicker } from '@/components/pickers';
 import { store } from '@/features/store';
 import { getPluginRouteUrl } from '@/helpers/get-plugin-route-url';
 import { getSessionStorageItem, SessionStorageKey } from '@/helpers/storage';
 import { getTRPCClient } from '@/lib/trpc';
 import type { TPluginActions, TPluginStore } from '@sharkord/shared';
-import { prepareMessageHtml, UploadHeaders } from '@sharkord/shared';
+import { UploadHeaders } from '@sharkord/shared';
 import { setSelectedChannelId } from '../channels/actions';
 import { selectedChannelIdSelector } from '../channels/selectors';
 import { mapStateToPluginState } from '../selectors';
 import { sendPluginNotification } from './actions';
+import { messageActions } from './message-actions';
+import { navigationActions } from './navigation';
 import { onPluginNotificationClick } from './notification-click-registry';
 import { onPluginPush } from './push-registry';
+import { useClientEvent } from './use-client-event';
+import { usePluginAudio } from './use-plugin-audio';
 import { usePluginCanUse } from './use-plugin-can-use';
+import { usePluginComposer } from './use-plugin-composer';
+import { usePluginDialog } from './use-plugin-dialog';
 import { usePluginHotkey, usePluginHotkeyBinding } from './use-plugin-hotkey';
 import { usePluginNotificationClick } from './use-plugin-notification-click';
 import { usePluginNotify } from './use-plugin-notify';
 import { usePluginPush } from './use-plugin-push';
+import { usePluginSettings } from './use-plugin-settings';
+import { usePluginToast } from './use-plugin-toast';
 import { usePluginUserData } from './use-plugin-user-data';
+import { usePluginVoiceControls } from './use-plugin-voice-controls';
+import { usePluginVoiceDevices } from './use-plugin-voice-devices';
 
 const pluginActions: TPluginActions = {
-  sendMessage: async (channelId: number, content: string) => {
-    const trpc = getTRPCClient();
-
-    await trpc.messages.send.mutate({
-      channelId,
-      content: prepareMessageHtml(`<p>${content}</p>`),
-      files: []
-    });
-  },
+  ...navigationActions,
+  ...messageActions,
   selectChannel: (channelId: number) => {
     setSelectedChannelId(channelId);
   },
@@ -74,25 +77,31 @@ const pluginActions: TPluginActions = {
     onPluginNotificationClick(pluginId, handler)
 };
 
-const usePluginPlaybackDeviceId = () => {
-  const { devices } = useDevices();
-
-  return devices.playbackId;
-};
-
 const pluginStore: TPluginStore = {
   getState: () => mapStateToPluginState(store.getState()),
   subscribe: (listener: () => void) => store.subscribe(listener),
   actions: pluginActions,
   hooks: {
+    useClientEvent,
+    useAudio: usePluginAudio,
+    useVoiceControls: usePluginVoiceControls,
+    useVoiceDevices: usePluginVoiceDevices,
+    useComposer: usePluginComposer,
+    useDialog: usePluginDialog,
+    useToast: usePluginToast,
     useUserData: usePluginUserData,
+    useSettings: usePluginSettings,
     usePush: usePluginPush,
     useCanUse: usePluginCanUse,
-    usePlaybackDeviceId: usePluginPlaybackDeviceId,
     useHotkey: usePluginHotkey,
     useHotkeyBinding: usePluginHotkeyBinding,
     useNotify: usePluginNotify,
     useNotificationClick: usePluginNotificationClick
+  },
+  components: {
+    UserPicker,
+    ChannelPicker,
+    RolePicker
   }
 };
 

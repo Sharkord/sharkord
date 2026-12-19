@@ -53,6 +53,13 @@ export enum ScreenContentHint {
   MOTION = 'motion'
 }
 
+export enum ScreenDegradationPreference {
+  AUTO = 'auto',
+  BALANCED = 'balanced',
+  MAINTAIN_FRAMERATE = 'maintain-framerate',
+  MAINTAIN_RESOLUTION = 'maintain-resolution'
+}
+
 export enum MicMode {
   OPEN = 'open',
   PUSH_TO_TALK = 'push-to-talk'
@@ -87,6 +94,7 @@ export type TDeviceSettings = {
   screenBitrate: number;
   screenCursor: ScreenCursor;
   screenContentHint: ScreenContentHint;
+  screenDegradationPreference: ScreenDegradationPreference;
 };
 
 export type TRemoteUserStreamKinds =

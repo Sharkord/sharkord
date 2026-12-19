@@ -6,29 +6,30 @@ import type {
   TPluginHttpRouteHandler,
   TPluginHttpRouteOptions,
   TPluginSlotRequirements,
+  TSearchPluginMessagesOptions,
   UnloadPluginContext,
   UpgradePluginContext
 } from '@sharkord/plugin-sdk';
 import {
+  PluginCapabilityType,
   ServerEvents,
   StreamKind,
   type ChannelPermission,
   type Permission
 } from '@sharkord/shared';
-import path from 'path';
 import { publishVoicePresence } from '../db/publishers';
 import { channelUserCan } from '../db/queries/channels';
-import { getFileNameById } from '../db/queries/files';
-import { getMessage } from '../db/queries/messages';
 import {
   deletePluginUserData,
   getPluginUserData,
-  setPluginUserData
+  setPluginUserData,
+  updatePluginUserData
 } from '../db/queries/plugin-user-data';
 import { getRole, getRoles, userCan } from '../db/queries/roles';
+import { getPublicSettings } from '../db/queries/server';
 import { getPublicUserById, getPublicUsers } from '../db/queries/users';
 import { getPluginVoiceRuntime } from '../helpers/get-plugin-voice-runtime';
-import { PUBLIC_PATH } from '../helpers/paths';
+import { canUseCapability } from '../helpers/plugin-capability-access';
 import { updateUserProfile } from '../helpers/update-user-profile';
 import {
   disconnectVoiceUser,
@@ -41,8 +42,12 @@ import { pubsub } from '../utils/pubsub';
 import { consumeVoiceProducer } from './actions/consume-voice-producer';
 import { createPluginMessage } from './actions/create-plugin-message';
 import { createPluginWebRtcTransport } from './actions/create-plugin-webrtc-transport';
-import { deletePluginMessage } from './actions/delete-plugin-message';
+import {
+  deletePluginMessage,
+  deletePluginMessages
+} from './actions/delete-plugin-message';
 import { editPluginMessage } from './actions/edit-plugin-message';
+import { getPluginFilePath } from './actions/get-plugin-file-path';
 import {
   banPluginUser,
   kickPluginUser,
@@ -53,10 +58,18 @@ import {
   deletePluginStorage,
   getPluginStorage,
   listPluginStorageEntries,
-  setPluginStorage
+  setPluginStorage,
+  updatePluginStorage
 } from './actions/plugin-storage';
 import {
+  getPluginThread,
+  listPluginThreads,
+  setPluginThreadFollow
+} from './actions/plugin-threads';
+import {
   pushToAllPluginClients,
+  pushToChannelPluginClients,
+  pushToPermissionPluginClients,
   pushToPluginClients,
   pushToVoiceChannelPluginClients
 } from './actions/push-to-plugin-clients';
@@ -65,9 +78,16 @@ import {
   removePluginReaction
 } from './actions/react-plugin-message';
 import {
+  getPluginConversationWith,
+  listPluginConversations
+} from './actions/read-plugin-dms';
+import {
+  getPluginMessage,
   listPluginMessages,
-  type TListPluginMessagesOptions
+  searchPluginMessages
 } from './actions/read-plugin-messages';
+import { sendPluginDirectMessage } from './actions/send-plugin-direct-message';
+import { sendPluginNotification } from './actions/send-plugin-notification';
 import { sendPluginVoiceReaction } from './actions/send-plugin-voice-reaction';
 import { setPluginMessageComponents } from './actions/set-plugin-message-components';
 import {
@@ -75,15 +95,18 @@ import {
   removePluginUserRole
 } from './actions/set-plugin-user-role';
 import {
+  clearPluginChannelPermissions,
   createPluginCategory,
   createPluginChannel,
   deletePluginCategory,
   deletePluginChannel,
   getPluginCategory,
   getPluginChannel,
+  getPluginChannelPermissions,
   listPluginCategories,
   listPluginChannels,
   reorderPluginChannels,
+  setPluginChannelPermissions,
   updatePluginCategory,
   updatePluginChannel
 } from './actions/write-plugin-channels';
@@ -100,12 +123,17 @@ import { eventBus } from './event-bus';
 import type { ScopedLogger } from './plugin-logger';
 
 type TContextDependencies = {
+  signal: AbortSignal;
+  api: PluginContext['api'];
+  tasks: PluginContext['tasks'];
   pluginId: string;
   dataPath: string;
   scopedLogger: ScopedLogger;
   pluginPath: string;
+  registerPermissions: PluginContext['permissions']['register'];
   registerAction: PluginContext['actions']['register'];
   registerCommand: PluginContext['commands']['register'];
+  registerDirectMessageHandler: PluginContext['dms']['onMessage'];
   registerSettings: PluginContext['settings']['register'];
   registerBeforeFileSave: PluginContext['hooks']['onBeforeFileSave'];
   registerBeforeMessageSave: PluginContext['hooks']['onBeforeMessageSave'];
@@ -115,6 +143,7 @@ type TContextDependencies = {
   registerBeforeReaction: PluginContext['hooks']['onBeforeReaction'];
   registerBeforeProfileUpdate: PluginContext['hooks']['onBeforeProfileUpdate'];
   registerBeforeChannelDelete: PluginContext['hooks']['onBeforeChannelDelete'];
+  registerBeforeMessageDelete: PluginContext['hooks']['onBeforeMessageDelete'];
   registerHttpRoute: PluginContext['http']['register'];
   setUiEnabled: (
     enabled: boolean,
@@ -229,6 +258,15 @@ const createUnloadContext = ({
     get: async <T = unknown>(key: string) =>
       (await getPluginStorage(pluginId, key)) as T | undefined,
     set: async (key, value) => setPluginStorage(pluginId, key, value),
+    update: async <T = unknown>(
+      key: string,
+      updater: (current: T | undefined) => T | undefined
+    ) =>
+      (await updatePluginStorage(
+        pluginId,
+        key,
+        updater as (current: unknown) => unknown
+      )) as T | undefined,
     delete: async (key) => deletePluginStorage(pluginId, key),
     list: async (options) => listPluginStorageEntries(pluginId, options)
   },
@@ -254,12 +292,22 @@ const createUnloadContext = ({
     setComponents: async (messageId, components) =>
       setPluginMessageComponents(pluginId, messageId, components),
     delete: async (messageId) => deletePluginMessage({ pluginId, messageId }),
-    get: async (messageId: number) => getMessage(messageId),
-    list: async (options: TListPluginMessagesOptions) =>
-      listPluginMessages(options),
-    pin: async (messageId: number) => setPluginMessagePinned(messageId, true),
+    deleteMany: async (messageIds) =>
+      deletePluginMessages(pluginId, messageIds),
+    get: async (messageId, options) =>
+      getPluginMessage(pluginId, messageId, options),
+    list: async (options) => listPluginMessages(pluginId, options),
+    search: async (query: string, options?: TSearchPluginMessagesOptions) => {
+      const { messages } = await searchPluginMessages(pluginId, query, options);
+
+      return messages;
+    },
+    searchPage: (query: string, options?: TSearchPluginMessagesOptions) =>
+      searchPluginMessages(pluginId, query, options),
+    pin: async (messageId: number) =>
+      setPluginMessagePinned(pluginId, messageId, true),
     unpin: async (messageId: number) =>
-      setPluginMessagePinned(messageId, false),
+      setPluginMessagePinned(pluginId, messageId, false),
     react: async (messageId: number, emoji: string) =>
       addPluginReaction(pluginId, messageId, emoji),
     unreact: async (messageId: number, emoji: string) =>
@@ -271,12 +319,14 @@ const createUpgradeContext = ({
   pluginId,
   scopedLogger,
   pluginPath,
-  dataPath
+  dataPath,
+  signal
 }: Pick<
   TContextDependencies,
-  'pluginId' | 'scopedLogger' | 'pluginPath' | 'dataPath'
+  'pluginId' | 'scopedLogger' | 'pluginPath' | 'dataPath' | 'signal'
 >): UpgradePluginContext => ({
   pluginId,
+  signal,
   path: pluginPath,
   dataPath,
   logger: scopedLogger,
@@ -297,13 +347,23 @@ const createContext = (deps: TContextDependencies): PluginContext => {
 
   return {
     pluginId,
+    signal: deps.signal,
     ...createUnloadContext(deps),
+    api: deps.api,
+    tasks: deps.tasks,
     events: {
       on: (event, handler) => eventBus.register(pluginId, event, handler),
       off: (event, handler) => eventBus.unregister(pluginId, event, handler)
     },
     actions: { register: deps.registerAction },
     commands: { register: deps.registerCommand },
+    dms: {
+      onMessage: deps.registerDirectMessageHandler,
+      send: async (userId, content, options) =>
+        sendPluginDirectMessage(pluginId, userId, content, options),
+      list: async (options) => listPluginConversations(pluginId, options),
+      get: async (userId) => getPluginConversationWith(pluginId, userId)
+    },
     settings: { register: deps.registerSettings },
     hooks: {
       onBeforeFileSave: deps.registerBeforeFileSave,
@@ -313,7 +373,8 @@ const createContext = (deps: TContextDependencies): PluginContext => {
       onBeforeLogin: deps.registerBeforeLogin,
       onBeforeReaction: deps.registerBeforeReaction,
       onBeforeProfileUpdate: deps.registerBeforeProfileUpdate,
-      onBeforeChannelDelete: deps.registerBeforeChannelDelete
+      onBeforeChannelDelete: deps.registerBeforeChannelDelete,
+      onBeforeMessageDelete: deps.registerBeforeMessageDelete
     },
     http: {
       register: registerHttpRoute,
@@ -324,6 +385,26 @@ const createContext = (deps: TContextDependencies): PluginContext => {
       options: bindHttpMethod('OPTIONS')
     },
     permissions: {
+      register: deps.registerPermissions,
+      has: async (userId: number, key: string) =>
+        canUseCapability(
+          userId,
+          pluginId,
+          PluginCapabilityType.PERMISSION,
+          key
+        ),
+      requiresPermission: async (userId: number, key: string) => {
+        const allowed = await canUseCapability(
+          userId,
+          pluginId,
+          PluginCapabilityType.PERMISSION,
+          key
+        );
+
+        if (!allowed) {
+          throw new Error('Missing plugin permission.');
+        }
+      },
       userCan: async (userId: number, permission: Permission) =>
         userCan(userId, permission),
       userCanInChannel: async (
@@ -342,12 +423,29 @@ const createContext = (deps: TContextDependencies): PluginContext => {
       remove: async (userId: number, roleId: number) =>
         removePluginUserRole(userId, roleId)
     },
+    notifications: {
+      send: async (userIds, notification) =>
+        sendPluginNotification(pluginId, userIds, notification)
+    },
+    threads: {
+      list: async (options) => listPluginThreads(pluginId, options),
+      get: async (parentMessageId, options) =>
+        getPluginThread(pluginId, parentMessageId, options),
+      follow: async (parentMessageId, userId) =>
+        setPluginThreadFollow(pluginId, parentMessageId, userId, true),
+      unfollow: async (parentMessageId, userId) =>
+        setPluginThreadFollow(pluginId, parentMessageId, userId, false)
+    },
     push: {
       toUser: (userId: number, data: unknown) =>
         pushToPluginClients(pluginId, [userId], data),
       toUsers: (userIds: number[], data: unknown) =>
         pushToPluginClients(pluginId, userIds, data),
       toAll: (data: unknown) => pushToAllPluginClients(pluginId, data),
+      toChannel: async (channelId: number, data: unknown) =>
+        pushToChannelPluginClients(pluginId, channelId, data),
+      toPermission: async (permission: string, data: unknown) =>
+        pushToPermissionPluginClients(pluginId, permission, data),
       toVoiceChannel: (channelId: number, data: unknown) =>
         pushToVoiceChannelPluginClients(pluginId, channelId, data)
     },
@@ -355,6 +453,8 @@ const createContext = (deps: TContextDependencies): PluginContext => {
       get: async (userId: number) => getPluginUserData(pluginId, userId),
       set: async (userId: number, data: Record<string, unknown>) =>
         setPluginUserData(pluginId, userId, data),
+      update: async (userId, updater) =>
+        updatePluginUserData(pluginId, userId, updater),
       delete: async (userId: number) => deletePluginUserData(pluginId, userId)
     },
     users: {
@@ -368,14 +468,20 @@ const createContext = (deps: TContextDependencies): PluginContext => {
         kickPluginUser(userId, reason)
     },
     channels: {
-      list: async () => listPluginChannels(),
-      get: async (channelId: number) => getPluginChannel(channelId),
+      list: async (options) => listPluginChannels(options),
+      get: async (channelId, options) => getPluginChannel(channelId, options),
       create: async (input) => createPluginChannel(input),
       update: async (channelId, values) =>
         updatePluginChannel(channelId, values),
       delete: async (channelId) => deletePluginChannel(channelId),
       reorder: async (categoryId, channelIds) =>
-        reorderPluginChannels(categoryId, channelIds)
+        reorderPluginChannels(categoryId, channelIds),
+      getPermissions: async (channelId) =>
+        getPluginChannelPermissions(channelId),
+      setPermissions: async (channelId, target, permissions) =>
+        setPluginChannelPermissions(channelId, target, permissions),
+      clearPermissions: async (channelId, target) =>
+        clearPluginChannelPermissions(channelId, target)
     },
     invites: {
       create: async (input) => createPluginInvite(input)
@@ -385,11 +491,7 @@ const createContext = (deps: TContextDependencies): PluginContext => {
       delete: async (emojiId) => deletePluginEmoji(emojiId)
     },
     files: {
-      getPath: async (fileId: number) => {
-        const file = await getFileNameById(fileId);
-
-        return file ? path.join(PUBLIC_PATH, file.name) : undefined;
-      }
+      getPath: async (fileId: number) => getPluginFilePath(pluginId, fileId)
     },
     categories: {
       list: async () => listPluginCategories(),
@@ -398,6 +500,9 @@ const createContext = (deps: TContextDependencies): PluginContext => {
       update: async (categoryId, name) =>
         updatePluginCategory(categoryId, name),
       delete: async (categoryId) => deletePluginCategory(categoryId)
+    },
+    server: {
+      getSettings: async () => getPublicSettings()
     }
   };
 };

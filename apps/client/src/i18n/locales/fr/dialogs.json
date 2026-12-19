@@ -152,5 +152,7 @@
   "serverWizardMediaProxyDisable": "Les médias intégrés se chargent directement depuis le site d'origine, qui peut voir l'adresse IP de toute personne qui les affiche.",
   "serverWizardDoneTitle": "{{serverName}} est prêt !",
   "serverWizardDoneDesc": "Bienvenue sur Sharkord. Votre serveur est configuré, invitez vos amis et profitez-en !",
-  "serverWizardDoneButton": "C'est parti"
+  "serverWizardDoneButton": "C'est parti",
+  "resetCodeTitle": "Code de réinitialisation du mot de passe",
+  "resetCodeDesc": "Partagez ce code en privé avec {{name}}. Il pourra l'utiliser une fois via « Mot de passe oublié ? » sur l'écran de connexion jusqu'à {{time}}."
 }

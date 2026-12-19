@@ -1,3 +1,5 @@
+import { PluginMenuItems } from '@/components/context-menus/plugin-menu';
+import { usePluginMenu } from '@/components/context-menus/use-plugin-menu';
 import { ServerScreen } from '@/components/server-screens/screens';
 import {
   openVoiceChatSidebar,
@@ -9,7 +11,7 @@ import { openServerScreen } from '@/features/server-screens/actions';
 import { useChannelById } from '@/features/server/channels/hooks';
 import { useCan } from '@/features/server/hooks';
 import { getTRPCClient } from '@/lib/trpc';
-import { ChannelType, Permission } from '@sharkord/shared';
+import { ChannelType, Permission, PluginSlot } from '@sharkord/shared';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -18,7 +20,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger
 } from '@sharkord/ui';
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -31,7 +33,11 @@ const ChannelContextMenu = memo(
   ({ children, channelId }: TChannelContextMenuProps) => {
     const { t } = useTranslation('sidebar');
     const can = useCan();
+
     const channel = useChannelById(channelId);
+
+    const target = useMemo(() => ({ channelId }), [channelId]);
+    const menu = usePluginMenu(PluginSlot.CHANNEL_CONTEXT_MENU, target);
 
     const canManageChannels = can(Permission.MANAGE_CHANNELS);
     const canEditChannel = can([
@@ -102,6 +108,7 @@ const ChannelContextMenu = memo(
               {t('deleteLabel')}
             </ContextMenuItem>
           )}
+          <PluginMenuItems menu={menu} />
         </ContextMenuContent>
       </ContextMenu>
     );

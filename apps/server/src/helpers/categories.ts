@@ -9,6 +9,7 @@ import { enqueueActivityLog } from '../queues/activity-log';
 import { VoiceRuntime } from '../runtimes/voice';
 import { invariant } from '../utils/invariant';
 import { runBeforeChannelDeleteHook } from './channels';
+import { parseInput } from './parse-input';
 
 const zCategoryName = z.string().min(1).max(32);
 
@@ -16,7 +17,7 @@ const createCategory = async (
   name: string,
   userId: number | null
 ): Promise<TCategory> => {
-  const parsedName = zCategoryName.parse(name);
+  const parsedName = parseInput(zCategoryName, name);
 
   const [result] = await db
     .select({ maxPos: sql<number>`COALESCE(MAX(${categories.position}), 0)` })
@@ -56,7 +57,7 @@ const updateCategory = async (
   name: string,
   userId: number | null
 ) => {
-  const parsedName = zCategoryName.parse(name);
+  const parsedName = parseInput(zCategoryName, name);
 
   const existingCategory = await db
     .select({ id: categories.id })

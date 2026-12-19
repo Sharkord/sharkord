@@ -1,3 +1,4 @@
+import { usePluginMenu } from '@/components/context-menus/use-plugin-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import { useStreamVolumeControl } from '@/components/voice-provider/hooks/use-stream-volume-control';
 import { useCan } from '@/features/server/hooks';
@@ -48,6 +49,11 @@ const VoiceUser = memo(
     const pluginSlotProps = useMemo(
       () => ({ channelId, userId: user.id }),
       [channelId, user.id]
+    );
+
+    const menu = usePluginMenu(
+      PluginSlot.VOICE_PARTICIPANT_CONTEXT_MENU,
+      pluginSlotProps
     );
 
     const handleDragStart = useCallback(
@@ -128,11 +134,20 @@ const VoiceUser = memo(
     );
 
     if (isOwnUser || !isOwnChannel) {
-      return <UserPopover userId={user.id}>{userRow}</UserPopover>;
+      return (
+        <UserPopover menu={menu} userId={user.id}>
+          {userRow}
+        </UserPopover>
+      );
     }
 
     return (
-      <StreamContextMenu type="user" userId={user.id} name={user.name}>
+      <StreamContextMenu
+        menu={menu}
+        type="user"
+        userId={user.id}
+        name={user.name}
+      >
         <UserPopover userId={user.id}>{userRow}</UserPopover>
       </StreamContextMenu>
     );

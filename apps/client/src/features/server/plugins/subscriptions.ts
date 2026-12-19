@@ -1,18 +1,35 @@
+import { store } from '@/features/store';
 import { logDebug } from '@/helpers/browser-logger';
 import { getTRPCClient } from '@/lib/trpc';
+import { pluginNavigationSelector } from '../selectors';
 import { handleSubscriptionError } from '../subscription-error';
 import {
   processPluginComponents,
+  sendPluginNotification,
   setPluginCapabilityAccess,
   setPluginCommands,
-  setPluginComponents,
   setPluginsMetadata,
   showPluginEphemeralResponse
 } from './actions';
+import { dispatchClientEvent } from './client-events';
 import { dispatchPluginPush } from './push-registry';
 
 const subscribeToPlugins = () => {
   const trpc = getTRPCClient();
+
+  const initialState = store.getState();
+  let navigation = pluginNavigationSelector(initialState);
+
+  const unsubscribeNavigation = store.subscribe(() => {
+    const state = store.getState();
+    const next = pluginNavigationSelector(state);
+
+    if (navigation === next) return;
+
+    navigation = next;
+
+    dispatchClientEvent('navigation:changed', next);
+  });
 
   const onCommandsChangeSub = trpc.plugins.onCommandsChange.subscribe(
     undefined,
@@ -29,10 +46,9 @@ const subscribeToPlugins = () => {
     undefined,
     {
       onData: async (data) => {
-        const components = await processPluginComponents(data);
+        logDebug('[EVENTS] plugins.onComponentsChange', { data });
 
-        logDebug('[EVENTS] plugins.onComponentsChange', { data, components });
-        setPluginComponents(components);
+        await processPluginComponents(data);
       },
       onError: handleSubscriptionError('onComponentsChange')
     }
@@ -66,6 +82,14 @@ const subscribeToPlugins = () => {
     onError: handleSubscriptionError('onPush')
   });
 
+  const onNotificationSub = trpc.plugins.onNotification.subscribe(undefined, {
+    onData: ({ pluginId, notification }) => {
+      logDebug('[EVENTS] plugins.onNotification', { pluginId });
+      sendPluginNotification(pluginId, notification);
+    },
+    onError: handleSubscriptionError('onNotification')
+  });
+
   const onEphemeralResponseSub = trpc.plugins.onEphemeralResponse.subscribe(
     undefined,
     {
@@ -80,9 +104,11 @@ const subscribeToPlugins = () => {
   );
 
   return () => {
+    unsubscribeNavigation();
     onCapabilityAccessChangeSub.unsubscribe();
     onEphemeralResponseSub.unsubscribe();
     onPushSub.unsubscribe();
+    onNotificationSub.unsubscribe();
     onCommandsChangeSub.unsubscribe();
     onComponentsChangeSub.unsubscribe();
     onMetadataChangeSub.unsubscribe();

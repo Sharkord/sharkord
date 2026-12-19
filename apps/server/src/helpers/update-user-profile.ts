@@ -14,6 +14,7 @@ import { pluginManager } from '../plugins';
 import { eventBus } from '../plugins/event-bus';
 import { runHook } from '../plugins/run-hook';
 import { invariant } from '../utils/invariant';
+import { parseInput } from './parse-input';
 
 const zName = z
   .string()
@@ -37,7 +38,7 @@ const zUpdateUserProfile = z.object({
 type TUpdateUserProfile = z.input<typeof zUpdateUserProfile>;
 
 const updateUserProfile = async (userId: number, input: TUpdateUserProfile) => {
-  const values = zUpdateUserProfile.parse(input);
+  const values = parseInput(zUpdateUserProfile, input);
 
   const user = await db
     .select({ name: users.name, bio: users.bio })

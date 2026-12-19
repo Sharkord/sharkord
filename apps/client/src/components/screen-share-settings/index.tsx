@@ -8,6 +8,7 @@ import {
   Resolution,
   ScreenContentHint,
   ScreenCursor,
+  ScreenDegradationPreference,
   VideoCodec,
   type TDeviceSettings
 } from '@/types';
@@ -84,6 +85,15 @@ const ScreenShareSettings = memo(
     const handleContentHintChange = useCallback(
       (value: string) =>
         onChange('screenContentHint', value as ScreenContentHint),
+      [onChange]
+    );
+
+    const handleDegradationPreferenceChange = useCallback(
+      (value: string) =>
+        onChange(
+          'screenDegradationPreference',
+          value as ScreenDegradationPreference
+        ),
       [onChange]
     );
 
@@ -209,6 +219,43 @@ const ScreenShareSettings = memo(
         </div>
 
         <DetailsSection title={t('screenShareAdvanced')}>
+          <Group
+            label={t('screenDegradationPreferenceLabel')}
+            description={t('screenDegradationPreferenceDesc')}
+          >
+            <Select
+              value={
+                values.screenDegradationPreference ??
+                ScreenDegradationPreference.AUTO
+              }
+              onValueChange={handleDegradationPreferenceChange}
+            >
+              <SelectTrigger className="w-48">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value={ScreenDegradationPreference.AUTO}>
+                    {t('screenDegradationPreferenceAuto')}
+                  </SelectItem>
+                  <SelectItem value={ScreenDegradationPreference.BALANCED}>
+                    {t('screenDegradationPreferenceBalanced')}
+                  </SelectItem>
+                  <SelectItem
+                    value={ScreenDegradationPreference.MAINTAIN_FRAMERATE}
+                  >
+                    {t('screenDegradationPreferenceFramerate')}
+                  </SelectItem>
+                  <SelectItem
+                    value={ScreenDegradationPreference.MAINTAIN_RESOLUTION}
+                  >
+                    {t('screenDegradationPreferenceResolution')}
+                  </SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </Group>
+
           <Group
             label={t('restrictOwnAudioLabel')}
             description={t('restrictOwnAudioDesc')}

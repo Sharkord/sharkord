@@ -151,5 +151,7 @@
   "serverWizardMediaProxyDisable": "Gömülü medya doğrudan kaynak siteden yüklenir ve site, görüntüleyen herkesin IP adresini görebilir.",
   "serverWizardDoneTitle": "{{serverName}} hazır!",
   "serverWizardDoneDesc": "Sharkord'a hoş geldin. Sunucun kuruldu, arkadaşlarını davet et ve keyfini çıkar!",
-  "serverWizardDoneButton": "Hadi başlayalım"
+  "serverWizardDoneButton": "Hadi başlayalım",
+  "resetCodeTitle": "Şifre Sıfırlama Kodu",
+  "resetCodeDesc": "Bu kodu {{name}} ile özel olarak paylaşın. Giriş ekranındaki \"Şifrenizi mi unuttunuz?\" bölümünde {{time}} saatine kadar bir kez kullanılabilir."
 }

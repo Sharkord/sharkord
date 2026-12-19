@@ -397,4 +397,70 @@ describe('emojis router', () => {
 
     expect(seen).toEqual([{ name: 'announced', userId: 1 }]);
   });
+
+  test('should announce a renamed and a deleted emoji to plugins', async () => {
+    const { caller, mockedToken } = await initTest();
+    const seen: unknown[] = [];
+
+    const file = new File(['emoji content'], 'emoji.png', {
+      type: 'image/png'
+    });
+
+    const uploadResponse = await uploadFile(file, mockedToken);
+    const uploadData = (await uploadResponse.json()) as TTempFile;
+
+    await caller.emojis.add([{ fileId: uploadData.id, name: 'before' }]);
+
+    const allEmojis = await caller.emojis.getAll();
+    const emoji = allEmojis.find((e) => e.name === 'before');
+
+    const unregisterUpdated = eventBus.register(
+      'test-plugin',
+      'emoji:updated',
+      (payload) => {
+        seen.push(payload);
+      }
+    );
+    const unregisterDeleted = eventBus.register(
+      'test-plugin',
+      'emoji:deleted',
+      (payload) => {
+        seen.push(payload);
+      }
+    );
+
+    await caller.emojis.update({ emojiId: emoji!.id, name: 'after' });
+    await caller.emojis.delete({ emojiId: emoji!.id });
+
+    await Bun.sleep(0);
+    unregisterUpdated();
+    unregisterDeleted();
+
+    expect(seen).toEqual([
+      { emojiId: emoji!.id, name: 'after', previousName: 'before' },
+      { emojiId: emoji!.id, name: 'after' }
+    ]);
+  });
+
+  test('should not announce a delete of a missing emoji to plugins', async () => {
+    const { caller } = await initTest();
+    const seen: unknown[] = [];
+
+    const unregister = eventBus.register(
+      'test-plugin',
+      'emoji:deleted',
+      (payload) => {
+        seen.push(payload);
+      }
+    );
+
+    await expect(caller.emojis.delete({ emojiId: 999 })).rejects.toThrow(
+      'Emoji not found'
+    );
+
+    await Bun.sleep(0);
+    unregister();
+
+    expect(seen).toEqual([]);
+  });
 });

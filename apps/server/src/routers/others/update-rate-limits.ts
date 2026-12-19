@@ -7,7 +7,7 @@ import { protectedProcedure } from '../../utils/trpc';
 const updateRateLimitsRoute = protectedProcedure
   .input(zRateLimiters)
   .mutation(async ({ input, ctx }) => {
-    await ctx.needsPermission(Permission.MANAGE_SETTINGS);
+    await ctx.needsPermission(Permission.MANAGE_RATE_LIMITS);
 
     await updateSettings({ rateLimiters: input });
 

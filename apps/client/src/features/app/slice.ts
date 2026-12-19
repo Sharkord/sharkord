@@ -13,8 +13,15 @@ import {
   type TThreadTarget
 } from '@/types';
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import type { TPluginStoreState } from '@sharkord/shared';
+
+export type TPluginUiState = Pick<
+  TPluginStoreState,
+  'theme' | 'language' | 'isMobile' | 'leftSidebarOpen' | 'rightSidebarOpen'
+>;
 
 export interface TAppState {
+  pluginUi: TPluginUiState;
   appLoading: boolean;
   isAutoConnecting: boolean;
   loadingPlugins: boolean;
@@ -55,6 +62,13 @@ export interface TAppState {
 }
 
 const initialState: TAppState = {
+  pluginUi: {
+    theme: 'dark',
+    language: 'en',
+    isMobile: false,
+    leftSidebarOpen: false,
+    rightSidebarOpen: false
+  },
   appLoading: true,
   isAutoConnecting: false,
   loadingPlugins: true,
@@ -164,6 +178,12 @@ export const appSlice = createSlice({
   name: 'app',
   initialState,
   reducers: {
+    updatePluginUi: (state, action: PayloadAction<Partial<TPluginUiState>>) => {
+      state.pluginUi = {
+        ...state.pluginUi,
+        ...action.payload
+      };
+    },
     setAppLoading: (state, action: PayloadAction<boolean>) => {
       state.appLoading = action.payload;
     },

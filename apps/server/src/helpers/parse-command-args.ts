@@ -2,18 +2,15 @@ import { parseArgsStringToArgv } from 'string-argv';
 
 const parseCommandArgs = (plainText: string) => {
   const tokens = parseArgsStringToArgv(plainText);
+  const [first, ...args] = tokens;
 
-  if (tokens.length === 0) {
+  if (!first?.startsWith('/')) {
     return { commandName: undefined, args: [] };
   }
 
-  const commandName = tokens[0]?.startsWith('/')
-    ? tokens[0].slice(1)
-    : tokens[0];
-
   return {
-    commandName,
-    args: tokens.slice(1)
+    commandName: first.slice(1),
+    args
   };
 };
 

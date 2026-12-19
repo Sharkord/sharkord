@@ -1,14 +1,9 @@
-import { PluginCapabilityMode, PluginCapabilityType } from '@sharkord/shared';
 import type http from 'http';
-import { getCapabilityAccess } from '../db/queries/plugin-capabilities';
 import { getUserByToken } from '../db/queries/users';
 import { getWsInfo } from '../helpers/get-ws-info';
-import { canUseResolvedCapability } from '../helpers/plugin-capability-access';
+import { canInvoke } from '../helpers/plugin-capability-access';
 import { getRateLimit } from '../helpers/rate-limits';
-import {
-  getRouteKey,
-  type TPluginHttpRoute
-} from '../plugins/http-route-registry';
+import type { TPluginHttpRoute } from '../plugins/http-route-registry';
 import { createRateLimiter } from '../utils/rate-limiters/rate-limiter';
 import {
   enforceHttpRateLimit,
@@ -43,22 +38,10 @@ const runPluginRoute = async (
   }
 
   const { options } = route;
-  const capabilityName = getRouteKey(route.method, route.path);
-
-  const access = await getCapabilityAccess(
-    route.pluginId,
-    PluginCapabilityType.HTTP_ROUTE,
-    capabilityName
-  );
-
-  // an admin restricting a route makes it authenticated whatever the plugin
-  // asked for, since there is no caller to match against roles otherwise. auth
-  // works the other way and stays the plugin's call: its handler expects a
-  // userId, so opening the route up cannot take that away
   const needsCaller =
-    options?.auth ||
-    options?.requires ||
-    access?.mode === PluginCapabilityMode.RESTRICTED;
+    options.auth ||
+    !!options.requiresPermission ||
+    options.requiresNativePermission;
 
   if (!needsCaller) {
     return route.handler(req, res, {});
@@ -73,13 +56,7 @@ const runPluginRoute = async (
     return;
   }
 
-  const canUseRoute = await canUseResolvedCapability(
-    user.id,
-    route.pluginId,
-    PluginCapabilityType.HTTP_ROUTE,
-    capabilityName,
-    access
-  );
+  const canUseRoute = await canInvoke(user.id, route.pluginId, options);
 
   if (!canUseRoute) {
     sendJsonError(res, 403, 'Insufficient permissions.');

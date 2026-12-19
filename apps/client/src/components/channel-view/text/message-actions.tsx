@@ -40,9 +40,8 @@ type TMessageActionsProps = {
   onActionDone: () => void;
   canManage: boolean;
   editable: boolean;
-  isThreadReply?: boolean;
+  parentMessageId?: number;
   isPinned?: boolean;
-  disablePin?: boolean;
 };
 
 type TQuickReactionButtonProps = {
@@ -85,9 +84,8 @@ const MessageActions = memo(
     channelId,
     canManage,
     editable,
-    isThreadReply,
+    parentMessageId,
     isPinned,
-    disablePin,
     onReply,
     onActionDone
   }: TMessageActionsProps) => {
@@ -106,8 +104,8 @@ const MessageActions = memo(
     const isShiftHeld = useIsShiftHeld();
 
     const pluginProps = useMemo(
-      () => ({ messageId, channelId }),
-      [messageId, channelId]
+      () => ({ messageId, channelId, parentMessageId, pinned: isPinned }),
+      [messageId, channelId, parentMessageId, isPinned]
     );
 
     const onDeleteClick = useCallback(async () => {
@@ -165,7 +163,7 @@ const MessageActions = memo(
       const trpc = getTRPCClient();
 
       try {
-        await trpc.messages.togglePin.mutate({ messageId });
+        await trpc.messages.setPinned.mutate({ messageId, pinned: !isPinned });
 
         toast.success(t('messagePinToggled'));
       } catch (error) {
@@ -173,7 +171,7 @@ const MessageActions = memo(
 
         console.error('Error toggling pin status:', error);
       }
-    }, [onActionDone, messageId, t]);
+    }, [onActionDone, messageId, isPinned, t]);
 
     return (
       <div
@@ -191,7 +189,7 @@ const MessageActions = memo(
             title={t('replyToMessage')}
           />
         )}
-        {!isThreadReply && (
+        {!parentMessageId && (
           <IconButton
             size="sm"
             variant="ghost"
@@ -223,7 +221,7 @@ const MessageActions = memo(
             />
           </>
         )}
-        {!disablePin && (
+        {!parentMessageId && (
           <Protect permission={Permission.PIN_MESSAGES}>
             <IconButton
               size="sm"

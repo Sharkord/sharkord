@@ -1,6 +1,4 @@
-import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
 import { usePublicServerSettings } from '@/features/server/hooks';
-import { PluginSlot } from '@sharkord/shared';
 import { IconButton, Tooltip } from '@sharkord/ui';
 import { PanelRight, PanelRightClose } from 'lucide-react';
 import { memo } from 'react';
@@ -24,7 +22,6 @@ const MainActions = memo(
     return (
       <>
         {settings?.enableSearch && <ServerSearch />}
-        <PluginSlotRenderer slotId={PluginSlot.TOPBAR_RIGHT} />
         <Tooltip content={membersLabel}>
           <IconButton
             icon={isMembersOpen ? PanelRightClose : PanelRight}

@@ -95,6 +95,7 @@ const isSameOrigin = (first: string, second: string) => {
 
 type TServerViewsOptions = {
   onChange: () => void;
+  onIconChange: (serverId: string) => void;
   onNotificationClick: (serverId: string) => void;
   isMediaAllowed: (serverId: string) => boolean;
   requestMediaAccess: (server: TServer) => Promise<boolean>;
@@ -109,6 +110,7 @@ const createServerViews = (
   shellView: WebContentsView,
   {
     onChange,
+    onIconChange,
     onNotificationClick,
     isMediaAllowed,
     requestMediaAccess,
@@ -163,6 +165,7 @@ const createServerViews = (
   const mismatches = new Map<string, TDesktopMismatch>();
   const waiters = new Set<() => void>();
   const displayCaptureAt = new Map<string, number>();
+  const favicons = new Map<string, string>();
   // insertion ordered, the last one joined voice most recently
   const voiceServerIds = new Set<string>();
   let activeId: string | null = null;
@@ -430,6 +433,18 @@ const createServerViews = (
       }
     );
 
+    view.webContents.on('page-favicon-updated', (_event, [favicon = '']) => {
+      const previous = favicons.get(server.id);
+
+      favicons.set(server.id, favicon);
+
+      if (previous === undefined || previous === favicon) {
+        return;
+      }
+
+      onIconChange(server.id);
+    });
+
     view.webContents.on('did-finish-load', () => {
       if (pageStates.get(server.id) === 'error') {
         return;
@@ -602,7 +617,10 @@ const createServerViews = (
     });
 
     view.webContents.on('will-navigate', (event, url) => {
-      if (isSameOrigin(url, view.webContents.getURL())) {
+      if (
+        isSameOrigin(url, view.webContents.getURL()) ||
+        isSameOrigin(url, server.url)
+      ) {
         return;
       }
 
@@ -756,6 +774,7 @@ const createServerViews = (
     mismatches.delete(id);
     voiceServerIds.delete(id);
     displayCaptureAt.delete(id);
+    favicons.delete(id);
     // releases anything still waiting on this server to settle
     changed();
 

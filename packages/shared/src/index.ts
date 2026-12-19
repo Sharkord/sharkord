@@ -1,3 +1,4 @@
+export * from './alerts';
 export * from './desktop';
 export * from './events';
 export * from './extensions';

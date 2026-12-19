@@ -1,3 +1,7 @@
+import {
+  getInitialCommandValues,
+  isCommandArgMissing
+} from '@/components/command-arg-control/helpers';
 import { SettingsListEditor } from '@/components/server-screens/settings-shell/list-editor';
 import {
   useCurrentVoiceChannelId,
@@ -8,11 +12,10 @@ import { useOwnUserId } from '@/features/server/users/hooks';
 import { getTRPCClient } from '@/lib/trpc';
 import { cn } from '@/lib/utils';
 import { getTrpcError, type TCommandInfo } from '@sharkord/shared';
-import { Button, Group, SettingsSection } from '@sharkord/ui';
+import { Button, SettingsSection, Spinner } from '@sharkord/ui';
 import { Play, Terminal } from 'lucide-react';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { Args } from './args';
 import { Response } from './response';
 import type { TCommandResponse } from './types';
@@ -32,15 +35,17 @@ const CommandItem = memo(
 
     return (
       <button
+        type="button"
         onClick={handleClick}
+        aria-current={isSelected}
         className={cn(
           'w-full rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-accent',
           isSelected && 'bg-accent'
         )}
       >
-        <div className="font-medium">{command.name}</div>
+        <div className="truncate font-mono font-medium">/{command.name}</div>
         {command.description && (
-          <div className="mt-1 text-xs text-muted-foreground">
+          <div className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
             {command.description}
           </div>
         )}
@@ -48,6 +53,18 @@ const CommandItem = memo(
     );
   }
 );
+
+type THelperValueProps = {
+  label: string;
+  value: number | undefined;
+};
+
+const HelperValue = memo(({ label, value }: THelperValueProps) => (
+  <div className="flex items-center justify-between gap-4 text-sm">
+    <span className="text-muted-foreground">{label}</span>
+    <span className="font-mono select-all">{value ?? '-'}</span>
+  </div>
+));
 
 const HelperValues = memo(() => {
   const { t } = useTranslation('settings');
@@ -60,17 +77,103 @@ const HelperValues = memo(() => {
       title={t('helperValuesTitle')}
       description={t('helperValuesDesc')}
     >
-      <Group label={t('ownUserIdLabel')}>
-        <span className="font-mono text-sm">{ownUserId ?? '-'}</span>
-      </Group>
-      <Group label={t('currentVoiceChannelIdLabel')}>
-        <span className="font-mono text-sm">
-          {currentVoiceChannelId ?? '-'}
-        </span>
-      </Group>
-      <Group label={t('selectedChannelIdLabel')}>
-        <span className="font-mono text-sm">{selectedChannelId ?? '-'}</span>
-      </Group>
+      <div className="space-y-2">
+        <HelperValue label={t('ownUserIdLabel')} value={ownUserId} />
+        <HelperValue
+          label={t('selectedChannelIdLabel')}
+          value={selectedChannelId}
+        />
+        <HelperValue
+          label={t('currentVoiceChannelIdLabel')}
+          value={currentVoiceChannelId}
+        />
+      </div>
+    </SettingsSection>
+  );
+});
+
+type TCommandRunnerProps = {
+  pluginId: string;
+  command: TCommandInfo;
+};
+
+const CommandRunner = memo(({ pluginId, command }: TCommandRunnerProps) => {
+  const { t } = useTranslation('settings');
+  const [args, setArgs] = useState(() =>
+    getInitialCommandValues(command.args ?? [])
+  );
+  const [isExecuting, setIsExecuting] = useState(false);
+  const [response, setResponse] = useState<TCommandResponse | null>(null);
+
+  const commandArgs = command.args ?? [];
+
+  const handleArgChange = useCallback((argName: string, value: string) => {
+    setArgs((prev) => ({ ...prev, [argName]: value }));
+  }, []);
+
+  const canExecute = commandArgs.every(
+    (arg) => !isCommandArgMissing(arg, args[arg.name])
+  );
+
+  const handleExecute = useCallback(async () => {
+    if (!canExecute || isExecuting) return;
+
+    setIsExecuting(true);
+    setResponse(null);
+
+    try {
+      const trpc = getTRPCClient();
+
+      const data = await trpc.plugins.executeCommand.mutate({
+        pluginId,
+        commandName: command.name,
+        args: Object.fromEntries(
+          Object.entries(args).filter(([, value]) => value !== '')
+        )
+      });
+
+      setResponse({ success: true, data });
+    } catch (error) {
+      setResponse({
+        success: false,
+        error: getTrpcError(error, t('failedExecuteCommand'))
+      });
+    } finally {
+      setIsExecuting(false);
+    }
+  }, [canExecute, isExecuting, pluginId, command.name, args, t]);
+
+  let icon = <Play className="h-4 w-4" />;
+
+  if (isExecuting) {
+    icon = <Spinner size="xxs" />;
+  }
+
+  return (
+    <SettingsSection
+      className="flex-1"
+      title={<span className="font-mono">/{command.name}</span>}
+      description={command.description}
+    >
+      <div className="space-y-6">
+        {commandArgs.length > 0 ? (
+          <Args
+            args={commandArgs}
+            values={args}
+            onChange={handleArgChange}
+            onEnter={handleExecute}
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground">{t('noArgsRequired')}</p>
+        )}
+
+        <Button onClick={handleExecute} disabled={!canExecute || isExecuting}>
+          {icon}
+          {t('executeCommandBtn')}
+        </Button>
+      </div>
+
+      {response && <Response response={response} />}
     </SettingsSection>
   );
 });
@@ -83,85 +186,23 @@ const PluginCommands = memo(({ pluginId }: TPluginCommandsProps) => {
   const { t } = useTranslation('settings');
   const commandsMap = usePluginCommands();
   const [selectedCommand, setSelectedCommand] = useState('');
-  const [commandArgs, setCommandArgs] = useState<Record<string, unknown>>({});
-  const [isExecuting, setIsExecuting] = useState(false);
-  const [commandResponse, setCommandResponse] =
-    useState<TCommandResponse | null>(null);
 
   const availableCommands = useMemo(
-    () => commandsMap[pluginId] || [],
+    () => commandsMap[pluginId] ?? [],
     [commandsMap, pluginId]
   );
 
   const selectedCommandInfo = useMemo(
-    () => availableCommands.find((cmd) => cmd.name === selectedCommand),
+    () => availableCommands.find(({ name }) => name === selectedCommand),
     [availableCommands, selectedCommand]
   );
 
-  const handleCommandChange = useCallback((commandName: string) => {
-    setSelectedCommand(commandName);
-    setCommandArgs({});
-    setCommandResponse(null);
-  }, []);
-
-  const handleArgChange = useCallback(
-    (argName: string, value: string, type: string) => {
-      setCommandArgs((prev) => {
-        let parsedValue: unknown = value;
-
-        if (type === 'number') {
-          parsedValue = value === '' ? undefined : Number(value);
-        } else if (type === 'boolean') {
-          parsedValue = value === 'true';
-        }
-
-        return { ...prev, [argName]: parsedValue };
-      });
-    },
-    []
-  );
-
-  const handleExecute = useCallback(async () => {
-    if (!selectedCommand) return;
-
-    setIsExecuting(true);
-    setCommandResponse(null);
-
-    try {
-      const trpc = getTRPCClient();
-
-      const response = await trpc.plugins.executeCommand.mutate({
-        pluginId,
-        commandName: selectedCommand,
-        args: commandArgs
-      });
-
-      setCommandResponse({ success: true, data: response });
-      toast.success(t('commandSuccess', { command: selectedCommand }));
-    } catch (error) {
-      const errorMessage = getTrpcError(error, t('failedExecuteCommand'));
-
-      setCommandResponse({ success: false, error: errorMessage });
-      toast.error(errorMessage);
-    } finally {
-      setIsExecuting(false);
-    }
-  }, [pluginId, selectedCommand, commandArgs, t]);
-
-  const canExecute = useMemo(() => {
-    if (!selectedCommandInfo) return false;
-
-    return (selectedCommandInfo.args ?? []).every(
-      (arg) => !arg.required || commandArgs[arg.name]
-    );
-  }, [selectedCommandInfo, commandArgs]);
-
   return (
-    <>
-      <SettingsListEditor
-        emptyIcon={Terminal}
-        emptyTitle={t('selectCommandToExecute')}
-        list={
+    <SettingsListEditor
+      emptyIcon={Terminal}
+      emptyTitle={t('selectCommandToExecute')}
+      list={
+        <div className="space-y-6">
           <SettingsSection title={t('commandsTitle')}>
             <div className="space-y-1">
               {availableCommands.map((command) => (
@@ -169,49 +210,25 @@ const PluginCommands = memo(({ pluginId }: TPluginCommandsProps) => {
                   key={command.name}
                   command={command}
                   isSelected={command.name === selectedCommand}
-                  onSelect={handleCommandChange}
+                  onSelect={setSelectedCommand}
                 />
               ))}
             </div>
           </SettingsSection>
-        }
-        editor={
-          selectedCommandInfo && (
-            <SettingsSection
-              key={selectedCommandInfo.name}
-              className="flex-1"
-              title={selectedCommandInfo.name}
-              description={selectedCommandInfo.description}
-              action={
-                <Button
-                  onClick={handleExecute}
-                  disabled={!canExecute || isExecuting}
-                >
-                  <Play className="h-4 w-4" />
-                  {isExecuting ? t('executingBtn') : t('executeCommandBtn')}
-                </Button>
-              }
-            >
-              {selectedCommandInfo.args?.length ? (
-                <Args
-                  selectedCommandInfo={selectedCommandInfo}
-                  commandArgs={commandArgs}
-                  handleArgChange={handleArgChange}
-                />
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  {t('noArgsRequired')}
-                </p>
-              )}
 
-              {commandResponse && <Response response={commandResponse} />}
-            </SettingsSection>
-          )
-        }
-      />
-
-      <HelperValues />
-    </>
+          <HelperValues />
+        </div>
+      }
+      editor={
+        selectedCommandInfo && (
+          <CommandRunner
+            key={selectedCommandInfo.name}
+            pluginId={pluginId}
+            command={selectedCommandInfo}
+          />
+        )
+      }
+    />
   );
 });
 

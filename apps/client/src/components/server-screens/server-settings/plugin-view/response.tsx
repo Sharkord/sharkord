@@ -1,8 +1,14 @@
-import { cn } from '@/lib/utils';
+import { Alert, AlertDescription, AlertTitle } from '@sharkord/ui';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TCommandResponse } from './types';
+
+const formatData = (data: unknown) => {
+  if (typeof data === 'string') return data;
+
+  return JSON.stringify(data, null, 2);
+};
 
 type TResponseProps = {
   response: TCommandResponse;
@@ -11,48 +17,27 @@ type TResponseProps = {
 const Response = memo(({ response }: TResponseProps) => {
   const { t } = useTranslation('settings');
 
+  if (!response.success) {
+    return (
+      <Alert variant="destructive">
+        <XCircle />
+        <AlertTitle>{t('commandFailed')}</AlertTitle>
+        <AlertDescription>{response.error}</AlertDescription>
+      </Alert>
+    );
+  }
+
   return (
-    <div className="mt-6">
-      <h3 className="font-medium text-sm mb-2">{t('responseLabel')}</h3>
-      <div
-        className={cn(
-          'p-4 rounded-lg border',
-          response.success
-            ? 'bg-green-50 border-green-200 dark:bg-green-950 dark:border-green-800'
-            : 'bg-red-50 border-red-200 dark:bg-red-950 dark:border-red-800'
-        )}
-      >
-        <div className="flex items-start gap-2">
-          {response.success ? (
-            <CheckCircle2 className="w-5 h-5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
-          ) : (
-            <XCircle className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
-          )}
-          <div className="flex-1 min-w-0">
-            {response.success ? (
-              <div>
-                <p className="font-medium text-sm text-green-900 dark:text-green-100 mb-2">
-                  {t('commandExecutedSuccess')}
-                </p>
-                {response.data !== undefined && (
-                  <pre className="text-xs bg-black/10 dark:bg-white/10 p-3 rounded overflow-x-auto">
-                    {JSON.stringify(response.data, null, 2)}
-                  </pre>
-                )}
-              </div>
-            ) : (
-              <div>
-                <p className="font-medium text-sm text-red-900 dark:text-red-100 mb-1">
-                  {t('commandFailed')}
-                </p>
-                <p className="text-sm text-red-800 dark:text-red-200">
-                  {response.error}
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
+    <div className="space-y-2">
+      <div className="flex items-center gap-2 text-sm font-medium">
+        <CheckCircle2 className="h-4 w-4 text-green-500" />
+        {t('commandExecutedSuccess')}
       </div>
+      {response.data !== undefined && (
+        <pre className="max-h-80 overflow-auto rounded-md bg-muted p-3 font-mono text-xs whitespace-pre-wrap break-words">
+          {formatData(response.data)}
+        </pre>
+      )}
     </div>
   );
 });

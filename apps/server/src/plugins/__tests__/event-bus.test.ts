@@ -8,6 +8,25 @@ describe('event-bus', () => {
     eventBus = new EventBus();
   });
 
+  test('filters direct messages from a mixed channel batch', async () => {
+    const bus = new EventBus(true);
+    const handler = mock(() => {});
+
+    bus.register('observer', 'message:deleted', handler);
+
+    await bus.emitChannelBatch('message:deleted', [
+      { messageId: 1, channelId: 1, parentMessageId: null },
+      { messageId: 2, channelId: 3, parentMessageId: null }
+    ]);
+
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(handler).toHaveBeenCalledWith({
+      messageId: 1,
+      channelId: 1,
+      parentMessageId: null
+    });
+  });
+
   describe('register', () => {
     test('should register a handler for a plugin', () => {
       const handler = mock(() => {});
@@ -131,6 +150,40 @@ describe('event-bus', () => {
   });
 
   describe('emit', () => {
+    const dmMessage = {
+      messageId: 2,
+      channelId: 3,
+      userId: 3,
+      pluginId: null,
+      content: 'Hello User B',
+      textContent: 'Hello User B',
+      parentMessageId: null,
+      replyToMessageId: null,
+      fileIds: []
+    };
+
+    test('should keep payloads in a dm from the server event bus', async () => {
+      const serverBus = new EventBus(true);
+      const handler = mock(() => {});
+
+      serverBus.register('plugin1', 'message:created', handler);
+
+      await serverBus.emit('message:created', dmMessage);
+
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    // plugin api payloads belong to the plugins, so a dm channel in one is not filtered
+    test('should deliver payloads that mention a dm channel on other buses', async () => {
+      const handler = mock(() => {});
+
+      eventBus.register('plugin1', 'message:created', handler);
+
+      await eventBus.emit('message:created', dmMessage);
+
+      expect(handler).toHaveBeenCalledTimes(1);
+    });
+
     test('should call registered handler when event is emitted', async () => {
       const handler = mock(() => {});
 

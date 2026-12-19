@@ -15,6 +15,8 @@ type TRunBeforeMessageSaveOptions = {
   userId: number;
   type: MessageSaveType;
   messageId?: number;
+  parentMessageId: number | null;
+  replyToMessageId: number | null;
 };
 
 const runBeforeMessageSaveHooks = async ({
@@ -22,7 +24,9 @@ const runBeforeMessageSaveHooks = async ({
   channelId,
   userId,
   type,
-  messageId
+  messageId,
+  parentMessageId,
+  replyToMessageId
 }: TRunBeforeMessageSaveOptions): Promise<string> => {
   const entries = pluginManager.getHooks('beforeMessageSave');
 
@@ -37,7 +41,9 @@ const runBeforeMessageSaveHooks = async ({
         channelId,
         userId,
         type,
-        messageId
+        messageId,
+        parentMessageId,
+        replyToMessageId
       },
       normalize: (payload, pluginId) => {
         const sanitized = sanitizeMessageHtml(payload.content);

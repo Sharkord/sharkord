@@ -2,11 +2,6 @@ import { z } from 'zod';
 import { ChannelPermission, type TFile, type TSettings, type TUser } from '.';
 import type { WithOptional } from './type-utils';
 
-export enum ChannelType {
-  TEXT = 'TEXT',
-  VOICE = 'VOICE'
-}
-
 export enum StreamKind {
   AUDIO = 'audio',
   VIDEO = 'video',
@@ -73,10 +68,12 @@ export type TPublicServerSettings = Pick<
   | 'storageSpaceQuotaByUser'
   | 'storageOverflowAction'
   | 'enablePlugins'
+  | 'enableLinkPreviews'
   | 'webRtcSimulcastEnabled'
   | 'enableSearch'
   | 'showWelcomeDialog'
   | 'storageSignedUrlsEnabled'
+  | 'allowRecoveryCodes'
 > & {
   webRtcMaxBitrate: number;
 };
@@ -212,6 +209,11 @@ export type TIpInfo = {
 
 export type TChannelPermissionsMap = Record<ChannelPermission, boolean>;
 
+export type TChannelPermissionOverrides = {
+  roles: { roleId: number; permissions: ChannelPermission[] }[];
+  users: { userId: number; permissions: ChannelPermission[] }[];
+};
+
 export type TChannelUserPermissionsMap = Record<
   number,
   { channelId: number; permissions: TChannelPermissionsMap }
@@ -248,7 +250,8 @@ export type TThreadFollowUpdate = TThreadReadState & {
 
 export type TDirectMessageConversation = {
   channelId: number;
-  userId: number;
+  userId: number | null;
+  pluginId: string | null;
   lastMessageAt: number;
   closedAt: number | null;
 };

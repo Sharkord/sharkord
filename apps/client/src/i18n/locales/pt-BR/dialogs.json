@@ -152,5 +152,7 @@
   "serverWizardMediaProxyDisable": "A mídia incorporada carrega direto do site original, que pode ver o endereço IP de todos que a visualizam.",
   "serverWizardDoneTitle": "{{serverName}} está pronto!",
   "serverWizardDoneDesc": "Bem-vindo ao Sharkord. Seu servidor está configurado, convide seus amigos e aproveite!",
-  "serverWizardDoneButton": "Vamos lá"
+  "serverWizardDoneButton": "Vamos lá",
+  "resetCodeTitle": "Código de redefinição de senha",
+  "resetCodeDesc": "Compartilhe este código em particular com {{name}}. Ele poderá usá-lo uma vez em \"Esqueceu a senha?\" na tela de login até {{time}}."
 }

@@ -125,9 +125,13 @@ const createServerController = (
     onChange(state);
   };
 
-  const refresh = async () => {
+  const refresh = async (serverId?: string) => {
+    const targets = serverId
+      ? servers.filter(({ id }) => id === serverId)
+      : servers;
+
     const fetched = await Promise.all(
-      servers.map((server) => fetchServer(server.url, fetchUrl))
+      targets.map((server) => fetchServer(server.url, fetchUrl))
     );
 
     const latestByUrl = new Map<string, TServer>();
@@ -380,6 +384,7 @@ const createServerController = (
     sync,
     notify,
     loadAll,
+    refresh,
     select,
     retry,
     setAdding,

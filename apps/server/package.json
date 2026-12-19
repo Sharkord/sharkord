@@ -12,6 +12,7 @@
     "db:gen": "bunx drizzle-kit generate --dialect sqlite --schema ./src/db/schema.ts --out ./src/db/migrations",
     "db:check": "bunx drizzle-kit check --dialect sqlite --out ./src/db/migrations",
     "seed:mock": "bun ./scripts/seed-mock.ts",
+    "seed:release": "bun ./scripts/seed-release.ts",
     "format": "prettier --write \"**/*.ts*\"",
     "format:check": "prettier --check \"**/*.ts*\"",
     "lint": "eslint ./src/**/*.ts --ext ts --report-unused-disable-directives",

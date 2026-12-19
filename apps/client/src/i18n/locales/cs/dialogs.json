@@ -152,5 +152,7 @@
   "serverWizardMediaProxyDisable": "Vložená média se načítají přímo z původního webu, který vidí IP adresu každého, kdo si je zobrazí.",
   "serverWizardDoneTitle": "{{serverName}} je připraven!",
   "serverWizardDoneDesc": "Vítejte v Sharkordu. Váš server je nastaven, pozvěte přátele a užívejte si!",
-  "serverWizardDoneButton": "Jdeme na to"
+  "serverWizardDoneButton": "Jdeme na to",
+  "resetCodeTitle": "Kód pro obnovení hesla",
+  "resetCodeDesc": "Sdílejte tento kód soukromě s {{name}}. Může ho jednou použít v části „Zapomněli jste heslo?“ na přihlašovací obrazovce do {{time}}."
 }

@@ -6,6 +6,7 @@ import {
   sendMessage
 } from '../../__tests__/helpers';
 import { tdb } from '../../__tests__/setup';
+import { deleteMessages } from '../../db/mutations/messages';
 import { messages } from '../../db/schema';
 import { pubsub } from '../../utils/pubsub';
 import { handleSocketClose } from '../../utils/wss';
@@ -1320,6 +1321,32 @@ describe('thread behaviour', () => {
     expect(await getReadState(3, parentId)).toEqual({
       unreadCount: 1,
       hasUnreadMention: false
+    });
+  });
+
+  test('deleting replies across threads at once clears only the mentions that went', async () => {
+    const { caller: caller1 } = await initTest(1);
+    const { caller: caller3 } = await initTest(3);
+
+    const firstParentId = await root(caller3);
+    const secondParentId = await root(caller3);
+    const firstMentionId = await reply(caller1, firstParentId, mention(3));
+    const secondMentionId = await reply(caller1, secondParentId, mention(3));
+
+    await reply(caller1, secondParentId, mention(3));
+
+    await deleteMessages([
+      { id: firstMentionId, channelId: 1, parentMessageId: firstParentId },
+      { id: secondMentionId, channelId: 1, parentMessageId: secondParentId }
+    ]);
+
+    expect(await getReadState(3, firstParentId)).toEqual({
+      unreadCount: 0,
+      hasUnreadMention: false
+    });
+    expect(await getReadState(3, secondParentId)).toEqual({
+      unreadCount: 1,
+      hasUnreadMention: true
     });
   });
 

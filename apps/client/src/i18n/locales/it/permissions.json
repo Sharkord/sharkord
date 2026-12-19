@@ -1,7 +1,15 @@
 {
   "noPermissions": "Nessun permesso",
+  "searchPlaceholder": "Cerca permessi...",
+  "noSearchResults": "Nessun permesso corrisponde alla ricerca",
+  "groups": {
+    "messages": "Messaggi",
+    "voice": "Voce e video",
+    "members": "Membri",
+    "plugins": "Plugin",
+    "administration": "Amministrazione"
+  },
   "headers": {
-    "server": "Permessi",
     "channel": "Permessi canale"
   },
   "server": {
@@ -20,7 +28,9 @@
     "MANAGE_ROLES": "Gestire ruoli",
     "MANAGE_EMOJIS": "Gestire emoji",
     "MANAGE_SETTINGS": "Gestire impostazioni server",
+    "MANAGE_RATE_LIMITS": "Gestire limiti di richieste",
     "MANAGE_USERS": "Gestire utenti",
+    "RESET_USER_PASSWORDS": "Reimpostare le password degli utenti",
     "MOVE_MEMBERS": "Spostare membri",
     "MANAGE_MESSAGES": "Gestire messaggi",
     "MANAGE_STORAGE": "Gestire archiviazione",
@@ -48,14 +58,16 @@
     "MANAGE_ROLES": "Concede la possibilita di creare, aggiornare ed eliminare ruoli.",
     "MANAGE_EMOJIS": "Concede la possibilita di creare, aggiornare ed eliminare emoji.",
     "MANAGE_SETTINGS": "Concede la possibilita di gestire le impostazioni del server.",
+    "MANAGE_RATE_LIMITS": "Concede la possibilita di vedere e modificare i limiti di richieste del server.",
     "MANAGE_USERS": "Concede la possibilita di gestire gli utenti.",
+    "RESET_USER_PASSWORDS": "Concede la possibilità di generare un codice di reimpostazione password per un utente che non riesce ad accedere. Funziona solo su utenti che non hanno permessi oltre ai tuoi, mai sui proprietari. Richiede Gestire utenti per accedere alla vista di moderazione.",
     "MOVE_MEMBERS": "Concede la possibilita di spostare i membri tra i canali vocali.",
     "MANAGE_MESSAGES": "Concede la possibilita di gestire i messaggi di tutti gli utenti modificandoli o eliminandoli.",
     "MANAGE_STORAGE": "Concede la possibilita di gestire l'archiviazione, ad esempio abilitando o disabilitando gli upload.",
     "MANAGE_INVITES": "Concede la possibilita di creare, modificare ed eliminare inviti al server.",
     "MANAGE_UPDATES": "Concede la possibilita di eseguire aggiornamenti.",
     "MANAGE_PLUGINS": "Concede la possibilita di gestire i plugin.",
-    "MANAGE_PLUGIN_PERMISSIONS": "Consente di scegliere quali ruoli possono usare ogni comando e azione di un plugin. Chi lo possiede può concedere tali capacità a se stesso.",
+    "MANAGE_PLUGIN_PERMISSIONS": "Consente di scegliere quali ruoli ricevono permessi, componenti dell’interfaccia e notifiche dei plugin. Chi dispone di questo permesso può concedersi l’accesso.",
     "USE_PLUGINS": "Concede la possibilita di usare i plugin, ad esempio eseguendo comandi plugin o visualizzando elementi UI aggiunti dai plugin.",
     "VIEW_USER_SENSITIVE_DATA": "Concede la possibilita di visualizzare dati sensibili utente come identita, indirizzo IP e posizione.",
     "VIEW_METRICS": "Concede la possibilita di vedere le metriche del server come l'uso di CPU, memoria e voce."

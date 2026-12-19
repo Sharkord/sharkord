@@ -377,6 +377,90 @@ describe('migrations', () => {
     }
   });
 
+  test('SDK v3 disables plugins with obsolete overrides and retains page and notification grants', async () => {
+    const sqlite = new Database(':memory:');
+    const db = drizzle({ client: sqlite });
+    const partial = buildPartialMigrationsFolder('0046_plugin_permissions_v3');
+
+    await migrateDatabase(sqlite, db, partial);
+
+    sqlite.run(`INSERT INTO roles (id, name, is_persistent, is_default, created_at)
+      VALUES (2, 'Member', 1, 1, 1)`);
+    sqlite.run(
+      `INSERT INTO plugin_data (plugin_id, enabled) VALUES ('a', 1), ('b', 1)`
+    );
+    sqlite.run(`INSERT INTO plugin_capabilities VALUES
+      ('a', 'command', 'ping', 'restricted', 1),
+      ('a', 'action', 'ping', 'restricted', 1),
+      ('a', 'http_route', 'GET /ping', 'restricted', 1),
+      ('a', 'component', 'full_screen', 'restricted', 1),
+      ('b', 'notification', 'notifications', 'restricted', 1)`);
+    sqlite.run(`INSERT INTO plugin_capability_roles
+      SELECT plugin_id, type, name, 2, 1 FROM plugin_capabilities`);
+
+    await migrateDatabase(sqlite, db, SRC_MIGRATIONS_PATH);
+
+    const states = sqlite.query(
+      'SELECT plugin_id, enabled FROM plugin_data ORDER BY plugin_id'
+    );
+    const grants = sqlite.query(
+      'SELECT plugin_id, name, role_id FROM plugin_capability_roles ORDER BY plugin_id'
+    );
+    const modes = sqlite.query(
+      'SELECT name FROM plugin_capabilities ORDER BY plugin_id'
+    );
+
+    expect(states.all()).toEqual([
+      { plugin_id: 'a', enabled: 0 },
+      { plugin_id: 'b', enabled: 1 }
+    ]);
+    expect(grants.all()).toEqual([
+      { plugin_id: 'a', name: 'pages', role_id: 2 },
+      { plugin_id: 'b', name: 'notifications', role_id: 2 }
+    ]);
+    expect(modes.all()).toEqual([{ name: 'pages' }, { name: 'notifications' }]);
+
+    sqlite.close();
+  });
+
+  test('preserves owner visibility only for previously granted components', async () => {
+    const sqlite = new Database(':memory:');
+    const db = drizzle({ client: sqlite });
+    const partial = buildPartialMigrationsFolder(
+      '0045_grant_owner_plugin_components'
+    );
+
+    await migrateDatabase(sqlite, db, partial);
+
+    sqlite.run(
+      `INSERT INTO roles (id, name, is_persistent, is_default, created_at)
+       VALUES (1, 'Owner', 1, 0, 1), (2, 'Member', 1, 1, 1)`
+    );
+    sqlite.run(
+      `INSERT INTO plugin_capabilities VALUES
+       ('a', 'component', 'background', 'restricted', 1),
+       ('b', 'component', 'background', 'restricted', 1),
+       ('a', 'command', 'ping', 'restricted', 1)`
+    );
+    sqlite.run(
+      `INSERT INTO plugin_capability_roles VALUES
+       ('a', 'component', 'background', 2, 1),
+       ('a', 'command', 'ping', 2, 1)`
+    );
+
+    await migrateDatabase(sqlite, db, SRC_MIGRATIONS_PATH);
+
+    const grants = sqlite.query(
+      'SELECT plugin_id, type, name FROM plugin_capability_roles WHERE role_id = 1'
+    );
+
+    expect(grants.all()).toEqual([
+      { plugin_id: 'a', type: 'component', name: 'background' }
+    ]);
+
+    sqlite.close();
+  });
+
   test('should not cascade away message relations when rebuilding a table', async () => {
     fs.mkdirSync(workDir, { recursive: true });
 

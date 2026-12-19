@@ -1,6 +1,8 @@
-import type { PluginCapabilityMode, TPluginCapability } from '@sharkord/shared';
-
-export const EVERYONE_KEY = 'everyone';
+import {
+  PluginCapabilityType,
+  type PluginCapabilityMode,
+  type TPluginCapability
+} from '@sharkord/shared';
 
 export type TCapabilityAccessEntry = {
   mode: PluginCapabilityMode;
@@ -11,6 +13,9 @@ export type TCapabilityAccessEntry = {
 export type TCapabilityAccessMap = Record<string, TCapabilityAccessEntry>;
 
 export const capabilityKey = (type: string, name: string) => `${type}:${name}`;
+
+export const ownerAlwaysHasAccess = (type: PluginCapabilityType) =>
+  type !== PluginCapabilityType.COMPONENT;
 
 export const toEntry = (
   access: TPluginCapability['defaultAccess'],

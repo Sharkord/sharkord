@@ -1,8 +1,8 @@
 import { getTRPCClient } from '@/lib/trpc';
 import { cn } from '@/lib/utils';
-import type { TJoinedRole } from '@sharkord/shared';
+import { OWNER_ROLE_ID, type TJoinedRole } from '@sharkord/shared';
 import { IconButton, SettingsSection, Tooltip } from '@sharkord/ui';
-import { Plus } from 'lucide-react';
+import { Crown, Plus, Star } from 'lucide-react';
 import { memo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -14,6 +14,7 @@ type TRoleItemProps = {
 };
 
 const RoleItem = memo(({ role, isSelected, onSelect }: TRoleItemProps) => {
+  const { t } = useTranslation('settings');
   const handleClick = useCallback(() => onSelect(role.id), [onSelect, role.id]);
 
   return (
@@ -25,10 +26,20 @@ const RoleItem = memo(({ role, isSelected, onSelect }: TRoleItemProps) => {
       )}
     >
       <div
-        className="h-3 w-3 rounded-full"
+        className="h-3 w-3 shrink-0 rounded-full"
         style={{ backgroundColor: role.color }}
       />
-      <span className="truncate">{role.name}</span>
+      <span className="flex-1 truncate">{role.name}</span>
+      {role.id === OWNER_ROLE_ID && (
+        <Tooltip content={t('ownerRoleBadge')}>
+          <Crown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        </Tooltip>
+      )}
+      {role.isDefault && (
+        <Tooltip content={t('defaultRoleBadge')}>
+          <Star className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        </Tooltip>
+      )}
     </button>
   );
 });

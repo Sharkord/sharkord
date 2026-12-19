@@ -1,14 +1,15 @@
 import type { TRole } from '@sharkord/shared';
 import { Badge, IconButton } from '@sharkord/ui';
-import { X } from 'lucide-react';
+import { Lock, X } from 'lucide-react';
 import { memo } from 'react';
 
 type TRoleBadgeProps = {
   role: Pick<TRole, 'id' | 'name' | 'color'>;
+  locked?: boolean;
   onRemoveRole?: (roleId: number, roleName: string) => void;
 };
 
-const RoleBadge = memo(({ role, onRemoveRole }: TRoleBadgeProps) => {
+const RoleBadge = memo(({ role, locked, onRemoveRole }: TRoleBadgeProps) => {
   return (
     <Badge
       style={{
@@ -17,6 +18,7 @@ const RoleBadge = memo(({ role, onRemoveRole }: TRoleBadgeProps) => {
       }}
     >
       <span style={{ color: role.color }}>{role.name}</span>
+      {locked && <Lock style={{ color: role.color }} />}
       {onRemoveRole && (
         <IconButton
           icon={X}

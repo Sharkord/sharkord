@@ -1,13 +1,15 @@
 import { MessageAuthorAvatar } from '@/components/message-author-avatar';
+import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
 import { RelativeTime } from '@/components/relative-time';
 import { useIsOwnUser, useUserById } from '@/features/server/users/hooks';
 import { cn } from '@/lib/utils';
 import {
   DELETED_USER_IDENTITY_AND_NAME,
+  PluginSlot,
   type TJoinedMessage
 } from '@sharkord/shared';
 import { format } from 'date-fns';
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { areGroupsEqual } from './helpers';
 import { useMessageAuthorName } from './hooks/use-message-author-name';
 import { Message } from './message';
@@ -38,6 +40,20 @@ const MessagesGroup = memo(
     onEditComplete
   }: TMessagesGroupProps) => {
     const firstMessage = group[0];
+    const pluginProps = useMemo(
+      () => ({
+        messageId: firstMessage.id,
+        channelId: firstMessage.channelId,
+        userId: firstMessage.userId,
+        pluginId: firstMessage.pluginId
+      }),
+      [
+        firstMessage.id,
+        firstMessage.channelId,
+        firstMessage.userId,
+        firstMessage.pluginId
+      ]
+    );
     const user = useUserById(firstMessage.userId);
     const date = new Date(firstMessage.createdAt);
     const isOwnUser = useIsOwnUser(firstMessage.userId);
@@ -72,6 +88,10 @@ const MessagesGroup = memo(
                 bot
               </span>
             )}
+            <PluginSlotRenderer
+              slotId={PluginSlot.MESSAGE_AUTHOR}
+              props={pluginProps}
+            />
             <RelativeTime date={date}>
               {(relativeTime) => (
                 <span

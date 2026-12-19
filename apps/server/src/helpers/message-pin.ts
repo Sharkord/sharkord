@@ -18,6 +18,8 @@ const setMessagePinned = async (
     message: 'Cannot pin a thread message'
   });
 
+  if (!!message.pinned === pinned) return;
+
   const now = Date.now();
 
   await db

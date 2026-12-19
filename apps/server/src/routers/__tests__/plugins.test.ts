@@ -1,19 +1,24 @@
 import {
   ActivityLogType,
+  ChannelPermission,
   ChannelType,
   DEFAULT_LOCALE,
+  DELETED_USER_IDENTITY_AND_NAME,
   OWNER_ROLE_ID,
   Permission,
   PLUGIN_MESSAGE_COMPONENTS_MAX_BYTES,
+  PLUGIN_NOTIFICATION_DATA_MAX_LENGTH,
   PLUGIN_NOTIFICATIONS_CAPABILITY,
   PluginCapabilityMode,
   PluginCapabilityType,
   PluginSlot,
   ServerEvents,
+  type TChannelPermissionOverrides,
   type TInvokerContext,
   type TPluginCapabilityAccessRule,
   type TPluginEphemeralResponse,
   type TPluginInfo,
+  type TPluginNotificationEvent,
   type TPluginPushEvent
 } from '@sharkord/shared';
 import { beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
@@ -32,12 +37,18 @@ import {
 } from '../../__tests__/mocks';
 import { tdb, testsBaseUrl } from '../../__tests__/setup';
 import * as publishers from '../../db/publishers';
-import { getChannelsReadStatesForUser } from '../../db/queries/channels';
+import {
+  channelUserCan,
+  getChannelsReadStatesForUser
+} from '../../db/queries/channels';
 import { getRole, getUserRoleIds } from '../../db/queries/roles';
+import { getPublicSettings } from '../../db/queries/server';
 import {
   activityLog,
   categories,
+  channelRolePermissions,
   channels,
+  channelUserPermissions,
   emojis,
   files,
   invites,
@@ -49,6 +60,7 @@ import {
   pluginUserData,
   rolePermissions,
   roles,
+  settings,
   userRoles,
   users
 } from '../../db/schema';
@@ -64,6 +76,7 @@ import { drainActivityLogQueue } from '../../queues/activity-log';
 import * as messageMetadata from '../../queues/message-metadata';
 import { VoiceRuntime } from '../../runtimes/voice';
 import { pubsub } from '../../utils/pubsub';
+import * as wss from '../../utils/wss';
 
 describe('plugins router', () => {
   beforeEach(async () => {
@@ -383,6 +396,8 @@ describe('plugins router', () => {
     expect((result as Record<string, string>).message).toBe('Hello World');
   });
 
+  // an unknown name gets the same answer as a forbidden one, so nobody can
+  // probe which commands and actions a plugin has
   test('should throw when command does not exist', async () => {
     const { caller } = await initTest();
 
@@ -394,7 +409,7 @@ describe('plugins router', () => {
         commandName: 'nonexistent',
         args: {}
       })
-    ).rejects.toThrow('not found');
+    ).rejects.toThrow('This command is not available.');
   });
 
   test('should throw when plugin is not loaded', async () => {
@@ -406,7 +421,7 @@ describe('plugins router', () => {
         commandName: 'sum',
         args: { a: 1, b: 2 }
       })
-    ).rejects.toThrow('not found');
+    ).rejects.toThrow('This command is not available.');
   });
 
   test('should execute command without args', async () => {
@@ -450,6 +465,57 @@ describe('plugins router', () => {
 
     expect(result).toBeDefined();
     expect((result as Record<string, number>).result).toBe(40);
+
+    await drainActivityLogQueue();
+
+    const log = await tdb
+      .select()
+      .from(activityLog)
+      .where(eq(activityLog.type, ActivityLogType.EXECUTED_PLUGIN_ACTION))
+      .get();
+
+    expect(log?.details).toEqual({
+      pluginId: 'plugin-b',
+      actionName: 'multiply'
+    });
+  });
+
+  test('should run an action with the payload its validator returns', async () => {
+    const { caller } = await initTest();
+
+    await pluginManager.load('plugin-b');
+
+    const result = await caller.plugins.executeAction({
+      pluginId: 'plugin-b',
+      actionName: 'validated-sum',
+      payload: { a: 2, b: 3, extra: 'dropped' }
+    });
+
+    expect(result).toEqual({ a: 2, b: 3 });
+  });
+
+  test('should refuse a payload its validator rejects and log why', async () => {
+    const { caller } = await initTest();
+
+    await pluginManager.load('plugin-b');
+
+    await expect(
+      caller.plugins.executeAction({
+        pluginId: 'plugin-b',
+        actionName: 'validated-sum',
+        payload: { a: 'two', b: 3 }
+      })
+    ).rejects.toThrow('The action received invalid input.');
+
+    const logs = await caller.plugins.getLogs({ pluginId: 'plugin-b' });
+
+    expect(
+      logs.some(({ message }) =>
+        message.includes(
+          "Invalid input for action 'validated-sum': a and b must be numbers"
+        )
+      )
+    ).toBe(true);
   });
 
   test('should throw when action does not exist', async () => {
@@ -463,7 +529,7 @@ describe('plugins router', () => {
         actionName: 'nonexistent',
         payload: {}
       })
-    ).rejects.toThrow('not found');
+    ).rejects.toThrow('This action is not available.');
   });
 
   test('should throw when user lacks permissions', async () => {
@@ -1228,13 +1294,14 @@ describe('plugins router', () => {
       const chip = await runInChat('<p>/echo-args abc true</p>');
 
       expect(chip).toContain('data-status="failed"');
-      expect(chip).toContain('count');
+      expect(chip).toContain('/echo-args: count must be a number');
     });
 
     test('should refuse a missing required argument', async () => {
       const chip = await runInChat('<p>/echo-args</p>');
 
       expect(chip).toContain('data-status="failed"');
+      expect(chip).toContain('/echo-args: count is required, flag is required');
     });
 
     test('should coerce api arguments the same way', async () => {
@@ -1254,11 +1321,16 @@ describe('plugins router', () => {
     test('should refuse an argument of the wrong type', async () => {
       await expect(
         echoArgs({ count: { evil: true }, flag: true })
-      ).rejects.toThrow('count');
+      ).rejects.toThrow('count must be a number');
+      await expect(echoArgs({ count: 1, flag: 'maybe' })).rejects.toThrow(
+        'flag must be true or false'
+      );
     });
 
     test('should refuse a missing required argument from the api', async () => {
-      await expect(echoArgs({ flag: true })).rejects.toThrow('count');
+      await expect(echoArgs({ flag: true })).rejects.toThrow(
+        '/echo-args: count is required'
+      );
     });
 
     test('should drop an argument the command never declared', async () => {
@@ -1285,6 +1357,145 @@ describe('plugins router', () => {
       })) as TInvokerContext;
 
       expect(invoker.userId).toBe(1);
+    });
+  });
+
+  describe('rich command arguments', () => {
+    beforeEach(() => pluginManager.load('plugin-b'));
+
+    const runAs = (userId: number, args: Record<string, unknown>) =>
+      pluginManager.executeCommand(
+        'plugin-b',
+        'echo-rich-args',
+        { userId, source: 'api', locale: DEFAULT_LOCALE },
+        args
+      );
+
+    const run = (args: Record<string, unknown>) => runAs(1, args);
+
+    test('should fill defaults for arguments left empty', async () => {
+      expect(await run({})).toEqual({ mode: 'soft', count: 10 });
+      expect(await run({ mode: '', count: '' })).toEqual({
+        mode: 'soft',
+        count: 10
+      });
+    });
+
+    test('should pass picked ids as numbers', async () => {
+      expect(await run({ target: '2', room: 2, role: 2 })).toMatchObject({
+        target: 2,
+        room: 2,
+        role: 2
+      });
+    });
+
+    test('should refuse a user that does not exist', async () => {
+      await expect(run({ target: 999 })).rejects.toThrow(
+        '/echo-rich-args: target was not found'
+      );
+    });
+
+    test('should refuse a deleted user', async () => {
+      await tdb
+        .update(users)
+        .set({ name: DELETED_USER_IDENTITY_AND_NAME })
+        .where(eq(users.id, 3));
+
+      await expect(run({ target: 3 })).rejects.toThrow('target was not found');
+    });
+
+    test('should refuse a role that does not exist', async () => {
+      await expect(run({ role: 999 })).rejects.toThrow('role was not found');
+    });
+
+    test('should refuse a channel of a type the argument does not take', async () => {
+      await expect(run({ room: 1 })).rejects.toThrow('room was not found');
+    });
+
+    test('should refuse a channel the user running the command cannot see', async () => {
+      expect(await run({ room: 4 })).toMatchObject({ room: 4 });
+      await expect(runAs(2, { room: 4 })).rejects.toThrow('room was not found');
+    });
+
+    test('should refuse a direct message channel, even for a participant', async () => {
+      await expect(runAs(3, { room: 3 })).rejects.toThrow('room was not found');
+    });
+
+    test('should refuse a value outside the choices', async () => {
+      await expect(run({ mode: 'medium' })).rejects.toThrow(
+        'mode must be one of soft, hard'
+      );
+    });
+
+    test('should refuse numbers outside the limits or with decimals', async () => {
+      await expect(run({ count: 0 })).rejects.toThrow(
+        'count must be at least 1'
+      );
+      await expect(run({ count: 101 })).rejects.toThrow(
+        'count must be at most 100'
+      );
+      await expect(run({ count: 1.5 })).rejects.toThrow(
+        'count must be a whole number'
+      );
+    });
+
+    test('should refuse text outside the length limits', async () => {
+      await expect(run({ reason: 'ab' })).rejects.toThrow(
+        'reason must be at least 3 characters'
+      );
+      await expect(run({ reason: 'x'.repeat(21) })).rejects.toThrow(
+        'reason must be at most 20 characters'
+      );
+    });
+
+    test('should read picker ids typed in chat', async () => {
+      const { caller } = await initTest();
+
+      await caller.messages.send({
+        channelId: 1,
+        content: '<p>/echo-rich-args 2 2 2</p>',
+        files: []
+      });
+
+      await Bun.sleep(50);
+
+      const { messages: sent } = await caller.messages.get({
+        channelId: 1,
+        cursor: null,
+        limit: 1
+      });
+
+      expect(sent[0]!.content).toContain('data-status="completed"');
+      expect(sent[0]!.content).toContain('&quot;target&quot;: 2');
+    });
+  });
+
+  describe('sensitive command arguments', () => {
+    test('should mask them in what other plugins are told the message said', async () => {
+      await pluginManager.load('plugin-b');
+
+      const { caller } = await initTest();
+      const seen: { content: string; textContent: string }[] = [];
+      const unregister = eventBus.register(
+        'observer',
+        'message:created',
+        ({ content, textContent }) => {
+          seen.push({ content, textContent });
+        }
+      );
+
+      await caller.messages.send({
+        channelId: 1,
+        content: '<p>/login "my account" hunter2</p>',
+        files: []
+      });
+
+      await Bun.sleep(0);
+      unregister();
+
+      expect(seen).toHaveLength(1);
+      expect(seen[0]!.textContent).toBe('/login "my account" ****');
+      expect(seen[0]!.content).not.toContain('hunter2');
     });
   });
 
@@ -1443,6 +1654,22 @@ describe('plugins router', () => {
 
       return result.messages[0]!;
     };
+
+    test('keeps unregistered slash text as a regular message', async () => {
+      const { caller } = await initTest();
+
+      await pluginManager.load('plugin-b');
+      await caller.messages.send({
+        channelId: 1,
+        content: '<p>/unregistered hello</p>',
+        files: []
+      });
+
+      const message = await getLastMessage(caller);
+
+      expect(message.content).toBe('<p>/unregistered hello</p>');
+      expect(message.editable).toBe(true);
+    });
 
     test('should store a command chip carrying the plugin logo', async () => {
       const { caller } = await initTest();
@@ -1679,6 +1906,107 @@ describe('plugins router', () => {
       ).toBe(true);
     });
 
+    test('should tell the hook a message is neither in a thread nor a reply', async () => {
+      const { caller } = await initTest();
+
+      await sendMessage(caller, 'contextme');
+
+      expect((await getLastContent(caller)).content).toContain(
+        'parent:null reply:null'
+      );
+    });
+
+    test('should tell the hook which message a reply answers', async () => {
+      const { caller } = await initTest();
+
+      await sendMessage(caller, 'original');
+
+      const originalId = (await getLastContent(caller)).id;
+
+      await caller.messages.send({
+        channelId: 1,
+        content: '<p>contextme</p>',
+        files: [],
+        replyToMessageId: originalId
+      });
+
+      expect((await getLastContent(caller)).content).toContain(
+        `parent:null reply:${originalId}`
+      );
+    });
+
+    test('should tell the hook which thread a message is posted in', async () => {
+      const { caller } = await initTest();
+
+      await sendMessage(caller, 'thread root');
+
+      const rootId = (await getLastContent(caller)).id;
+
+      await caller.messages.send({
+        channelId: 1,
+        content: '<p>contextme</p>',
+        files: [],
+        parentMessageId: rootId
+      });
+
+      const thread = await caller.messages.getThread({
+        parentMessageId: rootId,
+        cursor: null,
+        limit: 1
+      });
+
+      expect(thread.messages[0]!.content).toContain(
+        `parent:${rootId} reply:null`
+      );
+    });
+
+    // an edit carries no ids from the client, the hook gets the stored ones
+    test('should give the hook the thread and reply of the message being edited', async () => {
+      const { caller } = await initTest();
+
+      await sendMessage(caller, 'thread root');
+
+      const rootId = (await getLastContent(caller)).id;
+
+      await caller.messages.send({
+        channelId: 1,
+        content: '<p>first in thread</p>',
+        files: [],
+        parentMessageId: rootId
+      });
+
+      const getThreadMessage = async () => {
+        const thread = await caller.messages.getThread({
+          parentMessageId: rootId,
+          cursor: null,
+          limit: 1
+        });
+
+        return thread.messages[0]!;
+      };
+
+      const firstId = (await getThreadMessage()).id;
+
+      await caller.messages.send({
+        channelId: 1,
+        content: '<p>answer</p>',
+        files: [],
+        parentMessageId: rootId,
+        replyToMessageId: firstId
+      });
+
+      const answer = await getThreadMessage();
+
+      await caller.messages.edit({
+        messageId: answer.id,
+        content: '<p>contextme</p>'
+      });
+
+      expect((await getThreadMessage()).content).toContain(
+        `parent:${rootId} reply:${firstId}`
+      );
+    });
+
     test('should not run while the plugin is disabled', async () => {
       const { caller } = await initTest();
 
@@ -1841,6 +2169,85 @@ describe('plugins router', () => {
       await expect(
         caller.users.update({ name: 'blankme', profileColor: '#ffffff' })
       ).rejects.toThrow('replaced this profile with an invalid name or bio');
+    });
+
+    const storedMessage = (messageId: number) =>
+      tdb.select().from(messages).where(eq(messages.id, messageId));
+
+    test('should let a plugin refuse deleting a message', async () => {
+      const { caller } = await initTest();
+
+      const messageId = (await caller.messages.send({
+        channelId: 1,
+        content: '<p>keepme forever</p>',
+        files: []
+      }))!;
+
+      await expect(caller.messages.delete({ messageId })).rejects.toThrow(
+        'This message is protected'
+      );
+
+      expect(await storedMessage(messageId)).toHaveLength(1);
+    });
+
+    test('should delete a message the plugin does not protect', async () => {
+      const { caller } = await initTest();
+
+      const messageId = (await caller.messages.send({
+        channelId: 1,
+        content: '<p>disposable</p>',
+        files: []
+      }))!;
+
+      await caller.messages.delete({ messageId });
+
+      expect(await storedMessage(messageId)).toHaveLength(0);
+    });
+
+    // the mock hands the payload back through its refusal
+    test('should tell the hook who wrote the message and who deletes it', async () => {
+      const { caller: author } = await initTest(2);
+      const { caller: moderator } = await initTest(1);
+
+      const messageId = (await author.messages.send({
+        channelId: 1,
+        content: '<p><strong>inspectme</strong> please</p>',
+        files: []
+      }))!;
+
+      const error = await moderator.messages
+        .delete({ messageId })
+        .catch((caught: Error) => caught);
+
+      expect(JSON.parse((error as Error).message)).toEqual({
+        messageId,
+        channelId: 1,
+        parentMessageId: null,
+        authorId: 2,
+        userId: 1,
+        content: '<p><strong>inspectme</strong> please</p>',
+        textContent: 'inspectme please'
+      });
+    });
+
+    test('should not gate a plugin deleting a message', async () => {
+      await pluginManager.load('plugin-message-actions');
+
+      const { caller } = await initTest();
+
+      const messageId = (await caller.messages.send({
+        channelId: 1,
+        content: '<p>keepme unless a plugin says so</p>',
+        files: []
+      }))!;
+
+      await caller.plugins.executeCommand({
+        pluginId: 'plugin-message-actions',
+        commandName: 'delete-message',
+        args: { messageId }
+      });
+
+      expect(await storedMessage(messageId)).toHaveLength(0);
     });
 
     test('should let a plugin refuse deleting a channel', async () => {
@@ -2250,6 +2657,12 @@ describe('plugins router', () => {
       expect(result.count).toBe(3);
     });
 
+    test('should explain a category name that is too long in plain words', async () => {
+      await expect(
+        run('make-category', { name: 'x'.repeat(33) })
+      ).rejects.toThrow(/^Too big: expected string to have <=32 characters$/);
+    });
+
     test('should delete a category and its channels', async () => {
       await run('drop-category', { categoryId: 1 });
 
@@ -2265,6 +2678,179 @@ describe('plugins router', () => {
       await expect(run('drop-category', { categoryId: 9999 })).rejects.toThrow(
         'Category not found'
       );
+    });
+
+    const grant = (target: Record<string, number>, list: ChannelPermission[]) =>
+      run('set-channel-permissions', {
+        channelId: 1,
+        ...target,
+        permissions: JSON.stringify(list)
+      });
+
+    const roleOverrides = (channelId: number, roleId: number) =>
+      tdb
+        .select({
+          permission: channelRolePermissions.permission,
+          allow: channelRolePermissions.allow
+        })
+        .from(channelRolePermissions)
+        .where(
+          and(
+            eq(channelRolePermissions.channelId, channelId),
+            eq(channelRolePermissions.roleId, roleId)
+          )
+        );
+
+    const userOverrides = (channelId: number, userId: number) =>
+      tdb
+        .select({
+          permission: channelUserPermissions.permission,
+          allow: channelUserPermissions.allow
+        })
+        .from(channelUserPermissions)
+        .where(
+          and(
+            eq(channelUserPermissions.channelId, channelId),
+            eq(channelUserPermissions.userId, userId)
+          )
+        );
+
+    test('should grant a role what it lists and deny everything else', async () => {
+      await grant({ roleId: 3 }, [
+        ChannelPermission.VIEW_CHANNEL,
+        ChannelPermission.SEND_MESSAGES
+      ]);
+
+      const rows = await roleOverrides(1, 3);
+      const allowed = rows
+        .filter(({ allow }) => allow)
+        .map(({ permission }) => permission);
+
+      expect(rows).toHaveLength(Object.values(ChannelPermission).length);
+      expect(allowed.sort()).toEqual([
+        ChannelPermission.SEND_MESSAGES,
+        ChannelPermission.VIEW_CHANNEL
+      ]);
+    });
+
+    test('should replace the overrides a user already had', async () => {
+      await grant({ userId: 2 }, [ChannelPermission.VIEW_CHANNEL]);
+      await grant({ userId: 2 }, [ChannelPermission.SEND_MESSAGES]);
+
+      const rows = await userOverrides(1, 2);
+      const allowed = rows
+        .filter(({ allow }) => allow)
+        .map(({ permission }) => permission);
+
+      expect(rows).toHaveLength(Object.values(ChannelPermission).length);
+      expect(allowed).toEqual([ChannelPermission.SEND_MESSAGES]);
+    });
+
+    test('should tell the clients whose access changed', async () => {
+      const publish = spyOn(publishers, 'publishChannelAccessChange');
+
+      await grant({ roleId: 3 }, [ChannelPermission.VIEW_CHANNEL]);
+      await run('clear-channel-permissions', { channelId: 1, roleId: 3 });
+
+      expect(publish).toHaveBeenCalledTimes(2);
+      expect(publish.mock.calls[0]![0]).toBe(1);
+    });
+
+    // seed: user 2 is denied viewing channel 5, which the default role may view
+    test('should clear a user override so the defaults apply again', async () => {
+      expect(await channelUserCan(5, 2, ChannelPermission.VIEW_CHANNEL)).toBe(
+        false
+      );
+
+      await run('clear-channel-permissions', { channelId: 5, userId: 2 });
+
+      expect(await userOverrides(5, 2)).toHaveLength(0);
+      expect(await channelUserCan(5, 2, ChannelPermission.VIEW_CHANNEL)).toBe(
+        true
+      );
+    });
+
+    test('should refuse the permissions of a DM channel', async () => {
+      await expect(
+        run('set-channel-permissions', {
+          channelId: 3,
+          roleId: 3,
+          permissions: '[]'
+        })
+      ).rejects.toThrow('Cannot update DM channel permissions');
+
+      await expect(
+        run('clear-channel-permissions', { channelId: 3, roleId: 3 })
+      ).rejects.toThrow('Cannot delete DM channel permissions');
+    });
+
+    test('should refuse a channel, role or user that does not exist', async () => {
+      await expect(
+        run('set-channel-permissions', {
+          channelId: 9999,
+          roleId: 3,
+          permissions: '[]'
+        })
+      ).rejects.toThrow('Channel not found');
+
+      await expect(grant({ roleId: 9999 }, [])).rejects.toThrow(
+        'Role not found'
+      );
+
+      await expect(
+        run('clear-channel-permissions', { channelId: 1, userId: 9999 })
+      ).rejects.toThrow('User not found');
+    });
+
+    const readOverrides = async (channelId: number) =>
+      (await run('get-channel-permissions', {
+        channelId
+      })) as unknown as TChannelPermissionOverrides;
+
+    // seed: the default role may view channel 5, user 2 is denied it
+    test('should read the overrides set on a channel', async () => {
+      const result = await readOverrides(5);
+
+      expect(result).toEqual({
+        roles: [{ roleId: 2, permissions: [ChannelPermission.VIEW_CHANNEL] }],
+        users: [{ userId: 2, permissions: [] }]
+      });
+    });
+
+    test('should read no overrides on a channel without any', async () => {
+      const result = await readOverrides(1);
+
+      expect(result).toEqual({ roles: [], users: [] });
+    });
+
+    test('should restore saved overrides exactly', async () => {
+      await grant({ roleId: 3 }, [
+        ChannelPermission.VIEW_CHANNEL,
+        ChannelPermission.SEND_MESSAGES
+      ]);
+
+      const before = await roleOverrides(1, 3);
+      const saved = await readOverrides(1);
+
+      await grant({ roleId: 3 }, [ChannelPermission.VIEW_CHANNEL]);
+
+      for (const { roleId, permissions } of saved.roles) {
+        await grant({ roleId }, permissions);
+      }
+
+      expect(await roleOverrides(1, 3)).toEqual(before);
+    });
+
+    test('should refuse to read the permissions of a DM channel', async () => {
+      await expect(
+        run('get-channel-permissions', { channelId: 3 })
+      ).rejects.toThrow('Cannot view DM channel permissions');
+    });
+
+    test('should refuse to read a channel that does not exist', async () => {
+      await expect(
+        run('get-channel-permissions', { channelId: 9999 })
+      ).rejects.toThrow('Channel not found');
     });
   });
 
@@ -2606,6 +3192,56 @@ describe('plugins router', () => {
       expect((await run('remember', { userId: 2 })).data).toEqual({});
     });
 
+    const update = (userId: number, updater: string, times?: number) =>
+      run('user-data-update', { userId, updater, times });
+
+    test('should update user data from what is stored', async () => {
+      await run('remember', { userId: 2, value: 'hello' });
+
+      const result = await update(2, 'increment');
+
+      expect(result.data).toEqual({ note: 'hello', count: 1 });
+    });
+
+    test('should not lose user data updates made at the same time', async () => {
+      const result = await update(2, 'increment', 5);
+
+      expect(result.data).toEqual({ count: 5 });
+    });
+
+    test('should write no user data when the updater throws', async () => {
+      await run('remember', { userId: 2, value: 'hello' });
+
+      await expect(update(2, 'throw')).rejects.toThrow('Not enough coins');
+      expect((await run('remember', { userId: 2 })).data).toEqual({
+        note: 'hello'
+      });
+    });
+
+    test('should not leak an edit made in place to users without data', async () => {
+      await expect(update(2, 'editInPlaceThenThrow')).rejects.toThrow(
+        'Not enough coins'
+      );
+
+      expect((await run('remember', { userId: 5 })).data).toEqual({});
+    });
+
+    test('should refuse user data updaters that break the rules', async () => {
+      await run('remember', { userId: 2, value: 'hello' });
+
+      await expect(update(2, 'async')).rejects.toThrow(
+        'The user data updater must be synchronous.'
+      );
+      await expect(update(2, 'list')).rejects.toThrow(
+        'Plugin data for one user must be an object.'
+      );
+      await expect(update(2, 'big')).rejects.toThrow('cannot exceed');
+
+      expect((await run('remember', { userId: 2 })).data).toEqual({
+        note: 'hello'
+      });
+    });
+
     test('should delete a user blob', async () => {
       await run('remember', { userId: 2, value: 'hello' });
       await run('forget', { userId: 2 });
@@ -2702,6 +3338,27 @@ describe('plugins router', () => {
       await expect(
         caller.plugins.getUserData({ pluginId: 'plugin-b' })
       ).rejects.toThrow('Insufficient permissions');
+    });
+  });
+
+  describe('server settings', () => {
+    beforeEach(() => pluginManager.load('plugin-b'));
+
+    // the same view every client gets, so a plugin sees nothing a member cannot
+    test('should read the public server settings', async () => {
+      const { caller } = await initTest();
+
+      await tdb.update(settings).set({ name: 'Renamed Server' });
+
+      const result = await caller.plugins.executeCommand({
+        pluginId: 'plugin-b',
+        commandName: 'server-settings',
+        args: {}
+      });
+
+      expect(result).toEqual(await getPublicSettings());
+      expect(result).toMatchObject({ name: 'Renamed Server' });
+      expect(result).not.toHaveProperty('secretToken');
     });
   });
 
@@ -2836,6 +3493,75 @@ describe('plugins router', () => {
       );
     });
 
+    const update = (key: string, updater: string) =>
+      run('storage-update', { key, updater });
+
+    const stored = async (key: string) =>
+      (await run('storage-get', { key })).value;
+
+    test('should update a value from the one stored', async () => {
+      await set('coins', 5);
+
+      expect((await update('coins', 'increment')).value).toBe(6);
+      expect(await stored('coins')).toBe(6);
+    });
+
+    test('should start an update from undefined when nothing is stored', async () => {
+      await update('coins', 'increment');
+
+      expect(await stored('coins')).toBe(1);
+    });
+
+    // the get then set run proves the race is real, so the update run means something
+    test('should not lose updates made at the same time', async () => {
+      await run('storage-race', { key: 'unsafe', atomic: false });
+      await run('storage-race', { key: 'safe', atomic: true });
+
+      expect(await stored('unsafe')).toBeLessThan(5);
+      expect(await stored('safe')).toBe(5);
+    });
+
+    test('should write nothing when the updater throws', async () => {
+      await set('coins', 5);
+
+      await expect(update('coins', 'throw')).rejects.toThrow(
+        'Not enough coins'
+      );
+
+      expect(await stored('coins')).toBe(5);
+    });
+
+    test('should refuse an async updater and write nothing', async () => {
+      await set('coins', 5);
+
+      await expect(update('coins', 'async')).rejects.toThrow(
+        'The storage updater must be synchronous.'
+      );
+
+      expect(await stored('coins')).toBe(5);
+    });
+
+    test('should delete the key when the updater returns undefined', async () => {
+      await set('coins', 5);
+      await update('coins', 'delete');
+
+      expect(await tdb.select().from(pluginStorage)).toHaveLength(0);
+    });
+
+    test('should refuse an updated value that breaks the storage rules', async () => {
+      await set('coins', 5);
+
+      await expect(update('coins', 'big')).rejects.toThrow('cannot exceed');
+      await expect(update('coins', 'function')).rejects.toThrow(
+        'Storage values must be JSON.'
+      );
+      await expect(update('k'.repeat(257), 'increment')).rejects.toThrow(
+        'Storage keys must be between 1 and 256 characters.'
+      );
+
+      expect(await stored('coins')).toBe(5);
+    });
+
     test('should refuse a key over the length cap', async () => {
       await expect(set('k'.repeat(257), 1)).rejects.toThrow(
         'Storage keys must be between 1 and 256 characters.'
@@ -2911,6 +3637,29 @@ describe('plugins router', () => {
       expect(bystander.received).toEqual([]);
     });
 
+    test('should post a message that only starts with a command name', async () => {
+      const { caller } = await initTest();
+      const invoker = listen(1);
+
+      const messageId = await caller.messages.send({
+        channelId: 1,
+        content: '<p>whisper hello</p>',
+        files: []
+      });
+
+      await Bun.sleep(50);
+
+      invoker.subscription.unsubscribe();
+
+      const [message] = await tdb
+        .select({ content: messages.content })
+        .from(messages)
+        .where(eq(messages.id, messageId!));
+
+      expect(message?.content).toBe('<p>whisper hello</p>');
+      expect(invoker.received).toEqual([]);
+    });
+
     test('should tell the invoker privately when it fails', async () => {
       const { caller } = await initTest();
       const invoker = listen(1);
@@ -2947,6 +3696,28 @@ describe('plugins router', () => {
         .where(eq(activityLog.type, ActivityLogType.EXECUTED_PLUGIN_COMMAND));
 
       expect(logs).toHaveLength(1);
+      expect(logs[0]?.details).toMatchObject({ args: { text: '****' } });
+    });
+
+    test('redacts sensitive API arguments without changing the handler input', async () => {
+      const { caller } = await initTest();
+      const response = await caller.plugins.executeCommand({
+        pluginId: 'plugin-b',
+        commandName: 'whisper',
+        args: { text: 'secret' }
+      });
+
+      expect(response).toBe('only you: secret');
+
+      await drainActivityLogQueue();
+
+      const log = await tdb
+        .select()
+        .from(activityLog)
+        .where(eq(activityLog.type, ActivityLogType.EXECUTED_PLUGIN_COMMAND))
+        .get();
+
+      expect(log?.details).toMatchObject({ args: { text: '****' } });
     });
   });
 
@@ -3068,6 +3839,103 @@ describe('plugins router', () => {
           components: JSON.stringify([poll])
         })
       ).rejects.toThrow('You do not have permission to edit this message');
+    });
+
+    describe('on a command message', () => {
+      // the command runs in the background, so wait for the handler itself
+      const runChatCommand = async (content: string) => {
+        const { caller } = await initTest();
+        const execute = spyOn(pluginManager, 'executeCommand');
+
+        await caller.messages.send({ channelId: 1, content, files: [] });
+        await execute.mock.results[0]!.value;
+
+        const { messages: sent } = await caller.messages.get({
+          channelId: 1,
+          cursor: null,
+          limit: 1
+        });
+
+        return sent[0]!.id;
+      };
+
+      test('should remember which plugin a chat command belongs to', async () => {
+        const messageId = await runChatCommand('<p>/render-result hi</p>');
+        const message = await storedMessage(messageId);
+
+        expect(message!.commandPluginId).toBe('plugin-b');
+        expect(message!.pluginId).toBeNull();
+        expect(message!.userId).toBe(1);
+      });
+
+      test('should not mark a normal message as a command', async () => {
+        const { caller } = await initTest();
+
+        await caller.messages.send({
+          channelId: 1,
+          content: '<p>just text</p>',
+          files: []
+        });
+
+        const { messages: sent } = await caller.messages.get({
+          channelId: 1,
+          cursor: null,
+          limit: 1
+        });
+
+        expect((await storedMessage(sent[0]!.id))!.commandPluginId).toBeNull();
+      });
+
+      test('should let a command render components on the message it ran from', async () => {
+        const messageId = await runChatCommand('<p>/render-result hi</p>');
+        const { caller } = await initTest();
+
+        const message = await caller.messages.getOne({ messageId });
+
+        expect(message.pluginComponents).toEqual([
+          { name: 'card', props: { text: 'hi' } }
+        ]);
+        expect(message.commandPluginId).toBe('plugin-b');
+      });
+
+      test('should let the plugin update those components later', async () => {
+        const messageId = await runChatCommand('<p>/render-result hi</p>');
+        const updated = { name: 'card', props: { text: 'shuffled' } };
+
+        await run('set-components', {
+          messageId,
+          components: JSON.stringify([updated])
+        });
+
+        expect((await storedMessage(messageId))!.pluginComponents).toEqual([
+          updated
+        ]);
+      });
+
+      test("should refuse components on another plugin's command message", async () => {
+        const messageId = await runChatCommand('<p>/render-result hi</p>');
+
+        await tdb
+          .update(messages)
+          .set({ commandPluginId: 'plugin-a' })
+          .where(eq(messages.id, messageId));
+
+        await expect(
+          run('set-components', {
+            messageId,
+            components: JSON.stringify([poll])
+          })
+        ).rejects.toThrow('You do not have permission to edit this message');
+      });
+
+      // the text is what the user ran, the plugin only gets to render the result
+      test('should refuse editing the text of a command message', async () => {
+        const messageId = await runChatCommand('<p>/render-result hi</p>');
+
+        await expect(run('edit-text', { messageId })).rejects.toThrow(
+          'You do not have permission to edit this message'
+        );
+      });
     });
 
     test('should refuse changing the components of a missing message', async () => {
@@ -3364,6 +4232,30 @@ describe('plugins router', () => {
       ).toHaveLength(0);
     });
 
+    test('should announce an emoji deleted by a plugin', async () => {
+      const emoji = (await run('create-emoji', {
+        name: 'announced_delete',
+        fileName: 'announced.png',
+        userId: 2
+      })) as { id: number };
+      const seen: unknown[] = [];
+
+      const unregister = eventBus.register(
+        'test-plugin',
+        'emoji:deleted',
+        (payload) => {
+          seen.push(payload);
+        }
+      );
+
+      await run('delete-emoji', { emojiId: emoji.id });
+
+      await Bun.sleep(0);
+      unregister();
+
+      expect(seen).toEqual([{ emojiId: emoji.id, name: 'announced_delete' }]);
+    });
+
     test('should reorder the channels of a category', async () => {
       await run('reorder-channels', {
         categoryId: 2,
@@ -3615,6 +4507,278 @@ describe('plugins router', () => {
         })
       ).rejects.toThrow('cannot exceed');
     });
+
+    // seed: channel 1 is public, 5 is private and denied to user 2, 3 is the
+    // direct message between users 3 and 4, and user 1 owns the server
+    describe('to a channel', () => {
+      const RESTRICTED_CHANNEL_ID = 5;
+      const USERS_DM_CHANNEL_ID = 3;
+
+      const goOnline = (userIds: number[]) => {
+        spyOn(wss, 'getOnlineUserIds').mockReturnValue(userIds);
+      };
+
+      test('should reach every online user who can see a public channel', async () => {
+        goOnline([1, 2]);
+
+        const owner = listen(1);
+        const member = listen(2);
+
+        await push({ target: 'channel', channelId: 1 });
+
+        expect(owner.received).toHaveLength(1);
+        expect(member.received).toHaveLength(1);
+
+        owner.stop();
+        member.stop();
+      });
+
+      test('should not reach a user who is offline', async () => {
+        goOnline([1]);
+
+        const offline = listen(2);
+
+        await push({ target: 'channel', channelId: 1 });
+
+        expect(offline.received).toHaveLength(0);
+
+        offline.stop();
+      });
+
+      test('should skip online users who cannot see the channel', async () => {
+        goOnline([1, 2]);
+
+        const owner = listen(1);
+        const member = listen(2);
+
+        await push({ target: 'channel', channelId: RESTRICTED_CHANNEL_ID });
+
+        expect(owner.received).toHaveLength(1);
+        expect(member.received).toHaveLength(0);
+
+        owner.stop();
+        member.stop();
+      });
+
+      test('should reach nobody in a direct message between users', async () => {
+        goOnline([3, 4]);
+
+        const first = listen(3);
+        const second = listen(4);
+
+        await push({ target: 'channel', channelId: USERS_DM_CHANNEL_ID });
+
+        expect(first.received).toHaveLength(0);
+        expect(second.received).toHaveLength(0);
+
+        first.stop();
+        second.stop();
+      });
+
+      test("should reach the other side of the plugin's own direct message", async () => {
+        await pluginManager.load('plugin-message-actions');
+
+        const { caller } = await initTest();
+        const { channelId } = (await caller.plugins.executeCommand({
+          pluginId: 'plugin-message-actions',
+          commandName: 'send-dm',
+          args: { userId: 2, content: 'hello' }
+        })) as { channelId: number };
+
+        goOnline([1, 2]);
+
+        const owner = listen(1);
+        const recipient = listen(2);
+
+        await caller.plugins.executeCommand({
+          pluginId: 'plugin-message-actions',
+          commandName: 'push-channel',
+          args: { channelId }
+        });
+
+        expect(recipient.received).toHaveLength(1);
+        expect(owner.received).toHaveLength(0);
+
+        owner.stop();
+        recipient.stop();
+      });
+
+      test('should reach nobody for a missing channel', async () => {
+        goOnline([1, 2]);
+
+        const owner = listen(1);
+
+        await push({ target: 'channel', channelId: 999999 });
+
+        expect(owner.received).toHaveLength(0);
+
+        owner.stop();
+      });
+
+      test('should refuse a payload over the cap', async () => {
+        await expect(
+          push({ target: 'channel', channelId: 1, note: 'x'.repeat(70000) })
+        ).rejects.toThrow('cannot exceed');
+      });
+    });
+
+    describe('to a permission', () => {
+      const MEMBER_ROLE = 2;
+
+      const goOnline = (userIds: number[]) => {
+        spyOn(wss, 'getOnlineUserIds').mockReturnValue(userIds);
+      };
+
+      test('should reach only the owner for a permission that defaults to owner', async () => {
+        goOnline([1, 2]);
+
+        const owner = listen(1);
+        const member = listen(2);
+
+        await push({ target: 'permission', permission: 'view-stats' });
+
+        expect(owner.received).toHaveLength(1);
+        expect(member.received).toHaveLength(0);
+
+        owner.stop();
+        member.stop();
+      });
+
+      test('should reach the members of a role the permission is granted to', async () => {
+        const { caller } = await initTest();
+
+        await caller.plugins.setCapabilityAccess({
+          pluginId: 'plugin-b',
+          type: PluginCapabilityType.PERMISSION,
+          name: 'view-stats',
+          mode: PluginCapabilityMode.RESTRICTED,
+          roleIds: [MEMBER_ROLE]
+        });
+
+        goOnline([1, 2]);
+
+        const owner = listen(1);
+        const member = listen(2);
+
+        await push({ target: 'permission', permission: 'view-stats' });
+
+        expect(owner.received).toHaveLength(1);
+        expect(member.received).toHaveLength(1);
+
+        owner.stop();
+        member.stop();
+      });
+
+      test('should not reach a granted user who is offline', async () => {
+        goOnline([1]);
+
+        const member = listen(2);
+
+        await push({ target: 'permission', permission: 'read' });
+
+        expect(member.received).toHaveLength(0);
+
+        member.stop();
+      });
+
+      test('should refuse a permission the plugin never registered', async () => {
+        await expect(
+          push({ target: 'permission', permission: 'missing' })
+        ).rejects.toThrow("Permission 'missing' is not registered.");
+      });
+
+      test('should refuse a payload over the cap', async () => {
+        await expect(
+          push({
+            target: 'permission',
+            permission: 'view-stats',
+            note: 'x'.repeat(70000)
+          })
+        ).rejects.toThrow('cannot exceed');
+      });
+    });
+  });
+
+  describe('notifications', () => {
+    beforeEach(() => pluginManager.load('plugin-b'));
+
+    const listen = (userId: number) => {
+      const received: TPluginNotificationEvent[] = [];
+
+      const subscription = pubsub
+        .subscribeFor(userId, ServerEvents.PLUGIN_NOTIFICATION)
+        .subscribe({ next: (event) => received.push(event) });
+
+      return { received, stop: () => subscription.unsubscribe() };
+    };
+
+    const notify = async (args: Record<string, unknown>) => {
+      const { caller } = await initTest();
+
+      return caller.plugins.executeCommand({
+        pluginId: 'plugin-b',
+        commandName: 'notify',
+        args
+      });
+    };
+
+    test('should reach every addressed user with the notification', async () => {
+      const first = listen(2);
+      const second = listen(3);
+
+      await notify({ userIds: JSON.stringify([2, 3]) });
+
+      const expected = {
+        pluginId: 'plugin-b',
+        notification: {
+          title: 'Ticket assigned',
+          body: 'A new ticket is yours.',
+          data: { ticketId: 42 }
+        }
+      };
+
+      expect(first.received).toEqual([expected]);
+      expect(second.received).toEqual([expected]);
+
+      first.stop();
+      second.stop();
+    });
+
+    test('should take a single user id too', async () => {
+      const target = listen(2);
+
+      await notify({ userIds: '2' });
+
+      expect(target.received).toHaveLength(1);
+
+      target.stop();
+    });
+
+    test('should not reach anyone who was not addressed', async () => {
+      const other = listen(5);
+
+      await notify({ userIds: JSON.stringify([2]) });
+
+      expect(other.received).toEqual([]);
+
+      other.stop();
+    });
+
+    test('should refuse data over the size the client shows', async () => {
+      const target = listen(2);
+
+      await expect(
+        notify({
+          userIds: '2',
+          dataSize: PLUGIN_NOTIFICATION_DATA_MAX_LENGTH
+        })
+      ).rejects.toThrow(
+        `Notification data cannot exceed ${PLUGIN_NOTIFICATION_DATA_MAX_LENGTH} characters.`
+      );
+      expect(target.received).toEqual([]);
+
+      target.stop();
+    });
   });
 
   describe('voice reactions', () => {
@@ -3716,7 +4880,7 @@ describe('plugins router', () => {
 
       await caller.plugins.setCapabilityAccess({
         pluginId: 'plugin-b',
-        type: PluginCapabilityType.COMMAND,
+        type: PluginCapabilityType.PERMISSION,
         name,
         mode: PluginCapabilityMode.RESTRICTED,
         roleIds
@@ -3740,9 +4904,65 @@ describe('plugins router', () => {
     test('should deny a restricted command to a role without a grant', async () => {
       await restrict('sum', [MEMBER_ROLE]);
 
+      await expect(runSum(MODERATOR_USER)).rejects.toThrow('is not available');
+    });
+
+    test('should not tell a role without a grant which commands and actions exist', async () => {
+      await restrict('sum', [MEMBER_ROLE]);
+      await restrict('sum-action', [MEMBER_ROLE]);
+
+      const { caller } = await initTest(MODERATOR_USER);
+
       await expect(runSum(MODERATOR_USER)).rejects.toThrow(
-        'do not have access'
+        'This command is not available.'
       );
+      await expect(
+        caller.plugins.executeCommand({
+          pluginId: 'plugin-b',
+          commandName: 'no-such-command'
+        })
+      ).rejects.toThrow('This command is not available.');
+      await expect(
+        caller.plugins.executeAction({
+          pluginId: 'plugin-b',
+          actionName: 'sum',
+          payload: { a: 1, b: 2 }
+        })
+      ).rejects.toThrow('This action is not available.');
+      await expect(
+        caller.plugins.executeAction({
+          pluginId: 'plugin-b',
+          actionName: 'no-such-action'
+        })
+      ).rejects.toThrow('This action is not available.');
+    });
+
+    test('a denied slash command is rejected before storing its arguments', async () => {
+      await tdb.insert(rolePermissions).values({
+        roleId: MODERATOR_ROLE,
+        permission: Permission.SEND_MESSAGES,
+        createdAt: Date.now()
+      });
+
+      await restrict('sum', []);
+
+      const { caller } = await initTest(MODERATOR_USER);
+
+      await expect(
+        caller.messages.send({
+          channelId: 1,
+          content: '<p>/sum 2 3</p>',
+          files: []
+        })
+      ).rejects.toThrow('This command is not available.');
+
+      const result = await caller.messages.get({
+        channelId: 1,
+        cursor: null,
+        limit: 1
+      });
+
+      expect(result.messages[0]?.content).not.toBe('<p>/sum 2 3</p>');
     });
 
     test('should allow a restricted command to a granted role', async () => {
@@ -3755,9 +4975,7 @@ describe('plugins router', () => {
     test('should deny a restricted command with no roles at all', async () => {
       await restrict('sum', []);
 
-      await expect(runSum(MODERATOR_USER)).rejects.toThrow(
-        'do not have access'
-      );
+      await expect(runSum(MODERATOR_USER)).rejects.toThrow('is not available');
     });
 
     test('should never lock out the owner', async () => {
@@ -3771,7 +4989,7 @@ describe('plugins router', () => {
 
       await owner.plugins.setCapabilityAccess({
         pluginId: 'plugin-b',
-        type: PluginCapabilityType.ACTION,
+        type: PluginCapabilityType.PERMISSION,
         name: 'multiply',
         mode: PluginCapabilityMode.RESTRICTED,
         roleIds: []
@@ -3785,7 +5003,7 @@ describe('plugins router', () => {
           actionName: 'multiply',
           payload: { a: 2, b: 3 }
         })
-      ).rejects.toThrow('do not have access');
+      ).rejects.toThrow('is not available');
     });
 
     test('should go back to public when the mode is reset', async () => {
@@ -3795,7 +5013,7 @@ describe('plugins router', () => {
 
       await owner.plugins.setCapabilityAccess({
         pluginId: 'plugin-b',
-        type: PluginCapabilityType.COMMAND,
+        type: PluginCapabilityType.PERMISSION,
         name: 'sum',
         mode: PluginCapabilityMode.PUBLIC,
         roleIds: []
@@ -3816,9 +5034,11 @@ describe('plugins router', () => {
 
       expect(sum!.mode).toBe(PluginCapabilityMode.RESTRICTED);
       expect(sum!.roleIds).toEqual([MODERATOR_ROLE]);
-      expect(
-        capabilities.some((c) => c.type === PluginCapabilityType.ACTION)
-      ).toBe(true);
+      expect(sum!.type).toBe(PluginCapabilityType.PERMISSION);
+      expect(capabilities).not.toContainEqual(
+        expect.objectContaining({ type: PluginCapabilityType.ACTION })
+      );
+      expect(sum!.label).toBe('Sum');
     });
 
     test('should list a notification capability for every plugin, open to everyone by default', async () => {
@@ -3865,7 +5085,7 @@ describe('plugins router', () => {
     describe('isolation', () => {
       const GUEST_ROLE = 3;
 
-      const restrictAction = async (
+      const restrictPermission = async (
         pluginId: string,
         name: string,
         roleIds: number[]
@@ -3874,23 +5094,7 @@ describe('plugins router', () => {
 
         await caller.plugins.setCapabilityAccess({
           pluginId,
-          type: PluginCapabilityType.ACTION,
-          name,
-          mode: PluginCapabilityMode.RESTRICTED,
-          roleIds
-        });
-      };
-
-      const restrictCommand = async (
-        pluginId: string,
-        name: string,
-        roleIds: number[]
-      ) => {
-        const { caller } = await initTest();
-
-        await caller.plugins.setCapabilityAccess({
-          pluginId,
-          type: PluginCapabilityType.COMMAND,
+          type: PluginCapabilityType.PERMISSION,
           name,
           mode: PluginCapabilityMode.RESTRICTED,
           roleIds
@@ -3923,7 +5127,7 @@ describe('plugins router', () => {
       };
 
       test('should leave the other commands of the same plugin alone', async () => {
-        await restrictCommand('plugin-b', 'sum', []);
+        await restrictPermission('plugin-b', 'sum', []);
 
         expect(
           await runCommand('plugin-b', 'test-command', MODERATOR_USER, {
@@ -3933,12 +5137,12 @@ describe('plugins router', () => {
       });
 
       test('should keep two capabilities configured differently apart', async () => {
-        await restrictCommand('plugin-b', 'sum', []);
-        await restrictCommand('plugin-b', 'test-command', [MODERATOR_ROLE]);
+        await restrictPermission('plugin-b', 'sum', []);
+        await restrictPermission('plugin-b', 'test-command', [MODERATOR_ROLE]);
 
         await expect(
           runCommand('plugin-b', 'sum', MODERATOR_USER)
-        ).rejects.toThrow('do not have access');
+        ).rejects.toThrow('is not available');
         expect(
           await runCommand('plugin-b', 'test-command', MODERATOR_USER, {
             message: 'hi'
@@ -3950,11 +5154,11 @@ describe('plugins router', () => {
       test('should not restrict another plugin with the same capability name', async () => {
         await pluginManager.load('plugin-a');
 
-        await restrictCommand('plugin-b', 'sum', []);
+        await restrictPermission('plugin-b', 'sum', []);
 
         await expect(
           runCommand('plugin-b', 'sum', MODERATOR_USER)
-        ).rejects.toThrow('do not have access');
+        ).rejects.toThrow('is not available');
         expect(
           await runCommand('plugin-a', 'sum', MODERATOR_USER)
         ).toBeDefined();
@@ -3963,7 +5167,7 @@ describe('plugins router', () => {
       test('should not carry a rule across to another plugin being configured', async () => {
         await pluginManager.load('plugin-a');
 
-        await restrictCommand('plugin-a', 'sum', []);
+        await restrictPermission('plugin-a', 'sum', []);
 
         expect(
           await runCommand('plugin-b', 'sum', MODERATOR_USER)
@@ -3972,7 +5176,7 @@ describe('plugins router', () => {
 
       // plugin-b has both a command and an action called 'sum'
       test('should not restrict an action by restricting the command of the same name', async () => {
-        await restrictCommand('plugin-b', 'sum', []);
+        await restrictPermission('plugin-b', 'sum', []);
 
         expect(
           await runAction('plugin-b', 'sum', MODERATOR_USER)
@@ -3980,7 +5184,7 @@ describe('plugins router', () => {
       });
 
       test('should not restrict a command by restricting the action of the same name', async () => {
-        await restrictAction('plugin-b', 'sum', []);
+        await restrictPermission('plugin-b', 'sum-action', []);
 
         expect(
           await runCommand('plugin-b', 'sum', MODERATOR_USER)
@@ -3995,7 +5199,7 @@ describe('plugins router', () => {
           createdAt: Date.now()
         });
 
-        await restrictCommand('plugin-b', 'sum', [GUEST_ROLE]);
+        await restrictPermission('plugin-b', 'sum', [GUEST_ROLE]);
 
         expect(
           await runCommand('plugin-b', 'sum', MODERATOR_USER)
@@ -4005,7 +5209,7 @@ describe('plugins router', () => {
       // the grant rows cascade with the role, which turns the capability into
       // one nobody can reach rather than one everybody can
       test('should deny everyone once the only granted role is deleted', async () => {
-        await restrictCommand('plugin-b', 'sum', [GUEST_ROLE]);
+        await restrictPermission('plugin-b', 'sum', [GUEST_ROLE]);
 
         await tdb.insert(userRoles).values({
           userId: MODERATOR_USER,
@@ -4023,11 +5227,11 @@ describe('plugins router', () => {
 
         await expect(
           runCommand('plugin-b', 'sum', MODERATOR_USER)
-        ).rejects.toThrow('do not have access');
+        ).rejects.toThrow('is not available');
       });
 
       test('should deny a user who loses the granted role', async () => {
-        await restrictCommand('plugin-b', 'sum', [MODERATOR_ROLE]);
+        await restrictPermission('plugin-b', 'sum', [MODERATOR_ROLE]);
 
         expect(
           await runCommand('plugin-b', 'sum', MODERATOR_USER)
@@ -4060,7 +5264,7 @@ describe('plugins router', () => {
       await expect(
         caller.plugins.setCapabilityAccess({
           pluginId: 'plugin-b',
-          type: PluginCapabilityType.COMMAND,
+          type: PluginCapabilityType.PERMISSION,
           name: 'sum',
           mode: PluginCapabilityMode.PUBLIC,
           roleIds: []
@@ -4084,7 +5288,7 @@ describe('plugins router', () => {
 
       test('should deny a declared command to a user without the permission', async () => {
         await expect(runAdminSum(MODERATOR_USER)).rejects.toThrow(
-          'do not have access'
+          'is not available'
         );
       });
 
@@ -4114,56 +5318,35 @@ describe('plugins router', () => {
         ).toBeDefined();
       });
 
-      test('should let an admin grant a role the declaration would deny', async () => {
-        const { caller: owner } = await initTest();
+      test('a grant cannot bypass a native permission', async () => {
+        await restrict('admin-sum', [MODERATOR_ROLE]);
 
-        await owner.plugins.setCapabilityAccess({
-          pluginId: 'plugin-b',
-          type: PluginCapabilityType.COMMAND,
-          name: 'admin-sum',
-          mode: PluginCapabilityMode.RESTRICTED,
-          roleIds: [MODERATOR_ROLE]
-        });
-
-        expect(await runAdminSum(MODERATOR_USER)).toBeDefined();
+        await expect(runAdminSum(MODERATOR_USER)).rejects.toThrow(
+          'is not available'
+        );
       });
 
-      test('should let an admin open a declared capability to everyone', async () => {
-        const { caller: owner } = await initTest();
-
-        await owner.plugins.setCapabilityAccess({
-          pluginId: 'plugin-b',
-          type: PluginCapabilityType.COMMAND,
-          name: 'admin-sum',
-          mode: PluginCapabilityMode.PUBLIC,
-          roleIds: []
+      test('requires a grant even when the caller has the native permission', async () => {
+        await tdb.insert(rolePermissions).values({
+          roleId: MODERATOR_ROLE,
+          permission: Permission.MANAGE_MESSAGES,
+          createdAt: Date.now()
         });
 
-        expect(await runAdminSum(MODERATOR_USER)).toBeDefined();
-      });
+        await restrict('admin-sum', []);
+        await expect(runAdminSum(MODERATOR_USER)).rejects.toThrow(
+          'is not available'
+        );
 
-      test('should fall back to the declaration once the config is reset', async () => {
-        const { caller: owner } = await initTest();
+        const { caller } = await initTest();
 
-        await owner.plugins.setCapabilityAccess({
+        await caller.plugins.resetCapabilityAccess({
           pluginId: 'plugin-b',
-          type: PluginCapabilityType.COMMAND,
-          name: 'admin-sum',
-          mode: PluginCapabilityMode.PUBLIC,
-          roleIds: []
-        });
-
-        expect(await runAdminSum(MODERATOR_USER)).toBeDefined();
-
-        await owner.plugins.resetCapabilityAccess({
-          pluginId: 'plugin-b',
-          type: PluginCapabilityType.COMMAND,
+          type: PluginCapabilityType.PERMISSION,
           name: 'admin-sum'
         });
 
-        await expect(runAdminSum(MODERATOR_USER)).rejects.toThrow(
-          'do not have access'
-        );
+        expect(await runAdminSum(MODERATOR_USER)).toBeDefined();
       });
 
       // a connected client caches the rules from its connect payload, so a
@@ -4178,7 +5361,7 @@ describe('plugins router', () => {
 
         await owner.plugins.setCapabilityAccess({
           pluginId: 'plugin-b',
-          type: PluginCapabilityType.COMMAND,
+          type: PluginCapabilityType.PERMISSION,
           name: 'sum',
           mode: PluginCapabilityMode.RESTRICTED,
           roleIds: [MODERATOR_ROLE]
@@ -4193,62 +5376,19 @@ describe('plugins router', () => {
         ).toEqual([MODERATOR_ROLE]);
       });
 
-      test('should report the declaration and its resolved default', async () => {
-        const { caller } = await initTest();
-        const { capabilities } = await caller.plugins.getCapabilities({
-          pluginId: 'plugin-b'
-        });
-
-        const adminSum = capabilities.find((c) => c.name === 'admin-sum');
-
-        expect(adminSum!.requires).toBe(Permission.MANAGE_MESSAGES);
-        expect(adminSum!.configured).toBe(false);
-        expect(adminSum!.mode).toBe(PluginCapabilityMode.RESTRICTED);
-        expect(adminSum!.roleIds).toEqual([]);
-
-        const adminMultiply = capabilities.find(
-          (c) => c.name === 'admin-multiply'
-        );
-
-        expect(adminMultiply!.requires).toBe(Permission.MANAGE_USERS);
-        expect(adminMultiply!.roleIds).toEqual([MODERATOR_ROLE]);
-      });
-
-      test('should keep the declared default alongside an admin override', async () => {
+      test('rejects unknown keys even for owners', async () => {
         const { caller } = await initTest();
 
-        await caller.plugins.setCapabilityAccess({
-          pluginId: 'plugin-b',
-          type: PluginCapabilityType.COMMAND,
-          name: 'admin-sum',
-          mode: PluginCapabilityMode.PUBLIC,
-          roleIds: []
-        });
-
-        const { capabilities } = await caller.plugins.getCapabilities({
-          pluginId: 'plugin-b'
-        });
-
-        const adminSum = capabilities.find((c) => c.name === 'admin-sum');
-
-        expect(adminSum!.configured).toBe(true);
-        expect(adminSum!.mode).toBe(PluginCapabilityMode.PUBLIC);
-        expect(adminSum!.defaultAccess.mode).toBe(
-          PluginCapabilityMode.RESTRICTED
-        );
-      });
-
-      test('should report an undeclared capability as public by default', async () => {
-        const { caller } = await initTest();
-        const { capabilities } = await caller.plugins.getCapabilities({
-          pluginId: 'plugin-b'
-        });
-
-        const sum = capabilities.find((c) => c.name === 'sum');
-
-        expect(sum!.requires).toBeUndefined();
-        expect(sum!.configured).toBe(false);
-        expect(sum!.mode).toBe(PluginCapabilityMode.PUBLIC);
+        await expect(
+          restrict('unregistered', [MODERATOR_ROLE])
+        ).rejects.toThrow('Unknown plugin permission');
+        await expect(
+          caller.plugins.resetCapabilityAccess({
+            pluginId: 'plugin-b',
+            type: PluginCapabilityType.PERMISSION,
+            name: 'unregistered'
+          })
+        ).rejects.toThrow('Unknown plugin permission');
       });
 
       // plugin-b declares chat_actions as needing MANAGE_MESSAGES, and leaves
@@ -4266,7 +5406,7 @@ describe('plugins router', () => {
         };
 
         test('should restrict a declared slot to the roles that qualify', async () => {
-          expect((await chatActionsRule())?.roleIds).toEqual([]);
+          expect((await chatActionsRule())?.roleIds).toEqual([OWNER_ROLE_ID]);
 
           await tdb.insert(rolePermissions).values({
             roleId: MODERATOR_ROLE,
@@ -4274,7 +5414,10 @@ describe('plugins router', () => {
             createdAt: Date.now()
           });
 
-          expect((await chatActionsRule())?.roleIds).toEqual([MODERATOR_ROLE]);
+          expect((await chatActionsRule())?.roleIds).toEqual([
+            OWNER_ROLE_ID,
+            MODERATOR_ROLE
+          ]);
         });
 
         test('should leave an undeclared slot public', async () => {
@@ -4296,7 +5439,53 @@ describe('plugins router', () => {
             roleIds: []
           });
 
-          expect(await chatActionsRule()).toBeUndefined();
+          expect((await chatActionsRule())?.public).toBe(true);
+        });
+
+        test('allows components granted by any role the owner holds', async () => {
+          const { caller } = await initTest();
+          const type = PluginCapabilityType.COMPONENT;
+          const name = PluginSlot.CHAT_ACTIONS;
+          const pluginId = 'plugin-b';
+          const mode = PluginCapabilityMode.RESTRICTED;
+
+          const canSee = (userId: number) =>
+            canUseCapability(userId, pluginId, type, name);
+
+          expect(await canSee(1)).toBe(true);
+
+          await caller.plugins.setCapabilityAccess({
+            pluginId,
+            type,
+            name,
+            mode,
+            roleIds: [MODERATOR_ROLE]
+          });
+
+          expect(await canSee(1)).toBe(false);
+          expect(await canSee(MODERATOR_USER)).toBe(true);
+
+          await tdb.insert(userRoles).values({
+            userId: 1,
+            roleId: MODERATOR_ROLE,
+            createdAt: Date.now()
+          });
+
+          expect(await canSee(1)).toBe(true);
+
+          await caller.plugins.setCapabilityAccess({
+            pluginId,
+            type,
+            name,
+            mode,
+            roleIds: [OWNER_ROLE_ID]
+          });
+
+          const rule = await chatActionsRule();
+
+          expect(rule?.roleIds).toEqual([OWNER_ROLE_ID]);
+          expect(await canSee(1)).toBe(true);
+          expect(await canSee(MODERATOR_USER)).toBe(false);
         });
 
         test('should let an admin grant a declared slot to another role', async () => {
@@ -4324,7 +5513,7 @@ describe('plugins router', () => {
             roleIds: []
           });
 
-          expect(await chatActionsRule()).toBeUndefined();
+          expect((await chatActionsRule())?.public).toBe(true);
 
           await caller.plugins.resetCapabilityAccess({
             pluginId: 'plugin-b',
@@ -4332,7 +5521,7 @@ describe('plugins router', () => {
             name: PluginSlot.CHAT_ACTIONS
           });
 
-          expect((await chatActionsRule())?.roleIds).toEqual([]);
+          expect((await chatActionsRule())?.roleIds).toEqual([OWNER_ROLE_ID]);
         });
 
         test('should list a declared slot with no stored row', async () => {
@@ -4346,8 +5535,12 @@ describe('plugins router', () => {
           );
 
           expect(chatActions!.type).toBe(PluginCapabilityType.COMPONENT);
-          expect(chatActions!.requires).toBe(Permission.MANAGE_MESSAGES);
+          expect(chatActions!.requiresNativePermission).toBe(
+            Permission.MANAGE_MESSAGES
+          );
           expect(chatActions!.configured).toBe(false);
+          expect(chatActions!.roleIds).toEqual([OWNER_ROLE_ID]);
+          expect(chatActions!.defaultAccess.roleIds).toEqual([OWNER_ROLE_ID]);
         });
 
         test('should send the rules in the connect payload', async () => {
@@ -4381,128 +5574,43 @@ describe('plugins router', () => {
           );
         };
 
-        test('should resolve a declared command to the roles that qualify', async () => {
-          const rule = await ruleFor(PluginCapabilityType.COMMAND, 'admin-sum');
+        test('shares one grant across operations and retains their independent native checks', async () => {
+          await restrict('admin-sum', [MODERATOR_ROLE]);
 
-          expect(rule?.roleIds).toEqual([]);
-
-          await tdb.insert(rolePermissions).values({
-            roleId: MODERATOR_ROLE,
-            permission: Permission.MANAGE_MESSAGES,
-            createdAt: Date.now()
-          });
-
-          expect(
-            (await ruleFor(PluginCapabilityType.COMMAND, 'admin-sum'))?.roleIds
-          ).toEqual([MODERATOR_ROLE]);
-        });
-
-        test('should resolve a declared action to the roles that qualify', async () => {
-          const rule = await ruleFor(
+          const command = await ruleFor(
+            PluginCapabilityType.COMMAND,
+            'admin-sum'
+          );
+          const action = await ruleFor(
             PluginCapabilityType.ACTION,
-            'admin-multiply'
+            'admin-sum'
           );
 
-          expect(rule?.roleIds).toEqual([MODERATOR_ROLE]);
-        });
-
-        test('should leave an undeclared capability without a rule', async () => {
-          expect(
-            await ruleFor(PluginCapabilityType.COMMAND, 'sum')
-          ).toBeUndefined();
-        });
-
-        // 'sum' is both a command and an action in plugin-b
-        test('should keep a restriction to the type it was set on', async () => {
-          await restrict('sum', [MODERATOR_ROLE]);
-
-          expect(
-            (await ruleFor(PluginCapabilityType.COMMAND, 'sum'))?.roleIds
-          ).toEqual([MODERATOR_ROLE]);
-
-          expect(
-            await ruleFor(PluginCapabilityType.ACTION, 'sum')
-          ).toBeUndefined();
-        });
-
-        test('should keep a declaration when the other type of the same name is configured', async () => {
-          const { caller } = await initTest();
-
-          await caller.plugins.setCapabilityAccess({
-            pluginId: 'plugin-b',
-            type: PluginCapabilityType.COMMAND,
-            name: 'admin-sum',
-            mode: PluginCapabilityMode.PUBLIC,
-            roleIds: []
+          expect(command).toMatchObject({
+            public: false,
+            roleIds: [MODERATOR_ROLE],
+            requiresNativePermission: Permission.MANAGE_MESSAGES
           });
-
-          expect(
-            (await ruleFor(PluginCapabilityType.ACTION, 'admin-sum'))?.roleIds
-          ).toEqual([MODERATOR_ROLE]);
-        });
-
-        test('should let an admin restriction replace the declared default', async () => {
-          await restrict('admin-sum', [MEMBER_ROLE]);
-
-          expect(
-            (await ruleFor(PluginCapabilityType.COMMAND, 'admin-sum'))?.roleIds
-          ).toEqual([MEMBER_ROLE]);
-        });
-
-        test('should drop the rule when an admin makes a declared command public', async () => {
-          const { caller } = await initTest();
-
-          await caller.plugins.setCapabilityAccess({
-            pluginId: 'plugin-b',
-            type: PluginCapabilityType.COMMAND,
-            name: 'admin-sum',
-            mode: PluginCapabilityMode.PUBLIC,
-            roleIds: []
+          expect(action).toMatchObject({
+            public: false,
+            roleIds: [MODERATOR_ROLE],
+            requiresNativePermission: Permission.MANAGE_USERS
           });
-
-          expect(
-            await ruleFor(PluginCapabilityType.COMMAND, 'admin-sum')
-          ).toBeUndefined();
         });
 
-        // the rules and canUseCapability are two implementations of one
-        // precedence, and this is what catches them drifting apart
-        test('should agree with canUseCapability', async () => {
+        test('drops inactive declarations and restores saved grants on reload', async () => {
           await restrict('sum', [MODERATOR_ROLE]);
+          await pluginManager.unload('plugin-b');
 
-          const cases = [
-            { type: PluginCapabilityType.COMMAND, name: 'sum' },
-            { type: PluginCapabilityType.COMMAND, name: 'admin-sum' },
-            { type: PluginCapabilityType.ACTION, name: 'admin-multiply' },
-            { type: PluginCapabilityType.ACTION, name: 'sum' }
-          ];
+          expect(
+            await ruleFor(PluginCapabilityType.PERMISSION, 'sum')
+          ).toBeUndefined();
 
-          const rules = await getCapabilityAccessRules();
+          await pluginManager.load('plugin-b');
 
-          for (const userId of [1, MODERATOR_USER]) {
-            const roleIds = await getUserRoleIds(userId);
-
-            for (const { type, name } of cases) {
-              const rule = rules.find(
-                (candidate) =>
-                  candidate.pluginId === 'plugin-b' &&
-                  candidate.type === type &&
-                  candidate.name === name
-              );
-
-              const allowedByRules =
-                roleIds.includes(OWNER_ROLE_ID) ||
-                !rule ||
-                rule.roleIds.some((roleId) => roleIds.includes(roleId));
-
-              expect({ userId, name, type, allowed: allowedByRules }).toEqual({
-                userId,
-                name,
-                type,
-                allowed: await canUseCapability(userId, 'plugin-b', type, name)
-              });
-            }
-          }
+          expect(
+            await ruleFor(PluginCapabilityType.PERMISSION, 'sum')
+          ).toMatchObject({ public: false, roleIds: [MODERATOR_ROLE] });
         });
       });
 
@@ -4512,7 +5620,7 @@ describe('plugins router', () => {
         await expect(
           caller.plugins.resetCapabilityAccess({
             pluginId: 'plugin-b',
-            type: PluginCapabilityType.COMMAND,
+            type: PluginCapabilityType.PERMISSION,
             name: 'admin-sum'
           })
         ).rejects.toThrow('Insufficient permissions');
@@ -4536,16 +5644,12 @@ describe('plugins router', () => {
           await expect(
             caller.plugins.setCapabilityAccess({
               pluginId: 'plugin-b',
-              type: PluginCapabilityType.COMMAND,
-              name: 'admin-sum',
+              type: PluginCapabilityType.COMPONENT,
+              name: PluginSlot.CHAT_ACTIONS,
               mode: PluginCapabilityMode.PUBLIC,
               roleIds: []
             })
           ).rejects.toThrow(NOT_HELD_MESSAGE);
-
-          await expect(runAdminSum(MODERATOR_USER)).rejects.toThrow(
-            'do not have access'
-          );
         });
 
         test('should not let them reset a capability gated by a permission they lack', async () => {
@@ -4553,8 +5657,8 @@ describe('plugins router', () => {
 
           await owner.plugins.setCapabilityAccess({
             pluginId: 'plugin-b',
-            type: PluginCapabilityType.COMMAND,
-            name: 'admin-sum',
+            type: PluginCapabilityType.COMPONENT,
+            name: PluginSlot.CHAT_ACTIONS,
             mode: PluginCapabilityMode.PUBLIC,
             roleIds: []
           });
@@ -4564,20 +5668,18 @@ describe('plugins router', () => {
           await expect(
             caller.plugins.resetCapabilityAccess({
               pluginId: 'plugin-b',
-              type: PluginCapabilityType.COMMAND,
-              name: 'admin-sum'
+              type: PluginCapabilityType.COMPONENT,
+              name: PluginSlot.CHAT_ACTIONS
             })
           ).rejects.toThrow(NOT_HELD_MESSAGE);
-
-          expect(await runAdminSum(MODERATOR_USER)).toBeDefined();
         });
 
-        test('should let them manage a capability gated by a permission they hold', async () => {
+        test('allows grant administration without granting the native permission', async () => {
           const { caller } = await initTest(MODERATOR_USER);
 
           await caller.plugins.setCapabilityAccess({
             pluginId: 'plugin-b',
-            type: PluginCapabilityType.ACTION,
+            type: PluginCapabilityType.PERMISSION,
             name: 'admin-multiply',
             mode: PluginCapabilityMode.RESTRICTED,
             roleIds: [MEMBER_ROLE]
@@ -4589,7 +5691,7 @@ describe('plugins router', () => {
               actionName: 'admin-multiply',
               payload: { a: 2, b: 3 }
             })
-          ).rejects.toThrow('do not have access');
+          ).rejects.toThrow('is not available');
         });
       });
     });

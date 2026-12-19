@@ -31,6 +31,15 @@ export const parentMessageByIdSelector = createCachedSelector(
   (messages, messageId) => messages.find((m) => m.id === messageId)
 )((_, messageId: number) => messageId);
 
+export const messageByIdSelector = (
+  state: IRootState,
+  conversationKey: TConversationKey,
+  messageId: number
+) =>
+  messagesByConversationKeySelector(state, conversationKey).find(
+    (message) => message.id === messageId
+  );
+
 export const isConversationDetachedSelector = (
   state: IRootState,
   conversationKey: TConversationKey

@@ -30,21 +30,33 @@ import {
 import { getAllUserIds, getPublicUserById } from './queries/users';
 import { categories, channels } from './schema';
 
-const publishMessageDelete = async (message: {
+type TDeletedMessage = {
   id: number;
   channelId: number;
   parentMessageId: number | null;
-}) => {
-  const affectedUserIds = await getAffectedOnlineUserIdsForChannel(
-    message.channelId,
-    ChannelPermission.VIEW_CHANNEL
-  );
+};
 
-  pubsub.publishFor(affectedUserIds, ServerEvents.MESSAGE_DELETE, {
-    messageId: message.id,
-    channelId: message.channelId,
-    parentMessageId: message.parentMessageId
-  });
+const publishMessagesDelete = async (deleted: TDeletedMessage[]) => {
+  const channelIds = [...new Set(deleted.map(({ channelId }) => channelId))];
+
+  await Promise.all(
+    channelIds.map(async (channelId) => {
+      const affectedUserIds = await getAffectedOnlineUserIdsForChannel(
+        channelId,
+        ChannelPermission.VIEW_CHANNEL
+      );
+
+      for (const message of deleted) {
+        if (message.channelId !== channelId) continue;
+
+        pubsub.publishFor(affectedUserIds, ServerEvents.MESSAGE_DELETE, {
+          messageId: message.id,
+          channelId,
+          parentMessageId: message.parentMessageId
+        });
+      }
+    })
+  );
 };
 
 const publishMessage = async (
@@ -103,6 +115,10 @@ const publishEmoji = async (
   pubsub.publish(targetEvent, emoji);
 };
 
+const publishServerAlertsChange = () => {
+  pubsub.publish(ServerEvents.SERVER_ALERTS_CHANGE, null);
+};
+
 const publishRole = async (
   roleId: number | undefined,
   type: 'create' | 'update' | 'delete'
@@ -110,6 +126,7 @@ const publishRole = async (
   if (!roleId) return;
 
   publishCapabilityAccess();
+  publishServerAlertsChange();
 
   if (type === 'delete') {
     pubsub.publish(ServerEvents.ROLE_DELETE, roleId);
@@ -541,9 +558,10 @@ export {
   publishEmoji,
   publishHiddenChannelToUser,
   publishMessage,
-  publishMessageDelete,
+  publishMessagesDelete,
   publishReplyCount,
   publishRole,
+  publishServerAlertsChange,
   publishSettings,
   publishThreadFollowers,
   publishUser,

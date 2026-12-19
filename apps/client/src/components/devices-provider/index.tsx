@@ -12,6 +12,7 @@ import {
   Resolution,
   ScreenContentHint,
   ScreenCursor,
+  ScreenDegradationPreference,
   VideoCodec,
   type TDeviceSettings
 } from '@/types';
@@ -49,7 +50,8 @@ const getDefaultDeviceSettings = (): TDeviceSettings => ({
   screenCodec: isDesktopApp() ? VideoCodec.H264 : VideoCodec.AUTO,
   screenBitrate: DEFAULT_BITRATE,
   screenCursor: ScreenCursor.ALWAYS,
-  screenContentHint: ScreenContentHint.DETAIL
+  screenContentHint: ScreenContentHint.DETAIL,
+  screenDegradationPreference: ScreenDegradationPreference.AUTO
 });
 
 const resolveDeviceId = (
@@ -106,7 +108,7 @@ export type TDevicesProvider = {
   inputDevices: (MediaDeviceInfo | undefined)[];
   playbackDevices: (MediaDeviceInfo | undefined)[];
   videoDevices: (MediaDeviceInfo | undefined)[];
-  saveDevices: (newDevices: TDeviceSettings) => void;
+  saveDevices: (changes: Partial<TDeviceSettings>) => void;
   loadDevices: () => Promise<void>;
 };
 
@@ -215,7 +217,11 @@ const DevicesProvider = memo(({ children }: TDevicesProviderProps) => {
     };
   }, [loadDevices]);
 
-  const saveDevices = useCallback((newDevices: TDeviceSettings) => {
+  const saveDevices = useCallback((changes: Partial<TDeviceSettings>) => {
+    const newDevices = { ...devicesRef.current, ...changes };
+
+    devicesRef.current = newDevices;
+
     setDevices(newDevices);
     setLocalStorageItemAsJSON<TDeviceSettings>(
       LocalStorageKey.DEVICES_SETTINGS,

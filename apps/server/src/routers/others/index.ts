@@ -1,6 +1,9 @@
 import { t } from '../../utils/trpc';
 import { changeLogoRoute } from './change-logo';
-import { onServerSettingsUpdateRoute } from './events';
+import {
+  onServerAlertsChangeRoute,
+  onServerSettingsUpdateRoute
+} from './events';
 import { getMetricsRoute } from './get-metrics';
 import { getRateLimitsRoute } from './get-rate-limits';
 import { getSettingsRoute } from './get-settings';
@@ -26,5 +29,6 @@ export const othersRouter = t.router({
   updateServer: updateServerRoute,
   getRateLimits: getRateLimitsRoute,
   updateRateLimits: updateRateLimitsRoute,
-  getMetrics: getMetricsRoute
+  getMetrics: getMetricsRoute,
+  onServerAlertsChange: onServerAlertsChangeRoute
 });

@@ -1,7 +1,16 @@
 const onLoad = (ctx) => {
   ctx.logger.log('Hooks plugin loaded');
 
-  ctx.hooks.onBeforeMessageSave(async ({ textContent }) => {
+  ctx.hooks.onBeforeMessageSave(
+    async ({ textContent, parentMessageId, replyToMessageId }) => {
+    if (textContent.includes('contextme')) {
+      return {
+        update: {
+          content: `<p>parent:${parentMessageId} reply:${replyToMessageId}</p>`
+        }
+      };
+    }
+
     if (textContent.includes('rejectme')) {
       return { reject: 'Blocked by the test filter' };
     }
@@ -21,7 +30,8 @@ const onLoad = (ctx) => {
     if (textContent.includes('injectme')) {
       return { update: { content: '<p>ok</p><script>alert(1)</script>' } };
     }
-  });
+  }
+  );
 
   ctx.hooks.onBeforeChannelCreate(async ({ name }) => {
     if (name.includes('rejectme')) {
@@ -62,6 +72,17 @@ const onLoad = (ctx) => {
   ctx.hooks.onBeforeChannelDelete(async ({ name }) => {
     if (name.includes('protected')) {
       return { reject: 'This channel is protected' };
+    }
+  });
+
+  ctx.hooks.onBeforeMessageDelete(async (payload) => {
+    if (payload.textContent.includes('keepme')) {
+      return { reject: 'This message is protected' };
+    }
+
+    // hands the payload back to the test through the refusal
+    if (payload.textContent.includes('inspectme')) {
+      return { reject: JSON.stringify(payload) };
     }
   });
 

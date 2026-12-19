@@ -4,7 +4,17 @@ import type {
   TMessagesCursor,
   TThreadSummary
 } from '@sharkord/shared';
-import { and, count, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  lt,
+  or,
+  sql
+} from 'drizzle-orm';
 import { db } from '..';
 import { messages, threadFollowers } from '../schema';
 
@@ -235,11 +245,75 @@ const getFollowedThread = async (
   return thread ?? null;
 };
 
+const threadLastReplyAt = sql<number>`max(${messages.createdAt})`.mapWith(
+  Number
+);
+
+const getChannelThreadsPage = async (
+  channelId: number,
+  cursor: TMessagesCursor | undefined,
+  limit: number
+) =>
+  db
+    .select({
+      parentMessageId: sql<number>`${messages.parentMessageId}`.mapWith(Number),
+      lastReplyAt: threadLastReplyAt
+    })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.channelId, channelId),
+        isNotNull(messages.parentMessageId)
+      )
+    )
+    .groupBy(messages.parentMessageId)
+    .having(
+      cursor
+        ? or(
+            lt(threadLastReplyAt, cursor.createdAt),
+            and(
+              eq(threadLastReplyAt, cursor.createdAt),
+              lt(messages.parentMessageId, cursor.id)
+            )
+          )
+        : undefined
+    )
+    .orderBy(desc(threadLastReplyAt), desc(messages.parentMessageId))
+    .limit(limit);
+
+const getThreadParticipantIds = async (parentMessageId: number) => {
+  const rows = await db
+    .selectDistinct({ userId: messages.userId })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.parentMessageId, parentMessageId),
+        isNotNull(messages.userId)
+      )
+    );
+
+  return rows
+    .map(({ userId }) => userId)
+    .filter((userId): userId is number => userId !== null);
+};
+
+const getThreadFollowerIds = async (parentMessageId: number) => {
+  const rows = await db
+    .select({ userId: threadFollowers.userId })
+    .from(threadFollowers)
+    .where(eq(threadFollowers.parentMessageId, parentMessageId));
+
+  return rows.map(({ userId }) => userId);
+};
+
 export {
+  getChannelThreadsPage,
   getFollowedThread,
   getFollowedThreadsForUser,
   getFollowedThreadsPage,
   getLatestThreadReply,
+  getThreadFollowerIds,
+  getThreadParticipantIds,
   getThreadSummaries,
   getThreadUnreadCountsByFollower
 };

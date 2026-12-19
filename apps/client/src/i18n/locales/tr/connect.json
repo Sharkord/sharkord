@@ -25,5 +25,18 @@
   },
   "loggingInAutomatically": "Otomatik olarak giriş yapılıyor...",
   "loadingApp": "Sharkord yükleniyor",
-  "loadingPlugins": "Eklentiler yükleniyor"
+  "loadingPlugins": "Eklentiler yükleniyor",
+  "forgotPasswordLink": "Şifrenizi mi unuttunuz?",
+  "forgotPasswordTitle": "Şifrenizi sıfırlayın",
+  "forgotPasswordDesc": "Kurtarma kodunuzu veya bir sunucu yöneticisinden aldığınız sıfırlama kodunu girin ve yeni bir şifre belirleyin.",
+  "recoveryCodeLabel": "Kurtarma kodu",
+  "newPasswordLabel": "Yeni şifre",
+  "confirmNewPasswordLabel": "Yeni şifreyi onaylayın",
+  "passwordsDoNotMatch": "Şifreler eşleşmiyor",
+  "invalidRecoveryCode": "Geçersiz kimlik veya kurtarma kodu",
+  "resetPasswordBtn": "Şifreyi sıfırla",
+  "backToLoginBtn": "Girişe dön",
+  "saveRecoveryCodeTitle": "Kurtarma kodunuzu kaydedin",
+  "saveRecoveryCodeDesc": "Şifrenizi unutursanız bu kodla yeni bir şifre belirleyebilirsiniz. Yalnızca bir kez gösterilir, bu yüzden güvenli bir yerde saklayın.",
+  "savedRecoveryCodeBtn": "Kaydettim"
 }

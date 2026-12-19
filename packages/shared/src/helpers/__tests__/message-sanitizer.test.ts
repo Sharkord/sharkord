@@ -380,6 +380,47 @@ describe('channel references in message helpers', () => {
     expect(isEmptyMessage('<p><span></span></p>')).toBe(true);
   });
 
+  test('getPlainTextFromHtml should decode the entities the sanitizer writes', () => {
+    expect(
+      getPlainTextFromHtml(
+        '<p>rock &amp; roll &lt;tag&gt; &quot;quoted&quot; it&#39;s &#x2764;</p>'
+      )
+    ).toBe('rock & roll <tag> "quoted" it\'s \u2764');
+  });
+
+  // decoding twice would turn text someone typed as &lt; into a real <
+  test('getPlainTextFromHtml should decode an escaped entity only once', () => {
+    expect(getPlainTextFromHtml('<p>&amp;lt;b&amp;gt;</p>')).toBe('&lt;b&gt;');
+  });
+
+  // the same as a browser: an unknown name stays as typed, and a code point
+  // that does not exist becomes the replacement character instead of throwing
+  test('getPlainTextFromHtml should survive unknown or invalid entities', () => {
+    expect(getPlainTextFromHtml('<p>&madeup; &#99999999;</p>')).toBe(
+      '&madeup; \uFFFD'
+    );
+  });
+
+  test('getPlainTextFromHtml should keep paragraphs and line breaks apart', () => {
+    expect(
+      getPlainTextFromHtml(
+        '<p>hello</p><p>world</p><p>one<br>two</p><ul><li>a</li><li>b</li></ul>'
+      )
+    ).toBe('hello\nworld\none\ntwo\na\nb');
+  });
+
+  test('getPlainTextFromHtml should join inline formatting without a break', () => {
+    expect(getPlainTextFromHtml('<p>hello <strong>wor</strong>ld</p>')).toBe(
+      'hello world'
+    );
+  });
+
+  test('getPlainTextFromHtml should collapse runs of spaces and empty lines', () => {
+    expect(
+      getPlainTextFromHtml('<p>a  &nbsp; b</p><p></p><p><br></p><p>  c  </p>')
+    ).toBe('a b\nc');
+  });
+
   test('getPlainTextFromHtml should not expose the channel name', () => {
     const legacy =
       '<p>go to <span data-type="channel-reference" data-channel-id="42">#secret-project</span> now</p>';
@@ -387,7 +428,7 @@ describe('channel references in message helpers', () => {
     const result = getPlainTextFromHtml(legacy);
 
     expect(result).not.toContain('secret-project');
-    expect(result).toBe('go to  now');
+    expect(result).toBe('go to now');
   });
 
   test('isEmojiOnlyMessage should be false when a channel reference is present', () => {

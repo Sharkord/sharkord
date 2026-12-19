@@ -11,7 +11,6 @@ import {
 
 type TUseFileAwareHeightParams = {
   containerRef: React.RefObject<HTMLDivElement | null>;
-  composeContainerRef?: React.RefObject<HTMLDivElement | null>;
   displayItems: unknown[];
   inputStorageKey: LocalStorageKey;
   inputDefaultMaxHeightVh: number;
@@ -19,7 +18,6 @@ type TUseFileAwareHeightParams = {
 
 const useFileAwareHeight = ({
   containerRef,
-  composeContainerRef,
   displayItems,
   inputStorageKey,
   inputDefaultMaxHeightVh
@@ -28,8 +26,7 @@ const useFileAwareHeight = ({
 
   // on mount, restore the saved height or set the default max-height
   useLayoutEffect(() => {
-    if (!composeContainerRef) return;
-    const el = composeContainerRef.current;
+    const el = containerRef.current;
 
     if (!el) return;
 
@@ -42,7 +39,7 @@ const useFileAwareHeight = ({
     } else {
       el.style.height = `${savedVh}vh`;
     }
-  }, [composeContainerRef, inputStorageKey, inputDefaultMaxHeightVh]);
+  }, [containerRef, inputStorageKey, inputDefaultMaxHeightVh]);
 
   // when files are added, if we're pinned at an explicit height that is too
   // small to show them, bump up; when files are all removed, restore

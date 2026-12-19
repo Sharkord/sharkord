@@ -1,6 +1,6 @@
 import type { TDirectMessageConversation } from '@sharkord/shared';
 import { TRPCError } from '@trpc/server';
-import { and, eq, inArray, max, or } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, max, or } from 'drizzle-orm';
 import { db } from '..';
 import { channels, directMessages, messages } from '../schema';
 import { getSettings } from './server';
@@ -100,6 +100,7 @@ const getDirectMessageConversations = async (
     return {
       channelId: row.channelId,
       userId: otherUserId,
+      pluginId: row.pluginId,
       lastMessageAt,
       closedAt: row[getClosedAtKey(row, userId)]
     };
@@ -191,17 +192,103 @@ const getDirectMessageChannelParticipantIds = async (
     .get();
 
   if (!dm) return [];
+  if (dm.userTwoId === null) return [dm.userOneId];
 
   return [dm.userOneId, dm.userTwoId];
 };
 
+const getPluginDirectMessage = async (userId: number, pluginId: string) =>
+  db
+    .select()
+    .from(directMessages)
+    .where(
+      and(
+        eq(directMessages.userOneId, userId),
+        eq(directMessages.pluginId, pluginId)
+      )
+    )
+    .limit(1)
+    .get();
+
+const getChannelDirectMessage = async (channelId: number) =>
+  db
+    .select({
+      isDm: channels.isDm,
+      pluginId: directMessages.pluginId,
+      userId: directMessages.userOneId
+    })
+    .from(channels)
+    .leftJoin(directMessages, eq(directMessages.channelId, channels.id))
+    .where(eq(channels.id, channelId))
+    .limit(1)
+    .get();
+
+type TPluginConversationsOptions = {
+  limit: number;
+  after?: number;
+  userId?: number;
+};
+
+const getPluginConversations = async (
+  pluginId: string,
+  { limit, after, userId }: TPluginConversationsOptions
+) => {
+  const rows = await db
+    .select({
+      userId: directMessages.userOneId,
+      channelId: directMessages.channelId,
+      createdAt: directMessages.createdAt
+    })
+    .from(directMessages)
+    .where(
+      and(
+        eq(directMessages.pluginId, pluginId),
+        after !== undefined ? gt(directMessages.channelId, after) : undefined,
+        userId !== undefined ? eq(directMessages.userOneId, userId) : undefined
+      )
+    )
+    .orderBy(asc(directMessages.channelId))
+    .limit(limit);
+
+  if (rows.length === 0) return [];
+
+  const lastMessages = await db
+    .select({
+      channelId: messages.channelId,
+      lastMessageAt: max(messages.createdAt)
+    })
+    .from(messages)
+    .where(
+      inArray(
+        messages.channelId,
+        rows.map(({ channelId }) => channelId)
+      )
+    )
+    .groupBy(messages.channelId);
+
+  const lastMessageAtByChannel = new Map(
+    lastMessages.map(({ channelId, lastMessageAt }) => [
+      channelId,
+      lastMessageAt
+    ])
+  );
+
+  return rows.map((row) => ({
+    ...row,
+    lastMessageAt: lastMessageAtByChannel.get(row.channelId) ?? null
+  }));
+};
+
 export {
   assertDmChannel,
+  getChannelDirectMessage,
   getClosedAtKey,
   getDirectMessageChannel,
   getDirectMessageChannelIdsForUser,
   getDirectMessageChannelParticipantIds,
   getDirectMessageConversations,
+  getPluginConversations,
+  getPluginDirectMessage,
   isDirectMessageChannel,
   isUserDmParticipant,
   normalizePair

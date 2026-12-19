@@ -21,6 +21,7 @@ import { VoiceRuntime } from '../runtimes/voice';
 import { invariant } from '../utils/invariant';
 import type { Context } from '../utils/trpc';
 import { assertChannelAccess } from './assert-channel-access';
+import { parseInput } from './parse-input';
 import { stopRevokedVoiceStreams } from './voice-stream-permissions';
 
 const zChannelName = z.string().min(1).max(27);
@@ -46,7 +47,7 @@ const createChannel = async (
   input: TCreateChannel,
   userId: number | null
 ): Promise<TChannel> => {
-  const values = zCreateChannel.parse(input);
+  const values = parseInput(zCreateChannel, input);
 
   const category = await db
     .select({ id: categories.id })
@@ -177,7 +178,7 @@ const updateChannel = async (
   input: TUpdateChannel,
   userId: number | null
 ) => {
-  const parsed = zUpdateChannel.parse(input);
+  const parsed = parseInput(zUpdateChannel, input);
 
   await assertNotDirectMessage(channelId, 'update');
 

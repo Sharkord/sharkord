@@ -86,7 +86,7 @@ describe('/plugins/:pluginId/*', () => {
         headers: token ? { authorization: `Bearer ${token}` } : undefined
       });
 
-    test('leaves a route that declares nothing public', async () => {
+    test('allows anonymous access when explicitly public', async () => {
       const response = await call('/hello');
 
       expect(response.status).toBe(200);
@@ -167,8 +167,6 @@ describe('/plugins/:pluginId/*', () => {
     });
   });
 
-  // what a route declares is only the default: an admin can widen or narrow it
-  // from the plugin's permissions tab, the same as a command or an action
   describe('route capability access', () => {
     beforeEach(() => pluginManager.load('plugin-b'));
 
@@ -180,48 +178,48 @@ describe('/plugins/:pluginId/*', () => {
     const restrict = (name: string, roleIds: number[]) =>
       setCapabilityAccess(
         'plugin-b',
-        PluginCapabilityType.HTTP_ROUTE,
+        PluginCapabilityType.PERMISSION,
         name,
         PluginCapabilityMode.RESTRICTED,
         roleIds
       );
 
     // there is no caller to match against roles otherwise
-    test('turns a restricted public route into an authenticated one', async () => {
-      await restrict('GET /hello', [MODERATOR_ROLE]);
+    test('requires authentication for a named grant', async () => {
+      await restrict('read', [MODERATOR_ROLE]);
 
-      expect((await call('/hello')).status).toBe(401);
+      expect((await call('/read')).status).toBe(401);
     });
 
-    test('lets a granted role through a restricted public route', async () => {
-      await restrict('GET /hello', [MODERATOR_ROLE]);
+    test('lets a granted role through a restricted route', async () => {
+      await restrict('read', [MODERATOR_ROLE]);
 
-      const response = await call('/hello', await getMockedToken(MODERATOR));
+      const response = await call('/read', await getMockedToken(MODERATOR));
 
       expect(response.status).toBe(200);
     });
 
     test('refuses a role the restriction left out', async () => {
-      await restrict('GET /hello', [MODERATOR_ROLE]);
+      await restrict('read', [MODERATOR_ROLE]);
 
-      expect((await call('/hello', await getMockedToken(2))).status).toBe(403);
+      expect((await call('/read', await getMockedToken(2))).status).toBe(403);
     });
 
     test('leaves an unconfigured route public', async () => {
-      await restrict('GET /me', [MODERATOR_ROLE]);
+      await restrict('read', [MODERATOR_ROLE]);
 
       expect((await call('/hello')).status).toBe(200);
     });
 
-    test('lets an admin open a route its own permission would refuse', async () => {
+    test('preserves the native permission when a grant is public', async () => {
       expect(
         (await call('/admin-only', await getMockedToken(MODERATOR))).status
       ).toBe(403);
 
       await setCapabilityAccess(
         'plugin-b',
-        PluginCapabilityType.HTTP_ROUTE,
-        'GET /admin-only',
+        PluginCapabilityType.PERMISSION,
+        'read',
         PluginCapabilityMode.PUBLIC,
         []
       );
@@ -231,21 +229,19 @@ describe('/plugins/:pluginId/*', () => {
         await getMockedToken(MODERATOR)
       );
 
-      // opened up, but still resolved: the handler asked for a caller
-      expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ userId: MODERATOR });
+      expect(response.status).toBe(403);
     });
 
-    test('keeps an auth route authenticated when opened to everyone', async () => {
+    test('requires authentication even for a public named grant', async () => {
       await setCapabilityAccess(
         'plugin-b',
-        PluginCapabilityType.HTTP_ROUTE,
-        'GET /me',
+        PluginCapabilityType.PERMISSION,
+        'read',
         PluginCapabilityMode.PUBLIC,
         []
       );
 
-      expect((await call('/me')).status).toBe(401);
+      expect((await call('/read')).status).toBe(401);
     });
   });
 

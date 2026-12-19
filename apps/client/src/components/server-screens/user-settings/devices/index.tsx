@@ -1,19 +1,16 @@
 import { useDevices } from '@/components/devices-provider/hooks/use-devices';
 import { HotkeyBindGroup } from '@/components/hotkey-input/hotkey-bind-group';
 import { ResolutionFpsControl } from '@/components/resolution-fps-control';
-import { ScreenShareSettings } from '@/components/screen-share-settings';
 import { useSettingsForm } from '@/components/server-screens/settings-shell/use-settings-form';
 import { getVoiceControlsBridge } from '@/components/voice-provider/controls-bridge';
 import { useHotkeysEnabled } from '@/features/app/hooks';
 import { useCurrentVoiceChannelId } from '@/features/server/channels/hooks';
-import { usePublicServerSettings } from '@/features/server/hooks';
 import { useOwnVoiceState } from '@/features/server/voice/hooks';
 import { MICROPHONE_GATE_DEFAULT_THRESHOLD_DB } from '@/helpers/audio-gate';
 import {
   getNoiseGateWorkletAvailabilitySnapshot,
   subscribeNoiseGateWorkletAvailability
 } from '@/helpers/audio-worklet/noise-gate-worklet';
-import { isDesktopApp } from '@/helpers/is-desktop-app';
 import { CoreHotkeyAction } from '@/lib/hotkeys/actions';
 import { NoiseSuppression, Resolution, type TDeviceSettings } from '@/types';
 import {
@@ -53,7 +50,6 @@ const DEFAULT_NAME = 'default';
 const Devices = memo(() => {
   const { t } = useTranslation('settings');
   const currentVoiceChannelId = useCurrentVoiceChannelId();
-  const settings = usePublicServerSettings();
   const ownVoiceState = useOwnVoiceState();
   const hotkeysEnabled = useHotkeysEnabled();
   const {
@@ -534,40 +530,6 @@ const Devices = memo(() => {
               />
             </Group>
           </div>
-        </Group>
-      </div>
-
-      <Separator />
-
-      <div className="space-y-6">
-        <Group
-          label={t('simulcastUserLabel')}
-          description={
-            settings?.webRtcSimulcastEnabled
-              ? t('simulcastUserDesc')
-              : t('simulcastDisabledByServerDesc')
-          }
-        >
-          <Switch
-            checked={!!values.simulcastEnabled}
-            disabled={!settings?.webRtcSimulcastEnabled}
-            onCheckedChange={(checked) => onChange('simulcastEnabled', checked)}
-          />
-        </Group>
-        <Group label={t('screenSharingLabel')}>
-          {!isDesktopApp() && (
-            <Alert variant="default">
-              <Info />
-              <AlertDescription>
-                {t('screenSharingDesktopAppHint')}
-              </AlertDescription>
-            </Alert>
-          )}
-          <ScreenShareSettings values={values} onChange={onChange} />
-
-          <span className="text-sm text-muted-foreground">
-            {t('screenSharingNote')}
-          </span>
         </Group>
       </div>
     </SettingsSection>

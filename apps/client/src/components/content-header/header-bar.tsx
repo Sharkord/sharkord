@@ -3,6 +3,7 @@ import { memo, type ReactNode, type Ref } from 'react';
 type THeaderBarProps = {
   leading?: ReactNode;
   children?: ReactNode;
+  beforeActions?: ReactNode;
   actions?: ReactNode;
   trailing?: ReactNode;
   titleRef?: Ref<HTMLDivElement>;
@@ -13,6 +14,7 @@ const HeaderBar = memo(
   ({
     leading,
     children,
+    beforeActions,
     actions,
     trailing,
     titleRef,
@@ -24,6 +26,7 @@ const HeaderBar = memo(
         {children}
       </div>
       <div className="flex shrink-0 items-center gap-3 pointer-coarse:gap-4">
+        {beforeActions}
         <div
           ref={actionsRef}
           className="flex items-center gap-3 empty:hidden pointer-coarse:gap-4"

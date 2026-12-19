@@ -1,4 +1,6 @@
+import { ErrorBoundary } from '@/components/error-boundary';
 import { useAlwaysShowAllEmbeds } from '@/features/app/hooks';
+import { PluginIdContext } from '@/features/server/plugins/plugin-id-context';
 import { LocalStorageKey } from '@/helpers/storage';
 import { Button, IconButton, Tooltip } from '@sharkord/ui';
 import { X } from 'lucide-react';
@@ -14,6 +16,38 @@ type TEmbedItemProps = {
   onHide: (embedKey: string) => void;
 };
 
+const EmbedContent = memo(({ embed }: { embed: TFoundEmbed }) => {
+  if (embed.type === 'youtube') {
+    return <YoutubeOverride videoId={embed.videoId} />;
+  }
+
+  if (embed.type === 'open_graph') {
+    return <OpenGraph preview={embed.preview} />;
+  }
+
+  const { pluginId, provider, props } = embed;
+
+  const Component = provider.component;
+
+  const preview = props.preview ?? {
+    key: embed.key,
+    url: props.url.href,
+    hostname: props.url.hostname,
+    title: props.url.href
+  };
+
+  return (
+    <ErrorBoundary
+      key={`${pluginId}:${provider.id}`}
+      fallback={<OpenGraph preview={preview} />}
+    >
+      <PluginIdContext.Provider value={pluginId}>
+        <Component {...props} />
+      </PluginIdContext.Provider>
+    </ErrorBoundary>
+  );
+});
+
 const EmbedItem = memo(({ embed, onHide }: TEmbedItemProps) => {
   const { t } = useTranslation();
 
@@ -22,11 +56,7 @@ const EmbedItem = memo(({ embed, onHide }: TEmbedItemProps) => {
   return (
     <div className="group flex items-start">
       <div className="min-w-0">
-        {embed.type === 'youtube' ? (
-          <YoutubeOverride videoId={embed.videoId} />
-        ) : (
-          <OpenGraph preview={embed.preview} />
-        )}
+        <EmbedContent embed={embed} />
       </div>
 
       <Tooltip content={t('hideEmbed')}>
