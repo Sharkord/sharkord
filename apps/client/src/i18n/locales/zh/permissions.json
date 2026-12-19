@@ -1,7 +1,15 @@
 {
   "noPermissions": "无权限",
+  "searchPlaceholder": "搜索权限...",
+  "noSearchResults": "没有与搜索匹配的权限",
+  "groups": {
+    "messages": "消息",
+    "voice": "语音和视频",
+    "members": "成员",
+    "plugins": "插件",
+    "administration": "管理"
+  },
   "headers": {
-    "server": "权限",
     "channel": "频道权限"
   },
   "server": {

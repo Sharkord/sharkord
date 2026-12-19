@@ -1,7 +1,15 @@
 {
   "noPermissions": "Нет разрешений",
+  "searchPlaceholder": "Поиск разрешений...",
+  "noSearchResults": "Нет разрешений, соответствующих поиску",
+  "groups": {
+    "messages": "Сообщения",
+    "voice": "Голос и видео",
+    "members": "Участники",
+    "plugins": "Плагины",
+    "administration": "Администрирование"
+  },
   "headers": {
-    "server": "Разрешения",
     "channel": "Разрешения канала"
   },
   "server": {

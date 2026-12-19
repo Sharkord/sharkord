@@ -1,7 +1,15 @@
 {
   "noPermissions": "Žádné oprávnění",
+  "searchPlaceholder": "Hledat oprávnění...",
+  "noSearchResults": "Hledání neodpovídají žádná oprávnění",
+  "groups": {
+    "messages": "Zprávy",
+    "voice": "Hlas a video",
+    "members": "Členové",
+    "plugins": "Pluginy",
+    "administration": "Správa"
+  },
   "headers": {
-    "server": "Oprávnění",
     "channel": "Oprávnění kanálu"
   },
   "server": {

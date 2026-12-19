@@ -1,7 +1,15 @@
 {
   "noPermissions": "İzin yok",
+  "searchPlaceholder": "İzinlerde ara...",
+  "noSearchResults": "Aramanızla eşleşen izin yok",
+  "groups": {
+    "messages": "Mesajlar",
+    "voice": "Ses ve video",
+    "members": "Üyeler",
+    "plugins": "Eklentiler",
+    "administration": "Yönetim"
+  },
   "headers": {
-    "server": "İzinler",
     "channel": "Kanal İzinleri"
   },
   "server": {

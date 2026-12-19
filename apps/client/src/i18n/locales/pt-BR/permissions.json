@@ -1,7 +1,15 @@
 {
   "noPermissions": "Sem permissões",
+  "searchPlaceholder": "Pesquisar permissões...",
+  "noSearchResults": "Nenhuma permissão corresponde à pesquisa",
+  "groups": {
+    "messages": "Mensagens",
+    "voice": "Voz e vídeo",
+    "members": "Membros",
+    "plugins": "Plugins",
+    "administration": "Administração"
+  },
   "headers": {
-    "server": "Permissões",
     "channel": "Permissões do Canal"
   },
   "server": {
