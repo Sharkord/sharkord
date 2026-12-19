@@ -5,17 +5,18 @@ import {
   requestConfirmation,
   requestTextInput
 } from '@/features/dialogs/actions';
-import { useUserRoles } from '@/features/server/hooks';
+import { useIsOwnUserOwner, useUserRoles } from '@/features/server/hooks';
 import { useOwnUserId, useUserStatus } from '@/features/server/users/hooks';
 import { getTRPCClient } from '@/lib/trpc';
 import {
   DELETED_USER_IDENTITY_AND_NAME,
   getTrpcError,
+  OWNER_ROLE_ID,
   TestId,
   UserStatus
 } from '@sharkord/shared';
 import { Button } from '@sharkord/ui';
-import { Gavel, Plus, Trash, UserMinus } from 'lucide-react';
+import { Gavel, KeyRound, Plus, Trash, UserMinus } from 'lucide-react';
 import { memo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -31,6 +32,8 @@ const Header = memo(() => {
   const userRoles = useUserRoles(user.id);
   const isDeletedUser = user.identity === DELETED_USER_IDENTITY_AND_NAME;
   const isOwnUser = user.id === ownUserId;
+  const isOwnUserOwner = useIsOwnUserOwner();
+  const isTargetOwner = userRoles.some(({ id }) => id === OWNER_ROLE_ID);
 
   const onRemoveRole = useCallback(
     async (roleId: number, roleName: string) => {
@@ -163,6 +166,34 @@ const Header = memo(() => {
     }
   }, [user.id, refetch, isDeletedUser, t]);
 
+  const onGenerateResetCode = useCallback(async () => {
+    const answer = await requestConfirmation({
+      title: t('generateResetCodeTitle'),
+      message: t('generateResetCodeMsg', { name: user.name }),
+      confirmLabel: t('generateResetCodeConfirm'),
+      variant: 'danger'
+    });
+
+    if (!answer) {
+      return;
+    }
+
+    try {
+      const trpc = getTRPCClient();
+      const { code, expiresAt } = await trpc.users.generateResetCode.mutate({
+        userId: user.id
+      });
+
+      openDialog(Dialog.RESET_CODE, {
+        code,
+        expiresAt,
+        userName: user.name
+      });
+    } catch (error) {
+      toast.error(getTrpcError(error, t('failedGenerateResetCode')));
+    }
+  }, [user.id, user.name, t]);
+
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3">
@@ -208,6 +239,19 @@ const Header = memo(() => {
           <Trash className="h-4 w-4" />
           {t('deleteBtn')}
         </Button>
+        {isOwnUserOwner && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onGenerateResetCode}
+            disabled={
+              isOwnUser || isDeletedUser || isTargetOwner || !user.passwordSet
+            }
+          >
+            <KeyRound className="h-4 w-4" />
+            {t('resetCodeBtn')}
+          </Button>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-1.5 items-center">

@@ -170,5 +170,8 @@
   "pickerNone": "Yok",
   "pickerSearch": "Ara...",
   "pickerEmpty": "Sonuç yok",
-  "pickerUnknown": "Bilinmiyor"
+  "pickerUnknown": "Bilinmiyor",
+  "copy": "Kopyala",
+  "download": "İndir",
+  "recoveryCodeCopied": "Kod panoya kopyalandı"
 }

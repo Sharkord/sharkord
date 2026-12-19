@@ -170,5 +170,8 @@
   "pickerNone": "Žádné",
   "pickerSearch": "Hledat...",
   "pickerEmpty": "Žádné výsledky",
-  "pickerUnknown": "Neznámé"
+  "pickerUnknown": "Neznámé",
+  "copy": "Kopírovat",
+  "download": "Stáhnout",
+  "recoveryCodeCopied": "Kód zkopírován do schránky"
 }

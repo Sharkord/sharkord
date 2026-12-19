@@ -34,7 +34,14 @@ import {
 import { memo, useCallback, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { ForgotPassword } from './forgot-password';
 import { useOidcLogin } from './hooks/use-oidc-login';
+import { SaveRecoveryCode } from './save-recovery-code';
+
+type TPendingSession = {
+  token: string;
+  recoveryCode: string;
+};
 
 const Connect = memo(() => {
   const { t } = useTranslation('connect');
@@ -49,6 +56,8 @@ const Connect = memo(() => {
   });
 
   const [loading, setLoading] = useState(false);
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
+  const [pendingSession, setPendingSession] = useState<TPendingSession>();
   const info = useInfo();
 
   const identityError = useMemo(() => {
@@ -86,6 +95,32 @@ const Connect = memo(() => {
 
   const oidc = useOidcLogin({ onToken: startSession });
 
+  const finishLogin = useCallback(
+    async (token: string, recoveryCode?: string) => {
+      if (recoveryCode) {
+        setPendingSession({ token, recoveryCode });
+        return;
+      }
+
+      await startSession(token);
+    },
+    [startSession]
+  );
+
+  const onRecoveryCodeSaved = useCallback(async () => {
+    if (!pendingSession) return;
+
+    await startSession(pendingSession.token);
+  }, [pendingSession, startSession]);
+
+  const onForgotPasswordClick = useCallback(() => {
+    setIsForgotPassword(true);
+  }, []);
+
+  const onBackToLogin = useCallback(() => {
+    setIsForgotPassword(false);
+  }, []);
+
   const onConnectClick = useCallback(async () => {
     setLoading(true);
 
@@ -115,11 +150,14 @@ const Connect = memo(() => {
         return;
       }
 
-      const data = (await response.json()) as { token: string };
+      const data = (await response.json()) as {
+        token: string;
+        recoveryCode?: string;
+      };
 
       setLocalStorageItem(LocalStorageKey.IDENTITY, values.identity);
 
-      await startSession(data.token);
+      await finishLogin(data.token, data.recoveryCode);
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : String(error);
@@ -128,14 +166,7 @@ const Connect = memo(() => {
     } finally {
       setLoading(false);
     }
-  }, [
-    values.identity,
-    values.password,
-    setErrors,
-    inviteCode,
-    startSession,
-    t
-  ]);
+  }, [values.identity, values.password, setErrors, inviteCode, finishLogin, t]);
 
   const onFormSubmit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
@@ -200,100 +231,128 @@ const Connect = memo(() => {
           <PluginSlotRenderer slotId={PluginSlot.CONNECT_SCREEN} />
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {info?.description && (
-            <span className="text-sm text-muted-foreground">
-              {info?.description}
-            </span>
+          {pendingSession && (
+            <SaveRecoveryCode
+              code={pendingSession.recoveryCode}
+              onContinue={onRecoveryCodeSaved}
+            />
           )}
 
-          {oidc.isLocalLoginAllowed && (
-            <form
-              className="flex flex-col gap-2"
-              onSubmit={onFormSubmit}
-              data-testid={TestId.CONNECT_FORM}
-            >
-              <Group label={t('identityLabel')} help={t('identityHelp')}>
-                <Input
-                  {...r('identity')}
-                  error={identityError}
-                  autoComplete="username"
-                  data-testid={TestId.CONNECT_IDENTITY_INPUT}
-                />
-              </Group>
-              <Group label={t('passwordLabel')}>
-                <Input
-                  {...r('password')}
-                  type="password"
-                  autoComplete="current-password"
-                  onEnter={onConnectClick}
-                  data-testid={TestId.CONNECT_PASSWORD_INPUT}
-                />
-              </Group>
-            </form>
+          {!pendingSession && isForgotPassword && (
+            <ForgotPassword
+              initialIdentity={values.identity}
+              onReset={finishLogin}
+              onBack={onBackToLogin}
+            />
           )}
 
-          <div
-            className="flex items-center gap-2 w-fit cursor-pointer"
-            data-testid={TestId.CONNECT_AUTO_LOGIN_SWITCH}
-            onClick={onAutoLoginToggle}
-          >
-            <Switch checked={values.autoLogin} />
-            <Label className="text-sm cursor-pointer">
-              {t('autoLoginLabel')}
-            </Label>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            {!window.isSecureContext && (
-              <Alert variant="destructive">
-                <AlertTitle>{t('insecureTitle')}</AlertTitle>
-                <AlertDescription>{t('insecureDesc')}</AlertDescription>
-              </Alert>
-            )}
-
-            {oidc.isLocalLoginAllowed && (
-              <Button
-                className="w-full"
-                variant="outline"
-                onClick={onConnectClick}
-                disabled={loading || !values.identity || !values.password}
-                data-testid={TestId.CONNECT_BUTTON}
-              >
-                {t('connectBtn')}
-              </Button>
-            )}
-
-            {oidc.isEnabled && (
-              <Button
-                className="w-full"
-                variant="secondary"
-                onClick={oidc.startLogin}
-                disabled={loading}
-                data-testid={TestId.CONNECT_OIDC_BUTTON}
-              >
-                {t('oidcBtn')}
-              </Button>
-            )}
-
-            {oidc.isLocalLoginAllowed &&
-              !info?.allowNewUsers &&
-              !inviteCode && (
-                <span className="text-xs text-muted-foreground text-center">
-                  {t('registrationDisabled')}
+          {!pendingSession && !isForgotPassword && (
+            <>
+              {info?.description && (
+                <span className="text-sm text-muted-foreground">
+                  {info?.description}
                 </span>
               )}
 
-            {inviteCode && (
-              <Alert variant="info">
-                <AlertTitle>{t('invitedTitle')}</AlertTitle>
-                <AlertDescription>
-                  <span className="font-mono text-xs">
-                    {t('inviteCode', { code: inviteCode })}
-                  </span>
-                </AlertDescription>
-              </Alert>
-            )}
-          </div>
+              {oidc.isLocalLoginAllowed && (
+                <form
+                  className="flex flex-col gap-2"
+                  onSubmit={onFormSubmit}
+                  data-testid={TestId.CONNECT_FORM}
+                >
+                  <Group label={t('identityLabel')} help={t('identityHelp')}>
+                    <Input
+                      {...r('identity')}
+                      error={identityError}
+                      autoComplete="username"
+                      data-testid={TestId.CONNECT_IDENTITY_INPUT}
+                    />
+                  </Group>
+                  <Group label={t('passwordLabel')}>
+                    <Input
+                      {...r('password')}
+                      type="password"
+                      autoComplete="current-password"
+                      onEnter={onConnectClick}
+                      data-testid={TestId.CONNECT_PASSWORD_INPUT}
+                    />
+                  </Group>
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="h-auto self-end p-0 text-xs text-muted-foreground"
+                    onClick={onForgotPasswordClick}
+                  >
+                    {t('forgotPasswordLink')}
+                  </Button>
+                </form>
+              )}
+
+              <div
+                className="flex items-center gap-2 w-fit cursor-pointer"
+                data-testid={TestId.CONNECT_AUTO_LOGIN_SWITCH}
+                onClick={onAutoLoginToggle}
+              >
+                <Switch checked={values.autoLogin} />
+                <Label className="text-sm cursor-pointer">
+                  {t('autoLoginLabel')}
+                </Label>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                {!window.isSecureContext && (
+                  <Alert variant="destructive">
+                    <AlertTitle>{t('insecureTitle')}</AlertTitle>
+                    <AlertDescription>{t('insecureDesc')}</AlertDescription>
+                  </Alert>
+                )}
+
+                {oidc.isLocalLoginAllowed && (
+                  <Button
+                    className="w-full"
+                    variant="outline"
+                    onClick={onConnectClick}
+                    disabled={loading || !values.identity || !values.password}
+                    data-testid={TestId.CONNECT_BUTTON}
+                  >
+                    {t('connectBtn')}
+                  </Button>
+                )}
+
+                {oidc.isEnabled && (
+                  <Button
+                    className="w-full"
+                    variant="secondary"
+                    onClick={oidc.startLogin}
+                    disabled={loading}
+                    data-testid={TestId.CONNECT_OIDC_BUTTON}
+                  >
+                    {t('oidcBtn')}
+                  </Button>
+                )}
+
+                {oidc.isLocalLoginAllowed &&
+                  !info?.allowNewUsers &&
+                  !inviteCode && (
+                    <span className="text-xs text-muted-foreground text-center">
+                      {t('registrationDisabled')}
+                    </span>
+                  )}
+
+                {inviteCode && (
+                  <Alert variant="info">
+                    <AlertTitle>{t('invitedTitle')}</AlertTitle>
+                    <AlertDescription>
+                      <span className="font-mono text-xs">
+                        {t('inviteCode', { code: inviteCode })}
+                      </span>
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </div>
+            </>
+          )}
         </CardContent>
       </Card>
 

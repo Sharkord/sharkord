@@ -25,5 +25,18 @@
   },
   "loggingInAutomatically": "Accesso automatico in corso...",
   "loadingApp": "Caricamento di Sharkord",
-  "loadingPlugins": "Caricamento plugin"
+  "loadingPlugins": "Caricamento plugin",
+  "forgotPasswordLink": "Password dimenticata?",
+  "forgotPasswordTitle": "Reimposta la password",
+  "forgotPasswordDesc": "Inserisci il tuo codice di recupero, o un codice di reimpostazione fornito dal proprietario del server, e scegli una nuova password.",
+  "recoveryCodeLabel": "Codice di recupero",
+  "newPasswordLabel": "Nuova password",
+  "confirmNewPasswordLabel": "Conferma la nuova password",
+  "passwordsDoNotMatch": "Le password non corrispondono",
+  "invalidRecoveryCode": "Identità o codice di recupero non validi",
+  "resetPasswordBtn": "Reimposta password",
+  "backToLoginBtn": "Torna all'accesso",
+  "saveRecoveryCodeTitle": "Salva il tuo codice di recupero",
+  "saveRecoveryCodeDesc": "Se dimentichi la password, questo codice ti permette di impostarne una nuova. Viene mostrato una sola volta, quindi conservalo in un posto sicuro.",
+  "savedRecoveryCodeBtn": "L'ho salvato"
 }

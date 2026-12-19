@@ -152,5 +152,7 @@
   "serverWizardMediaProxyDisable": "嵌入的媒体直接从原网站加载，该网站可以看到每位查看者的 IP 地址。",
   "serverWizardDoneTitle": "{{serverName}} 已准备就绪！",
   "serverWizardDoneDesc": "欢迎使用 Sharkord。你的服务器已设置完成，邀请朋友一起享受吧！",
-  "serverWizardDoneButton": "开始吧"
+  "serverWizardDoneButton": "开始吧",
+  "resetCodeTitle": "密码重置码",
+  "resetCodeDesc": "请私下将此代码分享给 {{name}}。对方可以在 {{time}} 之前在登录界面的“忘记密码？”中使用一次。"
 }

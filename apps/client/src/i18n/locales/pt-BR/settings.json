@@ -784,5 +784,15 @@
   "metricsVoiceReceived": "Tráfego recebido",
   "metricsVoiceSent": "Tráfego enviado",
   "metricsVoiceReceivedTotal": "Total recebido",
-  "metricsVoiceSentTotal": "Total enviado"
+  "metricsVoiceSentTotal": "Total enviado",
+  "recoveryCodeTitle": "Código de recuperação",
+  "recoveryCodeDesc": "Gere um código que permite redefinir sua senha caso você a esqueça. Um novo código substitui o anterior.",
+  "generateRecoveryCodeBtn": "Gerar código de recuperação",
+  "allowRecoveryCodesLabel": "Permitir códigos de recuperação",
+  "allowRecoveryCodesDesc": "Permite que os usuários criem um código pessoal para redefinir uma senha esquecida. Desativar isso faz os códigos existentes pararem de funcionar até que seja reativado. Os donos sempre podem gerar códigos de redefinição.",
+  "resetCodeBtn": "Código de redefinição",
+  "generateResetCodeTitle": "Gerar código de redefinição",
+  "generateResetCodeMsg": "Isso cria um código de uso único que permite a quem o tiver definir uma nova senha para {{name}} e assumir a conta. Compartilhe-o apenas quando tiver certeza de com quem está falando.",
+  "generateResetCodeConfirm": "Gerar",
+  "failedGenerateResetCode": "Falha ao gerar o código de redefinição"
 }

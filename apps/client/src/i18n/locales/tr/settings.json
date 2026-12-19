@@ -737,5 +737,15 @@
   "metricsVoiceReceived": "Alınan trafik",
   "metricsVoiceSent": "Gönderilen trafik",
   "metricsVoiceReceivedTotal": "Toplam alınan",
-  "metricsVoiceSentTotal": "Toplam gönderilen"
+  "metricsVoiceSentTotal": "Toplam gönderilen",
+  "recoveryCodeTitle": "Kurtarma Kodu",
+  "recoveryCodeDesc": "Şifrenizi unutursanız sıfırlamanızı sağlayan bir kod oluşturun. Yeni bir kod öncekinin yerini alır.",
+  "generateRecoveryCodeBtn": "Kurtarma Kodu Oluştur",
+  "allowRecoveryCodesLabel": "Kurtarma Kodlarına İzin Ver",
+  "allowRecoveryCodesDesc": "Kullanıcıların unutulan bir şifreyi sıfırlamak için kişisel bir kod oluşturmasına izin verir. Kapatıldığında mevcut kodlar yeniden açılana kadar çalışmaz. Sahipler her zaman sıfırlama kodu oluşturabilir.",
+  "resetCodeBtn": "Sıfırlama Kodu",
+  "generateResetCodeTitle": "Sıfırlama Kodu Oluştur",
+  "generateResetCodeMsg": "Bu, elinde bulunduran herkesin {{name}} için yeni bir şifre belirleyip hesabı ele geçirmesini sağlayan tek kullanımlık bir kod oluşturur. Yalnızca kiminle konuştuğunuzdan emin olduğunuzda paylaşın.",
+  "generateResetCodeConfirm": "Oluştur",
+  "failedGenerateResetCode": "Sıfırlama kodu oluşturulamadı"
 }

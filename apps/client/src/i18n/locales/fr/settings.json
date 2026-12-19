@@ -784,5 +784,15 @@
   "metricsVoiceReceived": "Trafic reçu",
   "metricsVoiceSent": "Trafic envoyé",
   "metricsVoiceReceivedTotal": "Total reçu",
-  "metricsVoiceSentTotal": "Total envoyé"
+  "metricsVoiceSentTotal": "Total envoyé",
+  "recoveryCodeTitle": "Code de récupération",
+  "recoveryCodeDesc": "Générez un code qui vous permet de réinitialiser votre mot de passe en cas d'oubli. Un nouveau code remplace le précédent.",
+  "generateRecoveryCodeBtn": "Générer un code de récupération",
+  "allowRecoveryCodesLabel": "Autoriser les codes de récupération",
+  "allowRecoveryCodesDesc": "Permet aux utilisateurs de créer un code personnel pour réinitialiser un mot de passe oublié. Si cette option est désactivée, les codes existants cessent de fonctionner jusqu'à sa réactivation. Les propriétaires peuvent toujours générer des codes de réinitialisation.",
+  "resetCodeBtn": "Code de réinitialisation",
+  "generateResetCodeTitle": "Générer un code de réinitialisation",
+  "generateResetCodeMsg": "Cela crée un code à usage unique qui permet à son détenteur de définir un nouveau mot de passe pour {{name}} et de prendre le contrôle du compte. Ne le partagez qu'une fois certain de l'identité de votre interlocuteur.",
+  "generateResetCodeConfirm": "Générer",
+  "failedGenerateResetCode": "Impossible de générer le code de réinitialisation"
 }

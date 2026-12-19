@@ -12,6 +12,7 @@ import {
   channels,
   invites,
   messages,
+  passwordRecoveryCodes,
   roles,
   settings,
   userRoles,
@@ -109,6 +110,46 @@ describe('/login', () => {
 
     expect(newUser).toBeTruthy();
     expect(newUser?.name).toStartWith('SharkordUser');
+  });
+
+  test('should give a new account a recovery code', async () => {
+    const response = await login('newuser', 'newpassword123');
+    const data = (await response.json()) as { recoveryCode?: string };
+
+    expect(data.recoveryCode).toMatch(/^([0-9A-Z]{4}-){6}[0-9A-Z]{4}$/);
+
+    const newUser = await tdb
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.identity, 'newuser'))
+      .get();
+
+    const row = await tdb
+      .select({ codeHash: passwordRecoveryCodes.codeHash })
+      .from(passwordRecoveryCodes)
+      .where(eq(passwordRecoveryCodes.userId, newUser!.id))
+      .get();
+
+    expect(row?.codeHash).toBe(
+      await sha256(data.recoveryCode!.replace(/-/g, ''))
+    );
+  });
+
+  test('should not give a new account a recovery code while they are disabled', async () => {
+    await tdb.update(settings).set({ allowRecoveryCodes: false });
+
+    const response = await login('newuser', 'newpassword123');
+    const data = (await response.json()) as { recoveryCode?: string };
+
+    expect(response.status).toBe(200);
+    expect(data.recoveryCode).toBeUndefined();
+  });
+
+  test('should not give an existing account a recovery code on login', async () => {
+    const response = await login('testowner', 'password123');
+    const data = (await response.json()) as { recoveryCode?: string };
+
+    expect(data.recoveryCode).toBeUndefined();
   });
 
   test('should mark all existing messages as read for first-time users', async () => {

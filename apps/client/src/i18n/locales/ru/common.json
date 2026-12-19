@@ -170,5 +170,8 @@
   "pickerNone": "Нет",
   "pickerSearch": "Поиск...",
   "pickerEmpty": "Ничего не найдено",
-  "pickerUnknown": "Неизвестно"
+  "pickerUnknown": "Неизвестно",
+  "copy": "Копировать",
+  "download": "Скачать",
+  "recoveryCodeCopied": "Код скопирован в буфер обмена"
 }

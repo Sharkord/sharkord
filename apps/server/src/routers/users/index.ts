@@ -14,6 +14,8 @@ import {
   onUserLeaveRoute,
   onUserUpdateRoute
 } from './events';
+import { generateRecoveryCodeRoute } from './generate-recovery-code';
+import { generateResetCodeRoute } from './generate-reset-code';
 import { getOwnSessionsRoute } from './get-own-sessions';
 import { getUserInfoRoute } from './get-user-info';
 import { getUserSessionsRoute } from './get-user-sessions';
@@ -31,6 +33,8 @@ export const usersRouter = t.router({
   removeRole: removeRoleRoute,
   update: updateUserRoute,
   updatePassword: updatePasswordRoute,
+  generateRecoveryCode: generateRecoveryCodeRoute,
+  generateResetCode: generateResetCodeRoute,
   getInfo: getUserInfoRoute,
   getSessions: getUserSessionsRoute,
   getOwnSessions: getOwnSessionsRoute,

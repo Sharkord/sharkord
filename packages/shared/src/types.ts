@@ -73,6 +73,7 @@ export type TPublicServerSettings = Pick<
   | 'enableSearch'
   | 'showWelcomeDialog'
   | 'storageSignedUrlsEnabled'
+  | 'allowRecoveryCodes'
 > & {
   webRtcMaxBitrate: number;
 };

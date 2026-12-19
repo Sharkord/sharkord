@@ -25,5 +25,18 @@
   },
   "loggingInAutomatically": "Logging in automatically...",
   "loadingApp": "Loading Sharkord",
-  "loadingPlugins": "Loading Plugins"
+  "loadingPlugins": "Loading Plugins",
+  "forgotPasswordLink": "Forgot password?",
+  "forgotPasswordTitle": "Reset your password",
+  "forgotPasswordDesc": "Enter your recovery code, or a reset code from the server owner, and choose a new password.",
+  "recoveryCodeLabel": "Recovery code",
+  "newPasswordLabel": "New password",
+  "confirmNewPasswordLabel": "Confirm new password",
+  "passwordsDoNotMatch": "Passwords do not match",
+  "invalidRecoveryCode": "Invalid identity or recovery code",
+  "resetPasswordBtn": "Reset password",
+  "backToLoginBtn": "Back to login",
+  "saveRecoveryCodeTitle": "Save your recovery code",
+  "saveRecoveryCodeDesc": "If you forget your password, this code lets you set a new one. It is only shown once, so keep it somewhere safe.",
+  "savedRecoveryCodeBtn": "I've saved it"
 }

@@ -82,6 +82,7 @@ const zGeneralSettings = z.object({
   password: z.string().min(1).max(32).optional().nullable(),
   onlyAskForPasswordOnFirstJoin: z.boolean().optional(),
   allowNewUsers: z.boolean().optional(),
+  allowRecoveryCodes: z.boolean().optional(),
   directMessagesEnabled: z.boolean().optional(),
   enablePlugins: z.boolean().optional(),
   webRtcSimulcastEnabled: z.boolean().optional(),

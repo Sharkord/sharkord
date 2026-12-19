@@ -25,5 +25,18 @@
   },
   "loggingInAutomatically": "Entrando automaticamente...",
   "loadingApp": "Carregando o Sharkord",
-  "loadingPlugins": "Carregando Plugins"
+  "loadingPlugins": "Carregando Plugins",
+  "forgotPasswordLink": "Esqueceu a senha?",
+  "forgotPasswordTitle": "Redefinir sua senha",
+  "forgotPasswordDesc": "Digite seu código de recuperação, ou um código de redefinição do dono do servidor, e escolha uma nova senha.",
+  "recoveryCodeLabel": "Código de recuperação",
+  "newPasswordLabel": "Nova senha",
+  "confirmNewPasswordLabel": "Confirmar nova senha",
+  "passwordsDoNotMatch": "As senhas não coincidem",
+  "invalidRecoveryCode": "Identidade ou código de recuperação inválidos",
+  "resetPasswordBtn": "Redefinir senha",
+  "backToLoginBtn": "Voltar ao login",
+  "saveRecoveryCodeTitle": "Salve seu código de recuperação",
+  "saveRecoveryCodeDesc": "Se você esquecer sua senha, este código permite definir uma nova. Ele é exibido apenas uma vez, então guarde-o em um lugar seguro.",
+  "savedRecoveryCodeBtn": "Já salvei"
 }
