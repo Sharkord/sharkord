@@ -1,0 +1,22 @@
+{
+  "closeVoiceChat": "ボイスチャットを閉じる",
+  "openVoiceChat": "ボイスチャットを開く",
+  "closeMembersSidebar": "メンバーサイドバーを閉じる",
+  "openMembersSidebar": "メンバーサイドバーを開く",
+  "closeServerList": "サーバー一覧を閉じる",
+  "desktopSettings": "デスクトップ設定",
+  "openServerList": "サーバー一覧を開く",
+  "searchContent": "コンテンツを検索...",
+  "voiceOptions": "ボイスオプション",
+  "hideNonVideoParticipants": "映像なしの参加者を非表示",
+  "displayUserBanners": "ユーザーバナーを表示",
+  "alwaysShowVoiceControls": "ボイスコントロールを常に表示",
+  "hideOwnScreenShare": "自分の画面共有を非表示",
+  "audioControls": "オーディオコントロール",
+  "stream_one": "ストリーム",
+  "stream_other": "ストリーム",
+  "noRemoteAudioStreams": "利用可能なリモートオーディオストリームはありません。",
+  "volumeControls": "音量コントロール",
+  "externalAudio": "外部オーディオ",
+  "openChannelList": "チャンネル一覧を開く"
+}

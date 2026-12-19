@@ -7,7 +7,8 @@ export const SUPPORTED_LOCALES = [
   'ru',
   'zh',
   'pt-BR',
-  'tr'
+  'tr',
+  'ja'
 ];
 
 export type TLocale = (typeof SUPPORTED_LOCALES)[number];

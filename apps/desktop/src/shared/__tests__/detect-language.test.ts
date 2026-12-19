@@ -37,7 +37,7 @@ describe('detectLanguage', () => {
   });
 
   test('falls back to english when nothing is supported', () => {
-    expect(detectLanguage(['de', 'ja'])).toBe('en');
+    expect(detectLanguage(['de', 'ja'])).toBe('ja');
     expect(detectLanguage([])).toBe('en');
   });
 });
