@@ -36,7 +36,7 @@ import type {
   TVoiceMap,
   TVoiceUserState
 } from '@sharkord/shared';
-import { DEFAULT_MESSAGES_LIMIT, PluginSlot } from '@sharkord/shared';
+import { DEFAULT_MESSAGES_LIMIT } from '@sharkord/shared';
 import {
   forEachSignedFile,
   getConversationKey,
@@ -237,10 +237,6 @@ export const serverSlice = createSlice({
         pluginsMetadata: TPluginMetadata[];
       }>
     ) => {
-      for (const slots of Object.values(state.pluginComponents)) {
-        delete slots[PluginSlot.BACKGROUND];
-      }
-
       state.connected = true;
       state.reconnect = null;
       state.categories = action.payload.categories;
