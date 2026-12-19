@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: "Desktop version bump"
+        description: 'Desktop version bump'
         required: true
         type: choice
         options:
@@ -12,7 +12,7 @@ on:
           - patch
           - minor
           - major
-        default: "none"
+        default: 'none'
 
 permissions:
   contents: write
@@ -111,12 +111,31 @@ jobs:
     needs: [version, build]
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: 1.4.4
+
       - name: Download builds
         uses: actions/download-artifact@v4
         with:
           pattern: desktop-*
           path: release
           merge-multiple: true
+
+      - name: Generate release notes
+        env:
+          GH_TOKEN: ${{ secrets.DESKTOP_RELEASE_TOKEN }}
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          RELEASE_NOTES_MODEL: ${{ vars.RELEASE_NOTES_MODEL }}
+        run:
+          bun packages/scripts/src/release-notes.ts desktop --version "v${{
+          needs.version.outputs.version }}" > "$RUNNER_TEMP/release-notes.md"
 
       - name: Publish draft release
         env:
@@ -128,7 +147,7 @@ jobs:
           if gh release list --repo "$REPO" --json tagName --jq '.[].tagName' | grep -qx "$TAG"; then
             gh release upload "$TAG" release/* --repo "$REPO" --clobber
           else
-            gh release create "$TAG" release/* --repo "$REPO" --draft --title "$TAG" --notes ""
+            gh release create "$TAG" release/* --repo "$REPO" --draft --title "$TAG" --notes-file "$RUNNER_TEMP/release-notes.md"
           fi
 
   release:

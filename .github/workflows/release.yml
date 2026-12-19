@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: "Version bump"
+        description: 'Version bump'
         required: true
         type: choice
         options:
@@ -12,7 +12,7 @@ on:
           - patch
           - minor
           - major
-        default: "none"
+        default: 'none'
 
 permissions:
   contents: write
@@ -31,6 +31,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Build project artifacts
         uses: ./.github/actions/build-sharkord
@@ -40,6 +42,16 @@ jobs:
       - name: Get new version
         id: get_version
         run: echo "version=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Generate release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          RELEASE_NOTES_MODEL: ${{ vars.RELEASE_NOTES_MODEL }}
+        run:
+          bun packages/scripts/src/release-notes.ts server --version "v${{
+          steps.get_version.outputs.version }}" >
+          "$RUNNER_TEMP/release-notes.md"
 
       - name: Identify user
         run: |
@@ -73,14 +85,7 @@ jobs:
             apps/server/build/out/sharkord-macos-x64
             apps/server/build/out/sharkord-macos-arm64
             apps/server/build/out/release.json
-          body: |
-            ## Changes
-            (TODO)
-
-            ## Docker Image
-            ```bash
-            docker pull ${{ secrets.DOCKER_USERNAME }}/sharkord:v${{ steps.get_version.outputs.version }}
-            ```
+          body_path: ${{ runner.temp }}/release-notes.md
       - name: Commit version bump
         if: ${{ inputs.bump != 'none' }}
         run: |
@@ -88,7 +93,9 @@ jobs:
           git commit -m "chore: bump version to ${{ steps.get_version.outputs.version }}"
 
       - name: Create Git tag
-        run: git tag -a "v${{ steps.get_version.outputs.version }}" -m "Release v${{ steps.get_version.outputs.version }}"
+        run:
+          git tag -a "v${{ steps.get_version.outputs.version }}" -m "Release
+          v${{ steps.get_version.outputs.version }}"
 
       - name: Push commit and tag
         run: git push --follow-tags
