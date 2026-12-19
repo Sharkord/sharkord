@@ -41,7 +41,9 @@ export enum TestId {
   SERVER_MENU_SERVER_SETTINGS = 'server-menu-server-settings',
   USER_SETTINGS_TRIGGER = 'user-settings-trigger',
   SETTINGS_SIDEBAR_ENTRY = 'settings-sidebar-entry',
+  ALERT_DOT = 'alert-dot',
   INSTALLED_PLUGIN_ITEM = 'installed-plugin-item',
+  PLUGIN_CAPABILITY_ROW = 'plugin-capability-row',
   CATEGORY_ADD_CHANNEL = 'category-add-channel',
   CATEGORY_MENU_DELETE = 'category-menu-delete'
 }

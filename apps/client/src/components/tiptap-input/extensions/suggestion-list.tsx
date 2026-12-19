@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useRef,
   useState,
   type ReactNode,
   type Ref
@@ -29,10 +30,18 @@ const SuggestionListItem = memo(
     className,
     children
   }: TSuggestionListItemProps) => {
+    const ref = useRef<HTMLButtonElement>(null);
     const handleClick = useCallback(() => onSelect(index), [index, onSelect]);
+
+    useEffect(() => {
+      if (!isSelected) return;
+
+      ref.current?.scrollIntoView({ block: 'nearest' });
+    }, [isSelected]);
 
     return (
       <button
+        ref={ref}
         type="button"
         role="option"
         aria-selected={isSelected}

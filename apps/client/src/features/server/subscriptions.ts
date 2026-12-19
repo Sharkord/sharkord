@@ -2,6 +2,7 @@ import { logDebug } from '@/helpers/browser-logger';
 import { getTRPCClient } from '@/lib/trpc';
 import { type TPublicServerSettings } from '@sharkord/shared';
 import { setPublicServerSettings } from './actions';
+import { subscribeToAlerts } from './alerts/subscriptions';
 import { subscribeToCategories } from './categories/subscriptions';
 import { subscribeToChannels } from './channels/subscriptions';
 import { subscribeToDirectMessages } from './dms/subscriptions';
@@ -45,7 +46,8 @@ const initSubscriptions = () => {
     subscribeToThreads,
     subscribeToVoice,
     subscribeToCategories,
-    subscribeToPlugins
+    subscribeToPlugins,
+    subscribeToAlerts
   ];
 
   const unsubscribes = subscriptors.map((subscriptor) => subscriptor());

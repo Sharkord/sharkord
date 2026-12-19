@@ -1,3 +1,4 @@
+import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
 import { useVoiceUsersByChannelId } from '@/features/server/hooks';
 import { useOwnUserId } from '@/features/server/users/hooks';
 import {
@@ -5,6 +6,7 @@ import {
   useHideOwnScreenShare,
   useVoiceChannelExternalStreamsList
 } from '@/features/server/voice/hooks';
+import { PluginSlot } from '@sharkord/shared';
 import { memo, useMemo } from 'react';
 import { ControlsBar } from './controls-bar';
 import { ExternalStreamCard } from './external-stream-card';
@@ -116,9 +118,20 @@ const VoiceChannel = memo(({ channelId }: TChannelProps) => {
     isAnyCardPinned
   ]);
 
+  const pluginProps = useMemo(() => ({ channelId }), [channelId]);
+  const overlay = (
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col items-center">
+      <PluginSlotRenderer
+        slotId={PluginSlot.VOICE_OVERLAY}
+        props={pluginProps}
+      />
+    </div>
+  );
+
   if (voiceUsers.length === 0) {
     return (
-      <div className="flex-1 flex items-center justify-center">
+      <div className="relative flex-1 flex items-center justify-center">
+        {overlay}
         <div className="text-center">
           <p className="text-muted-foreground text-lg mb-2">
             No one in the voice channel
@@ -133,6 +146,7 @@ const VoiceChannel = memo(({ channelId }: TChannelProps) => {
 
   return (
     <div className="flex flex-col min-h-0 w-full flex-1 relative bg-background overflow-hidden group/voice-stage">
+      {overlay}
       <VoiceGrid pinnedCardId={pinnedCard?.id}>{cards}</VoiceGrid>
       <ControlsBar channelId={channelId} />
     </div>

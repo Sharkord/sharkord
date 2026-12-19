@@ -3,6 +3,8 @@ import { createSelector } from '@reduxjs/toolkit';
 import { createCachedSelector } from 're-reselect';
 import type { IRootState } from '../store';
 
+export const pluginUiSelector = (state: IRootState) => state.app.pluginUi;
+
 export const appLoadingSelector = (state: IRootState) => state.app.appLoading;
 
 export const isAutoConnectingSelector = (state: IRootState) =>

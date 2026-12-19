@@ -1,3 +1,7 @@
+import {
+  PluginMenuItems,
+  type TPluginMenu
+} from '@/components/context-menus/plugin-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import { useStreamVolumeControl } from '@/components/voice-provider/hooks/use-stream-volume-control';
 import {
@@ -14,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 
 type TUserContextMenuProps = {
   type: 'user';
+  menu: TPluginMenu;
   userId: number;
   name: string;
 };
@@ -109,6 +114,7 @@ const StreamContextMenu = (props: TStreamContextMenuProps) => {
             <span className="text-xs text-muted-foreground">{volume}%</span>
           </div>
         </div>
+        {props.type === 'user' && <PluginMenuItems menu={props.menu} />}
       </ContextMenuContent>
     </ContextMenu>
   );

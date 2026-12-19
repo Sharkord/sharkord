@@ -34,16 +34,24 @@ const executeActionRoute = protectedProcedure
       ),
       {
         code: 'FORBIDDEN',
-        message: `You do not have access to this action.`
+        message: 'This action is not available.'
       }
     );
 
-    invariant(pluginManager.hasAction(input.pluginId, input.actionName), {
+    const action = pluginManager.getOperation(
+      input.pluginId,
+      PluginCapabilityType.ACTION,
+      input.actionName
+    );
+
+    invariant(action, {
       code: 'BAD_REQUEST',
       message: `Action "${input.actionName}" not found for plugin "${input.pluginId}"`
     });
 
-    if (input.channelId) await assertChannelAccess(ctx, input.channelId);
+    if (input.channelId) {
+      await assertChannelAccess(ctx, input.channelId);
+    }
 
     try {
       const response = await pluginManager.executeAction(
@@ -64,7 +72,10 @@ const executeActionRoute = protectedProcedure
         details: {
           pluginId: input.pluginId,
           actionName: input.actionName,
-          payload: input.payload
+          payload:
+            'logPayload' in action && action.logPayload === false
+              ? undefined
+              : input.payload
         }
       });
     }

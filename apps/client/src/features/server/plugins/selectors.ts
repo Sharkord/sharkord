@@ -1,6 +1,8 @@
 import type { IRootState } from '@/features/store';
 import { createSelector } from '@reduxjs/toolkit';
 import {
+  isPluginMenuSlot,
+  PLUGIN_PAGES_CAPABILITY,
   PluginSlot,
   type TPluginReactComponent,
   type TPluginTab
@@ -10,6 +12,7 @@ import { createCachedSelector } from 're-reselect';
 // stable empty value, so a plugin with no tabs does not re-render its view on
 // every unrelated dispatch
 const DEFAULT_TABS: TPluginTab[] = [];
+const DEFAULT_SETTINGS: Record<string, unknown> = {};
 
 export const pluginMessageComponentsSelector = (state: IRootState) =>
   state.server.pluginMessageComponents;
@@ -44,6 +47,11 @@ export const pluginNamesSelector = createSelector(
   }
 );
 
+export const pluginPublicSettingsByIdSelector = createCachedSelector(
+  pluginMetadataByIdSelector,
+  (metadata) => metadata?.settings ?? DEFAULT_SETTINGS
+)((_state, pluginId) => pluginId);
+
 export const pluginVersionByIdSelector = createCachedSelector(
   pluginMetadataByIdSelector,
   (metadata) => metadata?.version
@@ -71,7 +79,12 @@ export const pluginComponentsBySlotSelector = createCachedSelector(
     for (const pluginId in pluginComponents) {
       const slots = pluginComponents[pluginId];
 
-      if (slots?.[slotId]) {
+      if (
+        slotId !== PluginSlot.LINK_PREVIEW &&
+        slotId !== PluginSlot.MESSAGE_RENDERER &&
+        !isPluginMenuSlot(slotId) &&
+        slots?.[slotId]
+      ) {
         componentsBySlot[pluginId] = slots[slotId] as TPluginReactComponent[];
       }
     }
@@ -79,14 +92,6 @@ export const pluginComponentsBySlotSelector = createCachedSelector(
     return componentsBySlot;
   }
 )((_state, slotId) => slotId);
-
-export const fullscreenPluginIdsSelector = createSelector(
-  [
-    (state: IRootState) =>
-      pluginComponentsBySlotSelector(state, PluginSlot.FULL_SCREEN)
-  ],
-  (componentsMap) => Object.keys(componentsMap)
-);
 
 export const pluginTabsSelector = (state: IRootState) =>
   state.server.pluginTabs;
@@ -119,8 +124,8 @@ export const pluginSlotIdsSelector = createCachedSelector(
 
     const hasPages = (pluginPages[pluginId]?.length ?? 0) > 0;
 
-    if (hasPages && !slots.includes(PluginSlot.FULL_SCREEN)) {
-      slots.push(PluginSlot.FULL_SCREEN);
+    if (hasPages && !slots.includes(PLUGIN_PAGES_CAPABILITY)) {
+      slots.push(PLUGIN_PAGES_CAPABILITY);
     }
 
     return slots.length > 0 ? slots : DEFAULT_SLOT_IDS;

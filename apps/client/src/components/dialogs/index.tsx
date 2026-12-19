@@ -9,6 +9,7 @@ import { CreateInviteDialog } from './create-invite-dialog';
 import { DeleteUserDialog } from './delete-user';
 import { Dialog } from './dialogs';
 import { ImageCropDialog } from './image-crop';
+import { PluginDialog } from './plugin';
 import { PluginInstallConfirmDialog } from './plugin-install-confirm';
 import { ScreenShareOptionsDialog } from './screen-share-options';
 import { SearchDialog } from './search';
@@ -17,11 +18,14 @@ import { ServerUpdatedDialog } from './server-updated';
 import { ServerWizardDialog } from './server-wizard';
 import { SoundsDialog } from './sounds';
 import { TextInputDialog } from './text-input';
+import { UserProfileDialog } from './user-profile';
 import { VoiceDebugDialog } from './voice-debug';
 import { WelcomeProfileSetupDialog } from './welcome-profile-setup';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const DialogsMap: any = {
+  [Dialog.PLUGIN]: PluginDialog,
+  [Dialog.USER_PROFILE]: UserProfileDialog,
   [Dialog.CONFIRM_ACTION]: ConfirmActionDialog,
   [Dialog.CREATE_CHANNEL]: CreateChannelDialog,
   [Dialog.TEXT_INPUT]: TextInputDialog,

@@ -1,4 +1,5 @@
 import { MessageCompose } from '@/components/message-compose';
+import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
 import { useThreadSidebar } from '@/features/app/hooks';
 import { getConversationKey } from '@/features/server/helpers';
 import { useChannelCan, useTypingUsers } from '@/features/server/hooks';
@@ -12,24 +13,16 @@ import type { TReplyTarget } from '@/types';
 import {
   ChannelPermission,
   getTrpcError,
+  PluginSlot,
   prepareMessageHtml,
   TestId,
   type TJoinedMessage
 } from '@sharkord/shared';
 import { Spinner } from '@sharkord/ui';
 import { ArrowDown } from 'lucide-react';
-import {
-  memo,
-  useCallback,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode
-} from 'react';
+import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ChatInputDivider } from './chat-input-divider';
-import { DEFAULT_MAX_HEIGHT_VH } from './helpers';
 import { useArrowUpEdit } from './hooks/use-arrow-up-edit';
 import { useScrollController } from './hooks/use-scroll-controller';
 import { useScrollToJumpTarget } from './hooks/use-scroll-to-jump-target';
@@ -72,11 +65,19 @@ const Conversation = memo(
       returnToPresent
     } = useConversationMessages(channelId, parentMessageId);
 
-    useScrollToJumpTarget(channelId, parentMessageId, scrollToMessage);
+    useScrollToJumpTarget(channelId, parentMessageId, loading, scrollToMessage);
+
+    const channelProps = useMemo(() => ({ channelId }), [channelId]);
+
+    const conversation = useMemo(
+      () => ({ channelId, parentMessageId }),
+      [channelId, parentMessageId]
+    );
 
     const isThread = !!parentMessageId;
-    const conversationKey = getConversationKey({ channelId, parentMessageId });
-    const draftKey = getConversationDraftKey({ channelId, parentMessageId });
+    const conversationKey = getConversationKey(conversation);
+    const draftKey = getConversationDraftKey(conversation);
+
     // a thread usually sits in the narrow side panel, so its composer height is kept apart
     const inputStorageKey = isThread
       ? LocalStorageKey.THREAD_INPUT_HEIGHT_VH
@@ -86,8 +87,7 @@ const Conversation = memo(
     const [replyingToMessage, setReplyingToMessage] = useState<
       TJoinedMessage | undefined
     >();
-    const typingUsers = useTypingUsers({ channelId, parentMessageId });
-    const composeContainerRef = useRef<HTMLDivElement>(null);
+    const typingUsers = useTypingUsers(conversation);
     const { activeThreadMessageId } = useThreadSidebar();
     const {
       composeRef,
@@ -211,6 +211,12 @@ const Conversation = memo(
         )}
 
         {renderHeader(scrollToMessage)}
+        {!isThread && (
+          <PluginSlotRenderer
+            slotId={PluginSlot.CHANNEL_BANNER}
+            props={channelProps}
+          />
+        )}
 
         <div
           ref={containerRef}
@@ -219,6 +225,12 @@ const Conversation = memo(
           className="flex-1 overflow-y-auto overflow-x-hidden px-2 pt-2 pb-7 animate-in fade-in duration-500"
         >
           {isEmpty && emptyState}
+          {isEmpty && !isThread && (
+            <PluginSlotRenderer
+              slotId={PluginSlot.CHANNEL_EMPTY_STATE}
+              props={channelProps}
+            />
+          )}
           <div className="space-y-4">
             {groupedMessages.map((group) => (
               <MessagesGroup
@@ -246,25 +258,16 @@ const Conversation = memo(
           </button>
         )}
 
-        <ChatInputDivider
-          composeContainerRef={composeContainerRef}
-          scrollToBottom={scrollToBottom}
-          isAtBottom={isAtBottom}
-          storageKey={inputStorageKey}
-          defaultMaxHeightVh={DEFAULT_MAX_HEIGHT_VH}
-        />
-
         <MessageCompose
           ref={composeRef}
-          composeContainerRef={composeContainerRef}
-          channelId={channelId}
+          scrollToBottom={scrollToBottom}
+          isAtBottom={isAtBottom}
+          conversation={conversation}
           message={newMessage}
           onMessageChange={setNewMessageHandler}
           onSend={onSend}
           onTyping={sendTypingSignal}
           typingUsers={typingUsers}
-          showPluginSlot={!isThread}
-          isThread={isThread}
           inputStorageKey={inputStorageKey}
           onCancelReply={handleCancelReply}
           replyTarget={replyTarget}

@@ -25,7 +25,9 @@ const messagePayload: TBeforeMessageSavePayload = {
   textContent: 'hi',
   channelId: 1,
   userId: 1,
-  type: MessageSaveType.CREATE
+  type: MessageSaveType.CREATE,
+  parentMessageId: null,
+  replyToMessageId: null
 };
 
 const getMessageHandlers = (hooks: HooksManager, pluginId: string) =>
@@ -157,5 +159,33 @@ describe('hooks-manager', () => {
 
     expect(getHandlers(hooks, 'plugin-a')).toHaveLength(0);
     expect(getHandlers(hooks, 'plugin-b')).toHaveLength(1);
+  });
+
+  test("should abort a running hook's signal when its plugin unloads", async () => {
+    const lifetime = new AbortController();
+    const hooks = new HooksManager((pluginId) =>
+      pluginId === 'plugin-a' ? lifetime.signal : undefined
+    );
+    let signal: AbortSignal | undefined;
+
+    hooks.register('beforeFileSave', 'plugin-a', async (_, received) => {
+      signal = received;
+
+      await new Promise((resolve) => {
+        received.addEventListener('abort', resolve);
+      });
+    });
+
+    const [wrapped] = getHandlers(hooks, 'plugin-a');
+    const running = wrapped!(payload);
+
+    await Bun.sleep(0);
+
+    expect(signal?.aborted).toBe(false);
+
+    lifetime.abort();
+    await running;
+
+    expect(signal?.aborted).toBe(true);
   });
 });

@@ -5,7 +5,8 @@ import {
 } from '@sharkord/shared';
 import {
   deletePluginStorageValue,
-  setPluginStorageValue
+  setPluginStorageValue,
+  updatePluginStorageValue
 } from '../../db/mutations/plugin-storage';
 import {
   getPluginStorageValue,
@@ -39,13 +40,7 @@ const getPluginStorage = async (pluginId: string, key: string) => {
   return getPluginStorageValue(pluginId, key);
 };
 
-const setPluginStorage = async (
-  pluginId: string,
-  key: string,
-  value: unknown
-) => {
-  assertValidKey(key);
-
+const assertValidValue = (value: unknown) => {
   const serialized = JSON.stringify(value);
 
   invariant(serialized !== undefined, {
@@ -56,8 +51,40 @@ const setPluginStorage = async (
     code: 'BAD_REQUEST',
     message: `A storage value cannot exceed ${PLUGIN_STORAGE_VALUE_MAX_BYTES} bytes.`
   });
+};
+
+const setPluginStorage = async (
+  pluginId: string,
+  key: string,
+  value: unknown
+) => {
+  assertValidKey(key);
+  assertValidValue(value);
 
   await setPluginStorageValue(pluginId, key, value);
+};
+
+const updatePluginStorage = async (
+  pluginId: string,
+  key: string,
+  updater: (current: unknown) => unknown
+) => {
+  assertValidKey(key);
+
+  return updatePluginStorageValue(pluginId, key, (current) => {
+    const next = updater(current);
+
+    invariant(!(next instanceof Promise), {
+      code: 'BAD_REQUEST',
+      message: 'The storage updater must be synchronous.'
+    });
+
+    if (next !== undefined) {
+      assertValidValue(next);
+    }
+
+    return next;
+  });
 };
 
 const deletePluginStorage = async (pluginId: string, key: string) => {
@@ -87,5 +114,6 @@ export {
   deletePluginStorage,
   getPluginStorage,
   listPluginStorageEntries,
-  setPluginStorage
+  setPluginStorage,
+  updatePluginStorage
 };

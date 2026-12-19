@@ -141,18 +141,29 @@ const VolumeControlProvider = memo(
       []
     );
 
+    const value = useMemo(
+      () => ({
+        volumes,
+        getVolume,
+        setVolume,
+        toggleMute,
+        getUserVolumeKey,
+        getUserScreenVolumeKey,
+        getExternalVolumeKey
+      }),
+      [
+        volumes,
+        getVolume,
+        setVolume,
+        toggleMute,
+        getUserVolumeKey,
+        getUserScreenVolumeKey,
+        getExternalVolumeKey
+      ]
+    );
+
     return (
-      <VolumeControlContext.Provider
-        value={{
-          volumes,
-          getVolume,
-          setVolume,
-          toggleMute,
-          getUserVolumeKey,
-          getUserScreenVolumeKey,
-          getExternalVolumeKey
-        }}
-      >
+      <VolumeControlContext.Provider value={value}>
         {children}
       </VolumeControlContext.Provider>
     );

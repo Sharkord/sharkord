@@ -1,6 +1,7 @@
 import { useChannelById } from '@/features/server/channels/hooks';
 import { useCan, usePublicServerSettings } from '@/features/server/hooks';
 import { uploadFile, type TUploadProgress } from '@/helpers/upload-file';
+import { getTRPCClient } from '@/lib/trpc';
 import { isPreviewable, Permission, type TTempFile } from '@sharkord/shared';
 import {
   useCallback,
@@ -23,6 +24,16 @@ type TDisplayItem = {
   file?: TTempFile;
 };
 
+const deleteTemporaryFile = async (fileId: string) => {
+  try {
+    const trpc = getTRPCClient();
+
+    await trpc.files.deleteTemporary.mutate({ fileId });
+  } catch {
+    // the server expires temporary files if the connection has gone away.
+  }
+};
+
 const useUploadFiles = (
   channelId: number,
   containerRef: RefObject<HTMLElement | null>,
@@ -32,8 +43,6 @@ const useUploadFiles = (
 
   const [files, setFiles] = useState<TTempFile[]>([]);
   const filesRef = useRef<TTempFile[]>([]);
-  const [uploading, setUploading] = useState(false);
-  const [uploadingSize, setUploadingSize] = useState(0);
   const [uploadSpeed, setUploadSpeed] = useState(0);
   const loadedPerFileRef = useRef<Record<string, number>>({});
   const totalLoadedRef = useRef(0);
@@ -45,7 +54,13 @@ const useUploadFiles = (
   const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({});
   const previewUrlsRef = useRef<Record<string, string>>({});
   const [displayOrder, setDisplayOrder] = useState<string[]>([]);
-  const pendingToFileRef = useRef<Record<string, string>>({});
+  const pendingRef = useRef(new Map<string, TDisplayItem>());
+  const nextId = useRef(0);
+  const uploading = pendingUploads.length > 0;
+  const uploadingSize = pendingUploads.reduce(
+    (sum, item) => sum + item.size,
+    0
+  );
   const settings = usePublicServerSettings();
   const selectedChannel = useChannelById(channelId);
   const can = useCan();
@@ -57,15 +72,30 @@ const useUploadFiles = (
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // hackers gonna hack
-  filesRef.current = files;
-  previewUrlsRef.current = previewUrls;
+  useEffect(() => {
+    const pending = pendingRef.current;
+
+    return () => {
+      for (const item of pending.values()) {
+        if (item.previewUrl) {
+          URL.revokeObjectURL(item.previewUrl);
+        }
+      }
+
+      pending.clear();
+
+      for (const url of Object.values(previewUrlsRef.current)) {
+        URL.revokeObjectURL(url);
+      }
+    };
+  }, []);
 
   const takeAllowedFiles = useCallback(
     (filesToUpload: File[]) => {
       const maxFilesPerMessage =
         settings?.storageMaxFilesPerMessage ?? Number.MAX_SAFE_INTEGER;
-      const remainingSlots = maxFilesPerMessage - filesRef.current.length;
+      const remainingSlots =
+        maxFilesPerMessage - filesRef.current.length - pendingRef.current.size;
 
       if (remainingSlots <= 0) {
         toast.warning(
@@ -88,40 +118,75 @@ const useUploadFiles = (
   );
 
   const removeFile = useCallback((id: string) => {
-    setFiles((prevFiles) => prevFiles.filter((file) => file.id !== id));
-    setDisplayOrder((prev) => prev.filter((orderId) => orderId !== id));
+    const pending = pendingRef.current.get(id);
 
-    const url = previewUrlsRef.current[id];
+    if (pending) {
+      pendingRef.current.delete(id);
 
-    if (url) {
-      URL.revokeObjectURL(url);
+      setPendingUploads((items) => items.filter((item) => item.id !== id));
 
-      setPreviewUrls((prev) => {
-        const next = { ...prev };
+      if (pending.previewUrl) {
+        URL.revokeObjectURL(pending.previewUrl);
+      }
+    } else {
+      const file = filesRef.current.find((item) => item.id === id);
+
+      if (!file) return;
+
+      filesRef.current = filesRef.current.filter((item) => item.id !== id);
+
+      setFiles(filesRef.current);
+      deleteTemporaryFile(id);
+
+      const url = previewUrlsRef.current[id];
+
+      if (url) {
+        URL.revokeObjectURL(url);
+
+        const next = { ...previewUrlsRef.current };
 
         delete next[id];
 
-        return next;
-      });
+        previewUrlsRef.current = next;
+
+        setPreviewUrls(next);
+      }
     }
+
+    setDisplayOrder((prev) => prev.filter((orderId) => orderId !== id));
   }, []);
 
   const clearFiles = useCallback(() => {
+    for (const item of pendingRef.current.values()) {
+      if (item.previewUrl) {
+        URL.revokeObjectURL(item.previewUrl);
+      }
+    }
+
     for (const url of Object.values(previewUrlsRef.current)) {
       URL.revokeObjectURL(url);
     }
+
+    pendingRef.current.clear();
+    filesRef.current = [];
+    previewUrlsRef.current = {};
 
     setFiles([]);
     setPendingUploads([]);
     setPreviewUrls({});
     setDisplayOrder([]);
-    setUploading(false);
-    setUploadingSize(0);
     setUploadSpeed(0);
     loadedPerFileRef.current = {};
     totalLoadedRef.current = 0;
-    pendingToFileRef.current = {};
   }, []);
+
+  const clearAttachments = useCallback(() => {
+    for (const file of filesRef.current) {
+      deleteTemporaryFile(file.id);
+    }
+
+    clearFiles();
+  }, [clearFiles]);
 
   const checkUploadPermissions = useCallback(() => {
     if (disabled) return false;
@@ -168,7 +233,7 @@ const useUploadFiles = (
     async (filesToUpload: File[]) => {
       const allowed = takeAllowedFiles(filesToUpload);
 
-      if (!allowed.length) return;
+      if (!allowed.length) return false;
 
       const maxFileSize =
         settings?.storageUploadMaxFileSize ?? Number.MAX_SAFE_INTEGER;
@@ -182,26 +247,22 @@ const useUploadFiles = (
         }
       }
 
-      if (!withinLimit.length) return;
+      if (!withinLimit.length) return false;
 
-      setUploading(true);
-      setUploadSpeed(0);
-
-      speedSampleRef.current = { time: Date.now(), loaded: 0 };
-      loadedPerFileRef.current = {};
-      totalLoadedRef.current = 0;
-
-      const total = withinLimit.reduce((acc, file) => acc + file.size, 0);
-
-      setUploadingSize((size) => size + total);
+      if (!pendingRef.current.size) {
+        setUploadSpeed(0);
+        speedSampleRef.current = { time: Date.now(), loaded: 0 };
+        loadedPerFileRef.current = {};
+        totalLoadedRef.current = 0;
+      }
 
       // create pending entries with preview URLs for each file
-      const pendingEntries: TDisplayItem[] = withinLimit.map((file, i) => {
+      const pendingEntries: TDisplayItem[] = withinLimit.map((file) => {
         const parts = file.name.split('.');
         const ext = parts.length > 1 ? `.${parts.pop()}` : '';
 
         return {
-          id: `pending-${Date.now()}-${i}`,
+          id: `pending-${nextId.current++}`,
           name: file.name,
           size: file.size,
           extension: ext,
@@ -212,6 +273,10 @@ const useUploadFiles = (
         };
       });
 
+      for (const entry of pendingEntries) {
+        pendingRef.current.set(entry.id, entry);
+      }
+
       setPendingUploads((prev) => [...prev, ...pendingEntries]);
       setDisplayOrder((prev) => [...prev, ...pendingEntries.map((p) => p.id)]);
 
@@ -220,6 +285,8 @@ const useUploadFiles = (
         const pendingId = pendingEntries[i].id;
 
         const onProgress = (progress: TUploadProgress) => {
+          if (!pendingRef.current.has(pendingId)) return;
+
           setPendingUploads((prev) =>
             prev.map((p) =>
               p.id === pendingId ? { ...p, progress: progress.percent } : p
@@ -248,7 +315,21 @@ const useUploadFiles = (
           }
         };
 
-        const result = await uploadFile(file, { onProgress });
+        let result: TTempFile | undefined;
+
+        try {
+          result = await uploadFile(file, { onProgress });
+        } catch {
+          toast.error(t('uploadFailed'));
+        }
+
+        if (!pendingRef.current.delete(pendingId)) {
+          if (result) {
+            deleteTemporaryFile(result.id);
+          }
+
+          return false;
+        }
 
         // remove this pending entry and immediately add completed file
         setPendingUploads((prev) => prev.filter((p) => p.id !== pendingId));
@@ -263,36 +344,48 @@ const useUploadFiles = (
           // remove from display order on failure
           setDisplayOrder((prev) => prev.filter((id) => id !== pendingId));
 
-          return;
+          return false;
         }
 
         // transfer preview URL to the completed file
         const previewUrl = pendingEntries[i].previewUrl;
 
         if (previewUrl) {
-          setPreviewUrls((prev) => ({ ...prev, [result.id]: previewUrl }));
+          previewUrlsRef.current = {
+            ...previewUrlsRef.current,
+            [result.id]: previewUrl
+          };
+
+          setPreviewUrls(previewUrlsRef.current);
         }
 
         // swap pendingId with real fileId in display order
-        pendingToFileRef.current[pendingId] = result.id;
-
         setDisplayOrder((prev) =>
           prev.map((id) => (id === pendingId ? result.id : id))
         );
 
         // add to files immediately so it appears right away
-        setFiles((prev) => [...prev, result]);
+        filesRef.current = [...filesRef.current, result];
+
+        setFiles(filesRef.current);
+
+        return true;
       });
 
-      await Promise.all(uploadPromises);
+      const results = await Promise.all(uploadPromises);
 
-      setUploading(false);
-      setUploadingSize((size) => size - total);
-      setUploadSpeed(0);
-      loadedPerFileRef.current = {};
-      totalLoadedRef.current = 0;
+      return results.some(Boolean);
     },
-    [takeAllowedFiles, settings?.storageUploadMaxFileSize]
+    [takeAllowedFiles, settings?.storageUploadMaxFileSize, t]
+  );
+
+  const addAttachment = useCallback(
+    async (file: File) => {
+      if (!(file instanceof File) || !checkUploadPermissions()) return false;
+
+      return processFiles([file]);
+    },
+    [checkUploadPermissions, processFiles]
   );
 
   const onFileDialogChange = useCallback(
@@ -447,7 +540,9 @@ const useUploadFiles = (
     () => ({
       files,
       displayItems,
+      addAttachment,
       removeFile,
+      clearAttachments,
       clearFiles,
       uploading,
       uploadingSize,
@@ -458,7 +553,9 @@ const useUploadFiles = (
     [
       files,
       displayItems,
+      addAttachment,
       removeFile,
+      clearAttachments,
       clearFiles,
       uploading,
       uploadingSize,

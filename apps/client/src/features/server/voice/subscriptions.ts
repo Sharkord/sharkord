@@ -2,6 +2,7 @@ import { store } from '@/features/store';
 import { logDebug } from '@/helpers/browser-logger';
 import { getTRPCClient } from '@/lib/trpc';
 import { currentVoiceChannelIdSelector } from '../channels/selectors';
+import { dispatchClientEvent } from '../plugins/client-events';
 import { handleSubscriptionError } from '../subscription-error';
 import {
   addExternalStreamToVoiceChannel,
@@ -22,6 +23,7 @@ const subscribeToVoice = () => {
     onData: ({ channelId, userId, state }) => {
       logDebug('[EVENTS] voice.onJoin', { channelId, userId, state });
       addUserToVoiceChannel(userId, channelId, state);
+      dispatchClientEvent('user:joined_voice', { channelId, userId, state });
     },
     onError: handleSubscriptionError('onUserJoinVoice')
   });
@@ -30,6 +32,7 @@ const subscribeToVoice = () => {
     onData: ({ channelId, userId }) => {
       logDebug('[EVENTS] voice.onLeave', { channelId, userId });
       removeUserFromVoiceChannel(userId, channelId);
+      dispatchClientEvent('user:left_voice', { channelId, userId });
     },
     onError: handleSubscriptionError('onUserLeaveVoice')
   });
@@ -38,6 +41,7 @@ const subscribeToVoice = () => {
     onData: ({ channelId, userId, state }) => {
       logDebug('[EVENTS] voice.onUpdateState', { channelId, userId, state });
       updateVoiceUserState(userId, channelId, state);
+      dispatchClientEvent('voice:state_updated', { channelId, userId, state });
     },
     onError: handleSubscriptionError('onUserUpdateVoice')
   });
@@ -97,6 +101,7 @@ const subscribeToVoice = () => {
     onData: ({ channelId, userId, emoji }) => {
       logDebug('[EVENTS] voice.onReaction', { channelId, userId, emoji });
       showVoiceReaction(userId, emoji);
+      dispatchClientEvent('voice:reaction', { channelId, userId, emoji });
     },
     onError: handleSubscriptionError('onVoiceReaction')
   });

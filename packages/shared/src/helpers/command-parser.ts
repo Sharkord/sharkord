@@ -1,4 +1,5 @@
 import {
+  PICKER_ARG_TYPES,
   zParsedDomCommand,
   type RegisteredCommand,
   type TCommandElement,
@@ -42,6 +43,15 @@ const toDomCommand = (
 
       if (argDef.sensitive) {
         return { name: argDef.name, value: '****', status: command.status };
+      }
+
+      if (PICKER_ARG_TYPES.has(argDef.type)) {
+        return {
+          name: argDef.name,
+          value: argValue,
+          type: argDef.type,
+          status: command.status
+        };
       }
 
       return { name: argDef.name, value: argValue, status: command.status };

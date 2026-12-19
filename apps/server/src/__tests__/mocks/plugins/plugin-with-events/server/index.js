@@ -23,6 +23,7 @@ const RECORDED = [
   'channel:created',
   'channel:updated',
   'channel:deleted',
+  'channel:permissions_updated',
   'category:created',
   'category:updated',
   'category:deleted',
@@ -33,6 +34,29 @@ const RECORDED = [
 ];
 
 const onLoad = (ctx) => {
+  const changes = [];
+
+  ctx.api.onChange(({ pluginId, available }) => {
+    changes.push({ pluginId, available });
+  });
+
+  ctx.api.on('plugin-a', 'greeting', (name) => {
+    lastPayloads.greeting = name;
+  });
+
+  ctx.commands.register({
+    requiresPermission: null,
+    name: 'check-api',
+    description: 'Check the optional plugin-a integration',
+    async executes() {
+      const provider = ctx.api.get('plugin-a');
+      const result = await provider?.greet('World');
+      const plugins = await ctx.api.list();
+
+      return { result, greeting: lastPayloads.greeting, changes: [...changes], plugins };
+    }
+  });
+
   ctx.logger.log('Plugin with events loaded');
 
   ctx.events.on('user:joined', ({ username }) => {
@@ -57,6 +81,7 @@ const onLoad = (ctx) => {
   }
 
   ctx.commands.register({
+    requiresPermission: null,
     name: 'get-counts',
     description: 'Get event counts',
     async executes() {
@@ -65,6 +90,7 @@ const onLoad = (ctx) => {
   });
 
   ctx.commands.register({
+    requiresPermission: null,
     name: 'get-last-event',
     description: 'The payload of the last event of a given name',
     args: [{ name: 'name', type: 'string', required: true }],

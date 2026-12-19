@@ -62,7 +62,9 @@ const editMessageRoute = protectedProcedure
         channelId: message.channelId,
         userId: ctx.userId,
         type: MessageSaveType.EDIT,
-        messageId: input.messageId
+        messageId: input.messageId,
+        parentMessageId: message.parentMessageId,
+        replyToMessageId: message.replyToMessageId
       });
     }
 

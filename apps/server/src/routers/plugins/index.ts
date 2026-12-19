@@ -5,6 +5,7 @@ import {
   onComponentsChangeRoute,
   onEphemeralResponseRoute,
   onMetadataChangeRoute,
+  onNotificationRoute,
   onPluginLogRoute,
   onPushRoute
 } from './events';
@@ -29,6 +30,7 @@ export const pluginsRouter = t.router({
   toggle: togglePluginRoute,
   onLog: onPluginLogRoute,
   onPush: onPushRoute,
+  onNotification: onNotificationRoute,
   onEphemeralResponse: onEphemeralResponseRoute,
   getLogs: getPluginLogsRoute,
   getCommands: getCommandsRoute,

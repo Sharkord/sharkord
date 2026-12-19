@@ -1,12 +1,7 @@
 import { Permission } from '@sharkord/shared';
-import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { db } from '../../db';
+import { getChannelPermissionOverrides } from '../../db/queries/channels';
 import { isDirectMessageChannel } from '../../db/queries/dms';
-import {
-  channelRolePermissions,
-  channelUserPermissions
-} from '../../db/schema';
 import { assertChannelAccess } from '../../helpers/assert-channel-access';
 import { invariant } from '../../utils/invariant';
 import { protectedProcedure } from '../../utils/trpc';
@@ -29,21 +24,7 @@ const getPermissionsRoute = protectedProcedure
 
     await assertChannelAccess(ctx, input.channelId);
 
-    const [rolePermissions, userPermissions] = await Promise.all([
-      db
-        .select()
-        .from(channelRolePermissions)
-        .where(eq(channelRolePermissions.channelId, input.channelId)),
-      db
-        .select()
-        .from(channelUserPermissions)
-        .where(eq(channelUserPermissions.channelId, input.channelId))
-    ]);
-
-    return {
-      rolePermissions,
-      userPermissions
-    };
+    return getChannelPermissionOverrides(input.channelId);
   });
 
 export { getPermissionsRoute };

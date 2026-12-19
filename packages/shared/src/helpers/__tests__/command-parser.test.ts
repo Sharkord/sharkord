@@ -30,6 +30,7 @@ describe('command-parser', () => {
         description: 'Test command',
         status: 'pending',
         command: {
+          requiresPermission: null,
           name: 'test-command',
           executes: async () => ({})
         }
@@ -40,6 +41,36 @@ describe('command-parser', () => {
       expect(result).toBe(
         '<command data-plugin-id="test-plugin" data-command="test-command" data-args="[]" data-status="pending" data-response=""></command>'
       );
+    });
+
+    test('should keep the type of picker arguments so the chip can show names', () => {
+      const args = [
+        { name: 'target', type: 'user' as const },
+        { name: 'note', type: 'string' as const }
+      ];
+      const command: RegisteredCommand & {
+        status: 'pending' | 'completed' | 'failed';
+      } = {
+        pluginId: 'test-plugin',
+        name: 'warn',
+        status: 'pending',
+        args,
+        command: {
+          requiresPermission: null,
+          name: 'warn',
+          args,
+          executes: async () => ({})
+        }
+      };
+
+      const parsed = parseDomCommand({
+        attribs: toAttribs(toDomCommand(command, ['2', 'hi']))
+      });
+
+      expect(parsed.args).toEqual([
+        { name: 'target', value: '2', type: 'user' },
+        { name: 'note', value: 'hi' }
+      ]);
     });
 
     test('should convert command with string argument', () => {
@@ -57,6 +88,7 @@ describe('command-parser', () => {
           }
         ],
         command: {
+          requiresPermission: null,
           name: 'greet',
           args: [
             {
@@ -101,6 +133,7 @@ describe('command-parser', () => {
           }
         ],
         command: {
+          requiresPermission: null,
           name: 'calculate',
           args: [
             {
@@ -151,6 +184,7 @@ describe('command-parser', () => {
           }
         ],
         command: {
+          requiresPermission: null,
           name: 'login',
           args: [
             {
@@ -184,6 +218,7 @@ describe('command-parser', () => {
         name: 'ping',
         status: 'pending',
         command: {
+          requiresPermission: null,
           name: 'ping',
           executes: async () => ({})
         }
@@ -211,6 +246,7 @@ describe('command-parser', () => {
           }
         ],
         command: {
+          requiresPermission: null,
           name: 'toggle',
           args: [
             {
@@ -250,6 +286,7 @@ describe('command-parser', () => {
           }
         ],
         command: {
+          requiresPermission: null,
           name: 'test',
           args: [
             {
@@ -297,6 +334,7 @@ describe('command-parser', () => {
           }
         ],
         command: {
+          requiresPermission: null,
           name: 'auth',
           args: [
             {
@@ -612,6 +650,7 @@ describe('command-parser', () => {
           }
         ],
         command: {
+          requiresPermission: null,
           name: 'test',
           args: [
             {
@@ -665,6 +704,7 @@ describe('command-parser', () => {
           }
         ],
         command: {
+          requiresPermission: null,
           name: 'secure',
           args: [
             {
@@ -708,6 +748,7 @@ describe('command-parser', () => {
         status: 'pending',
         imageUrl: 'https://example.com/logo.png',
         command: {
+          requiresPermission: null,
           name: 'test',
           executes: async () => ({})
         }
@@ -729,6 +770,7 @@ describe('command-parser', () => {
         status: 'pending',
         args: [{ name: 'text', type: 'string', required: true }],
         command: {
+          requiresPermission: null,
           name: 'echo',
           args: [{ name: 'text', type: 'string', required: true }],
           executes: async () => ({})
@@ -757,6 +799,7 @@ describe('command-parser', () => {
         status: 'completed',
         response: `done' <script>alert(1)</script>`,
         command: {
+          requiresPermission: null,
           name: 'evil',
           executes: async () => ({})
         }
@@ -782,6 +825,7 @@ describe('command-parser', () => {
         name: 'test',
         status: 'pending',
         command: {
+          requiresPermission: null,
           name: 'test',
           executes: async () => ({})
         }

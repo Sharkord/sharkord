@@ -3,8 +3,9 @@ import {
   ChannelPermission,
   DisconnectCode,
   hasMention,
-  type Permission,
   PluginCapabilityType,
+  type Permission,
+  type TChannelPermissionsMap,
   type TDirectMessageConversation,
   type TFile,
   type TFollowedThread,
@@ -16,6 +17,32 @@ import {
 } from '@sharkord/shared';
 import type { channelPermissionsSelector } from './channels/selectors';
 import type { TDisconnectInfo } from './types';
+
+const VOICE_CHANNEL_PERMISSIONS = new Set([
+  ChannelPermission.SPEAK,
+  ChannelPermission.WEBCAM,
+  ChannelPermission.SHARE_SCREEN
+]);
+
+const channelAllows = (
+  channel: { id: number; private: boolean } | undefined,
+  permissions: TChannelPermissionsMap | undefined,
+  isOwner: boolean,
+  currentVoiceChannelId: number | undefined,
+  permission: ChannelPermission
+) => {
+  if (isOwner || !channel || !channel.private) return true;
+
+  const ignoreView =
+    channel.id === currentVoiceChannelId &&
+    VOICE_CHANNEL_PERMISSIONS.has(permission);
+
+  if (!ignoreView && permissions?.[ChannelPermission.VIEW_CHANNEL] === false) {
+    return false;
+  }
+
+  return permissions?.[permission] === true;
+};
 
 const canViewChannel = (
   channel: { id: number; private: boolean },
@@ -192,12 +219,18 @@ const canUsePluginRule = (
   roles: TJoinedRole[],
   isOwner: boolean
 ) => {
-  if (isOwner) {
-    // a component with no grants is switched off for everyone
-    return (
-      rule.type !== PluginCapabilityType.COMPONENT || rule.roleIds.length > 0
-    );
+  if (isOwner && rule.type !== PluginCapabilityType.COMPONENT) {
+    return true;
   }
+
+  if (
+    rule.requiresNativePermission &&
+    !rolesCan(roles, isOwner, rule.requiresNativePermission)
+  ) {
+    return false;
+  }
+
+  if (rule.public) return true;
 
   return roles.some((role) => rule.roleIds.includes(role.id));
 };
@@ -263,6 +296,7 @@ const forEachSignedFile = (
 export {
   canUsePluginRule,
   canViewChannel,
+  channelAllows,
   forEachSignedFile,
   getConversationKey,
   getMessageConversation,

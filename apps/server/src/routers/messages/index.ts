@@ -14,8 +14,8 @@ import { getPinnedRoute } from './get-pinned';
 import { getThreadMessagesRoute } from './get-thread-messages';
 import { searchMessagesRoute } from './search';
 import { sendMessageRoute } from './send-message';
+import { setMessagePinnedRoute } from './set-message-pinned';
 import { signalTypingRoute } from './signal-typing';
-import { toggleMessagePinRoute } from './toggle-message-pin';
 import { toggleMessageReactionRoute } from './toggle-message-reaction';
 
 export const messagesRouter = t.router({
@@ -28,7 +28,7 @@ export const messagesRouter = t.router({
   search: searchMessagesRoute,
   getThread: getThreadMessagesRoute,
   toggleReaction: toggleMessageReactionRoute,
-  togglePin: toggleMessagePinRoute,
+  setPinned: setMessagePinnedRoute,
   signalTyping: signalTypingRoute,
   onNew: onMessageRoute,
   onUpdate: onMessageUpdateRoute,

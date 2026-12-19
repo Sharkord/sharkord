@@ -23,7 +23,10 @@ import {
   voiceChatChannelIdSelector,
   voiceChatSidebarDataSelector
 } from './selectors';
-import { appSliceActions } from './slice';
+import { appSliceActions, type TPluginUiState } from './slice';
+
+export const updatePluginUi = (ui: Partial<TPluginUiState>) =>
+  store.dispatch(appSliceActions.updatePluginUi(ui));
 
 export const setAppLoading = (loading: boolean) =>
   store.dispatch(appSliceActions.setAppLoading(loading));

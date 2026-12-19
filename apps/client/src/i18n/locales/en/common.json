@@ -111,6 +111,7 @@
   "searchResults": "Search results ({{count}})",
   "wasReactedBy": "was reacted by {{reacters}}.",
   "andMore": "and {{count}} more",
+  "pluginUnavailable": "This plugin is not available right now",
   "typeAMessage": "Type a message...",
   "messageChannel": "Message \"{{name}}\"",
   "toggleParticipants": "Show/hide participants",
@@ -140,8 +141,7 @@
   "commandResponse": "Response",
   "commandArgRequired": "required",
   "commandArgOptional": "optional",
-  "commandArgYes": "Yes",
-  "commandArgNo": "No",
+  "commandRemove": "Remove command",
   "commandArgMissing": "/{{commandName}} needs a value for {{argName}}.",
   "mutedByModerator": "You were muted by a moderator.",
   "cannotPlayStreamCodec": "Your browser can't play the video codec this stream uses. Try the desktop app or a Chromium based browser.",
@@ -165,5 +165,10 @@
   "openInNewTab": "Open in new tab",
   "tableShowingRange_one": "Showing {{from}} to {{to}} of {{count}} item",
   "tableShowingRange_other": "Showing {{from}} to {{to}} of {{count}} items",
-  "tableNoMatches": "No items found matching \"{{query}}\""
+  "tableNoMatches": "No items found matching \"{{query}}\"",
+  "needsAttention": "Needs attention",
+  "pickerNone": "None",
+  "pickerSearch": "Search...",
+  "pickerEmpty": "No results",
+  "pickerUnknown": "Unknown"
 }

@@ -137,6 +137,28 @@ export type TJoinedMessage = TMessage & {
   replyTo?: TMessageReplyPreview | null;
 };
 
+export type TSearchResultMessage = TJoinedMessage & {
+  plainContent: string;
+  channelName: string;
+  channelIsDm: boolean;
+};
+
+export type TSearchResultFile = {
+  file: TFile;
+  messageId: number;
+  channelId: number;
+  messageContent: string | null;
+  messageCreatedAt: number;
+  channelName: string;
+  channelIsDm: boolean;
+};
+
+export type TSearchResults = {
+  messages: TSearchResultMessage[];
+  files: TSearchResultFile[];
+  truncated: boolean;
+};
+
 export type TJoinedEmoji = TEmoji & {
   file: TFile;
   user: TPublicUser;

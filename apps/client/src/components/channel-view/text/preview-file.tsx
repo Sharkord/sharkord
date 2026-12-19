@@ -38,7 +38,7 @@ const UploadProgressBar = memo(({ progress }: TUploadProgressBarProps) => (
 
 type TPreviewFileProps = {
   item: TDisplayItem;
-  onRemove?: () => void;
+  onRemove?: (id: string) => void;
 };
 
 const PreviewFile = memo(({ item, onRemove }: TPreviewFileProps) => {
@@ -54,10 +54,10 @@ const PreviewFile = memo(({ item, onRemove }: TPreviewFileProps) => {
       if (onRemove) {
         e.preventDefault();
         e.stopPropagation();
-        onRemove();
+        onRemove(item.id);
       }
     },
-    [onRemove]
+    [item.id, onRemove]
   );
 
   const [previewError, setPreviewError] = useState(false);

@@ -20,13 +20,17 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db';
 import { publishMessage, publishReplyCount } from '../../db/publishers';
-import { assertDmChannel } from '../../db/queries/dms';
+import { assertDmChannel, getChannelDirectMessage } from '../../db/queries/dms';
 import { getSettings } from '../../db/queries/server';
 import { messageFiles, messages } from '../../db/schema';
 import { fileManager } from '../../helpers/file-manager';
 import { getInvokerCtxFromTrpcCtx } from '../../helpers/get-invoker-ctx-from-trpc-ctx';
 import { parseCommandArgs } from '../../helpers/parse-command-args';
 import { canUseCapability } from '../../helpers/plugin-capability-access';
+import {
+  redactCommandArgs,
+  redactCommandText
+} from '../../helpers/plugin-command-args';
 import { runBeforeMessageSaveHooks } from '../../helpers/run-before-message-save-hooks';
 import { sanitizeMessageHtml } from '../../helpers/sanitize-html';
 import { followThreadOnReply } from '../../helpers/threads';
@@ -118,6 +122,23 @@ const sendMessageRoute = protectedProcedure
 
     const { storageMaxFilesPerMessage, enablePlugins } = settings;
 
+    let dmPluginId: string | null = null;
+
+    if (isDmChannel) {
+      const dm = await getChannelDirectMessage(input.channelId);
+
+      dmPluginId = dm?.pluginId ?? null;
+    }
+
+    if (dmPluginId) {
+      await ctx.needsPermission(Permission.USE_PLUGINS);
+
+      invariant(pluginManager.acceptsDirectMessages(dmPluginId), {
+        code: 'FORBIDDEN',
+        message: 'This plugin is not available.'
+      });
+    }
+
     invariant(input.files.length <= Math.max(0, storageMaxFilesPerMessage), {
       code: 'BAD_REQUEST',
       message: `You can attach at most ${storageMaxFilesPerMessage} file(s) per message.`
@@ -157,17 +178,23 @@ const sendMessageRoute = protectedProcedure
         content: targetContent,
         channelId: input.channelId,
         userId: ctx.userId,
-        type: MessageSaveType.CREATE
+        type: MessageSaveType.CREATE,
+        parentMessageId: input.parentMessageId ?? null,
+        replyToMessageId: input.replyToMessageId ?? null
       });
     }
 
     let editable = true;
+    let commandPluginId: string | null = null;
     let commandExecutor: ((messageId: number) => void) | undefined = undefined;
 
     // derived from the sanitized html, not the raw input: otherwise the command
     // that runs, and the text plugins receive, can differ from what is stored
     // and shown to everyone else
     const plainText = getPlainTextFromHtml(targetContent);
+    // what plugins are told the message said, which for a command hides what its
+    // chip hides
+    let eventText = plainText;
 
     if (enablePlugins) {
       // when plugins are enabled, need to check if the message is a command
@@ -177,7 +204,6 @@ const sendMessageRoute = protectedProcedure
 
       if (foundCommand) {
         const canRunCommand =
-          !!foundCommand &&
           (await ctx.hasPermission(Permission.USE_PLUGINS)) &&
           (await canUseCapability(
             ctx.userId,
@@ -186,133 +212,144 @@ const sendMessageRoute = protectedProcedure
             foundCommand.name
           ));
 
-        if (canRunCommand) {
-          const argsObject: Record<string, unknown> = {};
+        invariant(canRunCommand, {
+          code: 'FORBIDDEN',
+          message: 'This command is not available.'
+        });
 
-          // an empty token holds the place of an argument left blank, so the
-          // ones after it keep their position
-          foundCommand.args?.forEach((argDef, index) => {
-            const value = args[index];
+        const argsObject: Record<string, unknown> = {};
 
-            if (value !== undefined && value !== '') {
-              argsObject[argDef.name] = value;
+        // an empty token holds the place of an argument left blank, so the
+        // ones after it keep their position
+        foundCommand.args?.forEach((argDef, index) => {
+          const value = args[index];
+
+          if (value !== undefined && value !== '') {
+            argsObject[argDef.name] = value;
+          }
+        });
+
+        const logCommandRun = () => {
+          enqueueActivityLog({
+            type: ActivityLogType.EXECUTED_PLUGIN_COMMAND,
+            userId: ctx.user.id,
+            details: {
+              pluginId: foundCommand.pluginId,
+              commandName: foundCommand.name,
+              args: redactCommandArgs(foundCommand.args, argsObject)
             }
           });
+        };
 
-          const logCommandRun = () => {
-            enqueueActivityLog({
-              type: ActivityLogType.EXECUTED_PLUGIN_COMMAND,
-              userId: ctx.user.id,
-              details: {
+        // nothing is stored, so the answer goes to the invoker alone
+        if (foundCommand.command.ephemeral) {
+          const publishResponse = (
+            status: TPluginEphemeralResponse['status'],
+            response: unknown
+          ) => {
+            ctx.pubsub.publishFor(
+              ctx.user.id,
+              ServerEvents.PLUGIN_EPHEMERAL_RESPONSE,
+              {
                 pluginId: foundCommand.pluginId,
                 commandName: foundCommand.name,
-                args: argsObject
+                channelId: input.channelId,
+                status,
+                response: stringifyCommandResponse(response)
               }
-            });
+            );
           };
 
-          // nothing is stored, so the answer goes to the invoker alone
-          if (foundCommand.command.ephemeral) {
-            const publishResponse = (
-              status: TPluginEphemeralResponse['status'],
-              response: unknown
-            ) => {
-              ctx.pubsub.publishFor(
-                ctx.user.id,
-                ServerEvents.PLUGIN_EPHEMERAL_RESPONSE,
-                {
-                  pluginId: foundCommand.pluginId,
-                  commandName: foundCommand.name,
-                  channelId: input.channelId,
-                  status,
-                  response: stringifyCommandResponse(response)
-                }
-              );
-            };
+          pluginManager
+            .executeCommand(
+              foundCommand.pluginId,
+              foundCommand.name,
+              getInvokerCtxFromTrpcCtx(ctx, {
+                source: 'chat',
+                channelId: input.channelId,
+                parentMessageId: input.parentMessageId
+              }),
+              argsObject
+            )
+            .then((response) => publishResponse('completed', response))
+            .catch((error) =>
+              publishResponse('failed', error?.message || 'Unknown error')
+            )
+            .finally(logCommandRun);
 
-            pluginManager
-              .executeCommand(
-                foundCommand.pluginId,
-                foundCommand.name,
-                getInvokerCtxFromTrpcCtx(ctx, {
-                  source: 'chat',
-                  channelId: input.channelId,
-                  parentMessageId: input.parentMessageId
-                }),
-                argsObject
-              )
-              .then((response) => publishResponse('completed', response))
-              .catch((error) =>
-                publishResponse('failed', error?.message || 'Unknown error')
-              )
-              .finally(logCommandRun);
-
-            return null;
-          }
-
-          const pluginLogo = pluginManager.getPluginLogo(foundCommand.pluginId);
-
-          editable = false;
-          targetContent = toDomCommand(
-            { ...foundCommand, imageUrl: pluginLogo, status: 'pending' },
-            args
-          );
-
-          // do not await, let it run in background
-          commandExecutor = (messageId: number) => {
-            const updateCommandStatus = async (
-              status: 'completed' | 'failed',
-              response?: unknown
-            ) => {
-              const updatedContent = toDomCommand(
-                {
-                  ...foundCommand,
-                  imageUrl: pluginLogo,
-                  response,
-                  status
-                },
-                args
-              );
-
-              // awaited before publishing, otherwise clients are told to
-              // refetch a message whose new content has not been written yet
-              await db
-                .update(messages)
-                .set({ content: updatedContent })
-                .where(eq(messages.id, messageId));
-
-              publishMessage(messageId, input.channelId, 'update');
-            };
-
-            pluginManager
-              .executeCommand(
-                foundCommand.pluginId,
-                foundCommand.name,
-                getInvokerCtxFromTrpcCtx(ctx, {
-                  source: 'chat',
-                  channelId: input.channelId,
-                  parentMessageId: input.parentMessageId,
-                  messageId
-                }),
-                argsObject
-              )
-              .then((response) => updateCommandStatus('completed', response))
-              .catch((error) =>
-                updateCommandStatus('failed', error?.message || 'Unknown error')
-              )
-              // the handler above is what writes the status, so a failure in it is the end
-              // of the line: there is nothing further to fall back to and no request left
-              // to answer
-              .catch((error) =>
-                logger.error(
-                  'Failed to record the status of command %s: %s',
-                  foundCommand.name,
-                  getErrorMessage(error)
-                )
-              )
-              .finally(logCommandRun);
-          };
+          return null;
         }
+
+        const pluginLogo = pluginManager.getPluginLogo(foundCommand.pluginId);
+
+        editable = false;
+        commandPluginId = foundCommand.pluginId;
+
+        targetContent = toDomCommand(
+          { ...foundCommand, imageUrl: pluginLogo, status: 'pending' },
+          args
+        );
+
+        eventText = redactCommandText(
+          foundCommand.name,
+          foundCommand.args,
+          args
+        );
+
+        // do not await, let it run in background
+        commandExecutor = (messageId: number) => {
+          const updateCommandStatus = async (
+            status: 'completed' | 'failed',
+            response?: unknown
+          ) => {
+            const updatedContent = toDomCommand(
+              {
+                ...foundCommand,
+                imageUrl: pluginLogo,
+                response,
+                status
+              },
+              args
+            );
+
+            // awaited before publishing, otherwise clients are told to
+            // refetch a message whose new content has not been written yet
+            await db
+              .update(messages)
+              .set({ content: updatedContent })
+              .where(eq(messages.id, messageId));
+
+            publishMessage(messageId, input.channelId, 'update');
+          };
+
+          pluginManager
+            .executeCommand(
+              foundCommand.pluginId,
+              foundCommand.name,
+              getInvokerCtxFromTrpcCtx(ctx, {
+                source: 'chat',
+                channelId: input.channelId,
+                parentMessageId: input.parentMessageId,
+                messageId
+              }),
+              argsObject
+            )
+            .then((response) => updateCommandStatus('completed', response))
+            .catch((error) =>
+              updateCommandStatus('failed', error?.message || 'Unknown error')
+            )
+            // the handler above is what writes the status, so a failure in it is the end
+            // of the line: there is nothing further to fall back to and no request left
+            // to answer
+            .catch((error) =>
+              logger.error(
+                'Failed to record the status of command %s: %s',
+                foundCommand.name,
+                getErrorMessage(error)
+              )
+            )
+            .finally(logCommandRun);
+        };
       }
     }
 
@@ -322,7 +359,7 @@ const sendMessageRoute = protectedProcedure
       const newFile = await fileManager.saveFile(
         tempFileId,
         ctx.userId,
-        FileSaveType.MESSAGE
+        isDmChannel ? undefined : FileSaveType.MESSAGE
       );
 
       savedFileIds.push(newFile.id);
@@ -336,6 +373,7 @@ const sendMessageRoute = protectedProcedure
           userId: ctx.userId,
           content: targetContent,
           editable,
+          commandPluginId,
           parentMessageId: input.parentMessageId ?? null,
           replyToMessageId: input.replyToMessageId ?? null,
           createdAt: Date.now()
@@ -381,11 +419,24 @@ const sendMessageRoute = protectedProcedure
       userId: ctx.userId,
       pluginId: null,
       content: targetContent,
-      textContent: plainText,
+      textContent: eventText,
       parentMessageId: message.parentMessageId,
       replyToMessageId: message.replyToMessageId,
       fileIds: savedFileIds
     });
+
+    if (dmPluginId) {
+      pluginManager.deliverDirectMessage(dmPluginId, {
+        messageId: message.id,
+        channelId: input.channelId,
+        userId: ctx.userId,
+        content: targetContent,
+        textContent: eventText,
+        parentMessageId: message.parentMessageId,
+        replyToMessageId: message.replyToMessageId,
+        fileIds: savedFileIds
+      });
+    }
 
     return message.id;
   });

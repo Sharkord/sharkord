@@ -111,6 +111,7 @@
   "searchResults": "Arama sonuçları ({{count}})",
   "wasReactedBy": "tepki verenler: {{reacters}}.",
   "andMore": "ve {{count}} kişi daha",
+  "pluginUnavailable": "Bu eklenti şu anda kullanılamıyor",
   "typeAMessage": "Bir mesaj yazın...",
   "messageChannel": "\"{{name}}\" kanalına mesaj gönder",
   "toggleParticipants": "Katılımcıları göster/gizle",
@@ -140,8 +141,7 @@
   "commandResponse": "Yanıt",
   "commandArgRequired": "zorunlu",
   "commandArgOptional": "isteğe bağlı",
-  "commandArgYes": "Evet",
-  "commandArgNo": "Hayır",
+  "commandRemove": "Komutu kaldır",
   "commandArgMissing": "/{{commandName}} komutu için {{argName}} değeri gerekli.",
   "mutedByModerator": "Bir moderatör tarafından susturuldunuz.",
   "cannotPlayStreamCodec": "Tarayıcınız bu yayının video codec'ini oynatamıyor. Masaüstü uygulamasını veya Chromium tabanlı bir tarayıcı deneyin.",
@@ -165,5 +165,10 @@
   "openInNewTab": "Yeni sekmede aç",
   "tableShowingRange_one": "{{count}} öğeden {{from}} ile {{to}} arası gösteriliyor",
   "tableShowingRange_other": "{{count}} öğeden {{from}} ile {{to}} arası gösteriliyor",
-  "tableNoMatches": "\"{{query}}\" ile eşleşen öğe bulunamadı"
+  "tableNoMatches": "\"{{query}}\" ile eşleşen öğe bulunamadı",
+  "needsAttention": "İlgilenilmesi gerekiyor",
+  "pickerNone": "Yok",
+  "pickerSearch": "Ara...",
+  "pickerEmpty": "Sonuç yok",
+  "pickerUnknown": "Bilinmiyor"
 }

@@ -1,6 +1,10 @@
 import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
 import { useCan, useUserSettingsPlugins } from '@/features/server/hooks';
-import { Permission, PluginSlot } from '@sharkord/shared';
+import {
+  Permission,
+  PluginSlot,
+  type TUserSettingsTab
+} from '@sharkord/shared';
 import { MEDIA_QUERY, useMediaQuery, type TSettingsEntry } from '@sharkord/ui';
 import {
   Bell,
@@ -26,68 +30,84 @@ import { Password } from './password';
 import { Profile } from './profile';
 import { Sessions } from './sessions';
 
-type TUserSettingsProps = TServerScreenBaseProps;
+type TUserSettingsProps = TServerScreenBaseProps & {
+  initialTab?: TUserSettingsTab;
+};
 
-const UserSettings = memo(({ close }: TUserSettingsProps) => {
+type TNativeEntry = TSettingsEntry & {
+  id: Exclude<TUserSettingsTab, { pluginId: string }>;
+};
+
+const toPluginEntryId = (pluginId: string) => `plugin-${pluginId}`;
+
+const toEntryId = (tab: TUserSettingsTab | undefined) => {
+  if (typeof tab === 'object') {
+    return toPluginEntryId(tab.pluginId);
+  }
+
+  return tab;
+};
+
+const UserSettings = memo(({ close, initialTab }: TUserSettingsProps) => {
   const { t } = useTranslation('settings');
   const can = useCan();
   const userSettingsPlugins = useUserSettingsPlugins();
   const hasFinePointer = useMediaQuery(MEDIA_QUERY.finePointer);
 
-  const entries = useMemo<TSettingsEntry[]>(
-    () =>
-      [
-        {
-          id: 'profile',
-          label: t('profileTab'),
-          icon: User,
-          content: <Profile />
-        },
-        {
-          id: 'devices',
-          label: t('devicesTab'),
-          icon: Headphones,
-          content: <Devices />
-        },
-        {
-          id: 'hotkeys',
-          label: t('hotkeysTab'),
-          icon: Keyboard,
-          content: <Hotkeys />
-        },
-        {
-          id: 'password',
-          label: t('passwordTab'),
-          icon: KeyRound,
-          content: <Password />
-        },
-        {
-          id: 'sessions',
-          label: t('userSessionsTab'),
-          icon: MonitorSmartphone,
-          content: <Sessions />
-        },
-        {
-          id: 'notifications',
-          label: t('notificationsTab'),
-          icon: Bell,
-          content: <Notifications />
-        },
-        {
-          id: 'others',
-          label: t('othersTab'),
-          icon: SlidersHorizontal,
-          content: <Others />
-        },
-        {
-          id: 'delete-account',
-          label: t('deleteAccountTab'),
-          icon: Trash2,
-          content: <DeleteAccount />
-        }
-      ].filter(({ id }) => hasFinePointer || id !== 'hotkeys'),
-    [t, hasFinePointer]
-  );
+  const entries = useMemo(() => {
+    const all: TNativeEntry[] = [
+      {
+        id: 'profile',
+        label: t('profileTab'),
+        icon: User,
+        content: <Profile />
+      },
+      {
+        id: 'devices',
+        label: t('devicesTab'),
+        icon: Headphones,
+        content: <Devices />
+      },
+      {
+        id: 'hotkeys',
+        label: t('hotkeysTab'),
+        icon: Keyboard,
+        content: <Hotkeys />
+      },
+      {
+        id: 'password',
+        label: t('passwordTab'),
+        icon: KeyRound,
+        content: <Password />
+      },
+      {
+        id: 'sessions',
+        label: t('userSessionsTab'),
+        icon: MonitorSmartphone,
+        content: <Sessions />
+      },
+      {
+        id: 'notifications',
+        label: t('notificationsTab'),
+        icon: Bell,
+        content: <Notifications />
+      },
+      {
+        id: 'others',
+        label: t('othersTab'),
+        icon: SlidersHorizontal,
+        content: <Others />
+      },
+      {
+        id: 'delete-account',
+        label: t('deleteAccountTab'),
+        icon: Trash2,
+        content: <DeleteAccount />
+      }
+    ];
+
+    return all.filter(({ id }) => hasFinePointer || id !== 'hotkeys');
+  }, [t, hasFinePointer]);
 
   // the plugin owns everything inside its entry, so this renders its slot and
   // nothing else
@@ -95,7 +115,7 @@ const UserSettings = memo(({ close }: TUserSettingsProps) => {
     if (!can(Permission.USE_PLUGINS)) return [];
 
     return userSettingsPlugins.map((plugin) => ({
-      id: `plugin-${plugin.pluginId}`,
+      id: toPluginEntryId(plugin.pluginId),
       label: plugin.name,
       icon: Package,
       logo: plugin.logo,
@@ -114,6 +134,7 @@ const UserSettings = memo(({ close }: TUserSettingsProps) => {
       close={close}
       entries={entries}
       pluginEntries={pluginEntries}
+      initialEntryId={toEntryId(initialTab)}
     />
   );
 });

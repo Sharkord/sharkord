@@ -8,6 +8,7 @@ import z from 'zod';
 import { assertChannelAccess } from '../../helpers/assert-channel-access';
 import { getInvokerCtxFromTrpcCtx } from '../../helpers/get-invoker-ctx-from-trpc-ctx';
 import { canUseCapability } from '../../helpers/plugin-capability-access';
+import { redactCommandArgs } from '../../helpers/plugin-command-args';
 import { pluginManager } from '../../plugins';
 import { enqueueActivityLog } from '../../queues/activity-log';
 import { invariant } from '../../utils/invariant';
@@ -34,16 +35,29 @@ const executeCommandRoute = protectedProcedure
       ),
       {
         code: 'FORBIDDEN',
-        message: `You do not have access to this command.`
+        message: 'This command is not available.'
       }
     );
 
-    invariant(pluginManager.hasCommand(input.pluginId, input.commandName), {
+    const command = pluginManager.getOperation(
+      input.pluginId,
+      PluginCapabilityType.COMMAND,
+      input.commandName
+    );
+
+    invariant(command, {
       code: 'BAD_REQUEST',
       message: `Command "${input.commandName}" not found for plugin "${input.pluginId}"`
     });
 
-    if (input.channelId) await assertChannelAccess(ctx, input.channelId);
+    if (input.channelId) {
+      await assertChannelAccess(ctx, input.channelId);
+    }
+
+    const loggedArgs = redactCommandArgs(
+      'args' in command ? command.args : undefined,
+      input.args ?? {}
+    );
 
     try {
       const response = await pluginManager.executeCommand(
@@ -64,7 +78,7 @@ const executeCommandRoute = protectedProcedure
         details: {
           pluginId: input.pluginId,
           commandName: input.commandName,
-          args: input.args ?? {}
+          args: loggedArgs
         }
       });
     }

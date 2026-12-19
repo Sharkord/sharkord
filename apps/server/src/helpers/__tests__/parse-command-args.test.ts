@@ -20,8 +20,11 @@ describe('parseCommandArgs', () => {
     });
   });
 
-  test('returns commandName and empty args for command without slash and no arguments', () => {
-    expect(parseCommandArgs('help')).toEqual({ commandName: 'help', args: [] });
+  test('is not a command without a leading slash', () => {
+    expect(parseCommandArgs('help')).toEqual({
+      commandName: undefined,
+      args: []
+    });
   });
 
   test('returns commandName and single argument', () => {
@@ -52,10 +55,10 @@ describe('parseCommandArgs', () => {
     });
   });
 
-  test('handles command without leading slash', () => {
+  test('is not a command when the first word only matches a command name', () => {
     expect(parseCommandArgs('ban user123 reason')).toEqual({
-      commandName: 'ban',
-      args: ['user123', 'reason']
+      commandName: undefined,
+      args: []
     });
   });
 

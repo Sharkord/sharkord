@@ -1,13 +1,16 @@
 let pluginSettings = null;
 
 const onLoad = async (ctx) => {
+  ctx.ui.enable();
+
   pluginSettings = await ctx.settings.register([
     {
       key: 'greeting',
       name: 'Greeting Message',
       description: 'The message to display when someone joins',
       type: 'string',
-      defaultValue: 'Hello!'
+      defaultValue: 'Hello!',
+      public: true
     },
     {
       key: 'maxRetries',
@@ -28,7 +31,8 @@ const onLoad = async (ctx) => {
       name: 'API Key',
       description: 'Credential for the upstream service',
       type: 'secret',
-      defaultValue: ''
+      defaultValue: '',
+      public: true
     },
     {
       key: 'mode',
@@ -87,6 +91,7 @@ const onLoad = async (ctx) => {
   ]);
 
   ctx.commands.register({
+    requiresPermission: null,
     name: 'get-settings',
     description: 'Returns current settings values',
     executes: async () => {
@@ -101,6 +106,7 @@ const onLoad = async (ctx) => {
   });
 
   ctx.commands.register({
+    requiresPermission: null,
     name: 'set-greeting',
     description: 'Updates greeting setting',
     args: [{ name: 'value', type: 'string', required: true }],
@@ -111,6 +117,7 @@ const onLoad = async (ctx) => {
   });
 
   ctx.commands.register({
+    requiresPermission: null,
     name: 'set-mode',
     description: 'Updates the mode setting',
     args: [{ name: 'value', type: 'string', required: true }],

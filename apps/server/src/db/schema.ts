@@ -13,6 +13,7 @@ import {
 } from '@sharkord/shared';
 import { sql } from 'drizzle-orm';
 import {
+  check,
   index,
   integer,
   primaryKey,
@@ -320,6 +321,7 @@ const messages = sqliteTable(
     pluginComponents: text('plugin_components', {
       mode: 'json'
     }).$type<TPluginMessageComponent[] | null>(),
+    commandPluginId: text('command_plugin_id'),
     channelId: integer('channel_id')
       .notNull()
       .references(() => channels.id, { onDelete: 'cascade' }),
@@ -361,6 +363,21 @@ const messages = sqliteTable(
       t.parentMessageId,
       t.channelId,
       t.id
+    ),
+    index('messages_channel_user_created_idx').on(
+      t.channelId,
+      t.userId,
+      t.createdAt
+    ),
+    index('messages_channel_plugin_created_idx').on(
+      t.channelId,
+      t.pluginId,
+      t.createdAt
+    ),
+    index('messages_channel_pinned_created_idx').on(
+      t.channelId,
+      t.pinned,
+      t.createdAt
     )
   ]
 );
@@ -598,9 +615,10 @@ const directMessages = sqliteTable(
     userOneId: integer('user_one_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    userTwoId: integer('user_two_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    userTwoId: integer('user_two_id').references(() => users.id, {
+      onDelete: 'cascade'
+    }),
+    pluginId: text('plugin_id'),
     userOneClosedAt: integer('user_one_closed_at'),
     userTwoClosedAt: integer('user_two_closed_at'),
     createdAt: integer('created_at').notNull()
@@ -608,8 +626,17 @@ const directMessages = sqliteTable(
   (t) => [
     primaryKey({ columns: [t.channelId] }),
     uniqueIndex('direct_messages_pair_unique_idx').on(t.userOneId, t.userTwoId),
+    uniqueIndex('direct_messages_plugin_unique_idx').on(
+      t.userOneId,
+      t.pluginId
+    ),
+    check(
+      'direct_messages_participant_check',
+      sql`(user_two_id IS NULL) <> (plugin_id IS NULL)`
+    ),
     index('direct_messages_user_one_idx').on(t.userOneId),
-    index('direct_messages_user_two_idx').on(t.userTwoId)
+    index('direct_messages_user_two_idx').on(t.userTwoId),
+    index('direct_messages_plugin_channel_idx').on(t.pluginId, t.channelId)
   ]
 );
 

@@ -111,6 +111,7 @@
   "searchResults": "Результаты поиска ({{count}})",
   "wasReactedBy": "на это отреагировали {{reacters}}.",
   "andMore": "и еще {{count}}",
+  "pluginUnavailable": "Этот плагин сейчас недоступен",
   "typeAMessage": "Введите сообщение...",
   "messageChannel": "Сообщение в «{{name}}»",
   "toggleParticipants": "Показать/скрыть участников",
@@ -140,8 +141,7 @@
   "commandResponse": "Ответ",
   "commandArgRequired": "обязательно",
   "commandArgOptional": "необязательно",
-  "commandArgYes": "Да",
-  "commandArgNo": "Нет",
+  "commandRemove": "Убрать команду",
   "commandArgMissing": "/{{commandName}}: укажите значение для {{argName}}.",
   "mutedByModerator": "Модератор отключил вам микрофон.",
   "cannotPlayStreamCodec": "Ваш браузер не может воспроизвести видеокодек этой трансляции. Попробуйте приложение для компьютера или браузер на основе Chromium.",
@@ -165,5 +165,10 @@
   "openInNewTab": "Открыть в новой вкладке",
   "tableShowingRange_one": "Показано с {{from}} по {{to}} из {{count}} элемента",
   "tableShowingRange_other": "Показано с {{from}} по {{to}} из {{count}} элементов",
-  "tableNoMatches": "Ничего не найдено по запросу «{{query}}»"
+  "tableNoMatches": "Ничего не найдено по запросу «{{query}}»",
+  "needsAttention": "Требует внимания",
+  "pickerNone": "Нет",
+  "pickerSearch": "Поиск...",
+  "pickerEmpty": "Ничего не найдено",
+  "pickerUnknown": "Неизвестно"
 }

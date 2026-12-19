@@ -75,6 +75,58 @@ describe('messages router', () => {
     expect(embedMessage?.metadata).toEqual(stored!.metadata);
   });
 
+  test('should drop the empty previews older versions stored', async () => {
+    const stored = await tdb
+      .select({ metadata: messages.metadata })
+      .from(messages)
+      .where(eq(messages.id, 3))
+      .get();
+
+    await tdb
+      .update(messages)
+      .set({ metadata: [null, ...stored!.metadata!, null] as never })
+      .where(eq(messages.id, 3));
+
+    await tdb.update(settings).set({ storageMediaProxyEnabled: false });
+
+    const { caller } = await initTest(1);
+
+    const { messages: page } = await caller.messages.get({
+      channelId: 1,
+      cursor: null,
+      limit: 50
+    });
+
+    const embedMessage = page.find(({ id }) => id === 3);
+
+    expect(embedMessage?.metadata).toEqual(stored!.metadata);
+  });
+
+  test('should drop the empty previews behind the media proxy too', async () => {
+    const stored = await tdb
+      .select({ metadata: messages.metadata })
+      .from(messages)
+      .where(eq(messages.id, 3))
+      .get();
+
+    await tdb
+      .update(messages)
+      .set({ metadata: [null, ...stored!.metadata!] as never })
+      .where(eq(messages.id, 3));
+
+    const { caller } = await initTest(1);
+
+    const { messages: page } = await caller.messages.get({
+      channelId: 1,
+      cursor: null,
+      limit: 50
+    });
+
+    const embedMessage = page.find(({ id }) => id === 3);
+
+    expect(embedMessage?.metadata).toHaveLength(stored!.metadata!.length);
+  });
+
   test('should hide stored previews while link previews are off', async () => {
     await tdb.update(settings).set({ enableLinkPreviews: false });
 
@@ -156,7 +208,7 @@ describe('messages router', () => {
       content: 'pin me'
     });
 
-    await caller.messages.togglePin({ messageId });
+    await caller.messages.setPinned({ messageId, pinned: true });
 
     const pinned = await tdb
       .select({
@@ -172,7 +224,7 @@ describe('messages router', () => {
     expect(pinned?.pinnedAt).toBeGreaterThan(0);
     expect(pinned?.pinnedBy).toBe(1);
 
-    await caller.messages.togglePin({ messageId });
+    await caller.messages.setPinned({ messageId, pinned: false });
 
     const unpinned = await tdb
       .select({
@@ -191,7 +243,55 @@ describe('messages router', () => {
     expect(unpinned?.pinnedBy).toBeNull();
   });
 
-  test('should throw when user lacks permissions (togglePin)', async () => {
+  test('should emit pin events only when the state changes', async () => {
+    const { caller } = await initTest();
+    const messageId = await sendMessage(caller, {
+      channelId: 1,
+      content: 'pin once'
+    });
+    const changes: boolean[] = [];
+
+    const offPin = eventBus.register('test-plugin', 'message:pinned', () => {
+      changes.push(true);
+    });
+    const offUnpin = eventBus.register(
+      'test-plugin',
+      'message:unpinned',
+      () => {
+        changes.push(false);
+      }
+    );
+
+    try {
+      for (const pinned of [false, true, true, false, false]) {
+        await caller.messages.setPinned({ messageId, pinned });
+
+        const message = await caller.messages.getOne({ messageId });
+
+        expect(!!message.pinned).toBe(pinned);
+      }
+
+      expect(changes).toEqual([true, false]);
+    } finally {
+      offPin();
+      offUnpin();
+    }
+  });
+
+  test('should reject pinning a thread reply', async () => {
+    const { caller } = await initTest();
+    const messageId = await sendMessage(caller, {
+      channelId: 1,
+      parentMessageId: 1,
+      content: 'thread reply'
+    });
+
+    await expect(
+      caller.messages.setPinned({ messageId, pinned: false })
+    ).rejects.toThrow('Cannot pin a thread message');
+  });
+
+  test('should throw when user lacks permissions (setPinned)', async () => {
     const { caller: caller1 } = await initTest(1);
     const { caller: caller2 } = await initTest(2);
 
@@ -200,9 +300,9 @@ describe('messages router', () => {
       content: 'pin me'
     });
 
-    await expect(caller2.messages.togglePin({ messageId })).rejects.toThrow(
-      'Insufficient permissions'
-    );
+    await expect(
+      caller2.messages.setPinned({ messageId, pinned: true })
+    ).rejects.toThrow('Insufficient permissions');
 
     const message = await tdb
       .select({ pinned: messages.pinned })
@@ -595,14 +695,28 @@ describe('messages router', () => {
     expect(result.truncated).toBe(false);
   });
 
-  test('should flag a search that fills the message limit as truncated', async () => {
+  test('should match a query with repeated whitespace between words', async () => {
+    const { caller } = await initTest(1);
+
+    await caller.messages.send({
+      channelId: 1,
+      content: 'a distinctive needle in the haystack'
+    });
+
+    const result = await caller.messages.search({ query: 'needle  in\tthe' });
+
+    expect(result.messages.length).toBe(1);
+  });
+
+  test('should flag a search with more matches than it returns as truncated', async () => {
     const { caller } = await initTest(1);
 
     const now = Date.now();
 
-    // inserted rather than sent: filling the limit through the route trips its rate limiter
+    // inserted rather than sent: filling the limit through the route trips its
+    // rate limiter
     await tdb.insert(messages).values(
-      Array.from({ length: 25 }).map((_, index) => ({
+      Array.from({ length: 26 }).map((_, index) => ({
         channelId: 1,
         userId: 1,
         content: `repeated haystack line ${index}`,
@@ -617,11 +731,133 @@ describe('messages router', () => {
     expect(result.truncated).toBe(true);
   });
 
-  // the sql filter matches raw html and the js filter matches the rendered text, so a term
-  // living only in a link target fills the fetch limit and survives none of it. the flag is
-  // the only thing telling the user that empty list is not the whole story
-  test('should flag a search that fetched its limit but matched nothing', async () => {
+  test('should not flag a search whose matches exactly fill the limit', async () => {
     const { caller } = await initTest(1);
+
+    const now = Date.now();
+
+    await tdb.insert(messages).values(
+      Array.from({ length: 25 }).map((_, index) => ({
+        channelId: 1,
+        userId: 1,
+        content: `repeated haystack line ${index}`,
+        metadata: null,
+        createdAt: now + index
+      }))
+    );
+
+    const result = await caller.messages.search({ query: 'haystack' });
+
+    expect(result.messages.length).toBe(25);
+    expect(result.truncated).toBe(false);
+  });
+
+  // a word in a link target or a tag is not something anyone reads
+  test('should not match words that only appear in the markup', async () => {
+    const { caller } = await initTest(1);
+
+    await sendMessage(caller, {
+      channelId: 1,
+      content: '<p><a href="https://example.com/hiddenterm">a link</a></p>'
+    });
+
+    const result = await caller.messages.search({ query: 'hiddenterm' });
+
+    expect(result.messages).toEqual([]);
+    expect(result.truncated).toBe(false);
+  });
+
+  test('should match text with characters the html escapes', async () => {
+    const { caller } = await initTest(1);
+
+    const messageId = await sendMessage(caller, {
+      channelId: 1,
+      content: '<p>rock &amp; roll &lt;forever&gt;</p>'
+    });
+
+    const result = await caller.messages.search({ query: 'Rock & Roll <for' });
+
+    expect(result.messages.map(({ id }) => id)).toEqual([messageId]);
+    expect(result.messages[0]!.plainContent).toBe('rock & roll <forever>');
+  });
+
+  test('should match a phrase across formatting and line breaks', async () => {
+    const { caller } = await initTest(1);
+
+    const messageId = await sendMessage(caller, {
+      channelId: 1,
+      content: '<p>quick <strong>brown</strong></p><p>fox jumps</p>'
+    });
+
+    const result = await caller.messages.search({ query: 'quick brown fox' });
+
+    expect(result.messages.map(({ id }) => id)).toEqual([messageId]);
+  });
+
+  test('should find a message by its new text after an edit, and not by the old', async () => {
+    const { caller } = await initTest(1);
+
+    const messageId = await sendMessage(caller, {
+      channelId: 1,
+      content: '<p>original wording</p>'
+    });
+
+    await caller.messages.edit({
+      messageId,
+      content: '<p>revised wording</p>'
+    });
+
+    const [before, after] = await Promise.all([
+      caller.messages.search({ query: 'original' }),
+      caller.messages.search({ query: 'revised' })
+    ]);
+
+    expect(before.messages).toEqual([]);
+    expect(after.messages.map(({ id }) => id)).toEqual([messageId]);
+  });
+
+  test('should find a two character query, newest first', async () => {
+    const { caller } = await initTest(1);
+
+    const older = await sendMessage(caller, {
+      channelId: 1,
+      content: '<p>Qz older</p>'
+    });
+    const newer = await sendMessage(caller, {
+      channelId: 1,
+      content: '<p>also <strong>qZ</strong></p>'
+    });
+
+    await tdb
+      .update(messages)
+      .set({ createdAt: 1000 })
+      .where(eq(messages.id, older));
+
+    const result = await caller.messages.search({ query: 'qz' });
+
+    expect(result.messages.map(({ id }) => id)).toEqual([newer, older]);
+  });
+
+  test('should accept a query up to 24 characters and refuse a longer one', async () => {
+    const { caller } = await initTest(1);
+
+    await expect(
+      caller.messages.search({ query: 'x'.repeat(24) })
+    ).resolves.toMatchObject({ messages: [] });
+    await expect(
+      caller.messages.search({ query: 'x'.repeat(25) })
+    ).rejects.toThrow();
+  });
+
+  // a hundred newer messages match the html only in a link target. they used
+  // to fill the whole fetch and hide the one real match behind them
+  test('should keep looking past messages that only match in markup', async () => {
+    const { caller } = await initTest(1);
+
+    const messageId = await sendMessage(caller, {
+      channelId: 1,
+      content: '<p>the hiddenterm is here</p>'
+    });
 
     const now = Date.now();
 
@@ -629,56 +865,59 @@ describe('messages router', () => {
       Array.from({ length: 100 }).map((_, index) => ({
         channelId: 1,
         userId: 1,
-        content: `<a href="https://example.com/hiddenterm">link ${index}</a>`,
+        content: `<p><a href="https://example.com/hiddenterm">link ${index}</a></p>`,
         metadata: null,
-        createdAt: now + index
+        createdAt: now + 1000 + index
       }))
     );
 
     const result = await caller.messages.search({ query: 'hiddenterm' });
 
-    expect(result.messages.length).toBe(0);
-    expect(result.truncated).toBe(true);
+    expect(result.messages.map(({ id }) => id)).toEqual([messageId]);
+    expect(result.truncated).toBe(false);
   });
 
-  test('should flag a search that fills the file limit as truncated', async () => {
-    const { caller } = await initTest(1);
+  test.each([25, 26])(
+    'checks file search truncation for %i matches',
+    async (total) => {
+      const { caller } = await initTest(1);
 
-    const messageId = await sendMessage(caller, {
-      channelId: 1,
-      content: 'nothing here matches the term'
-    });
+      const messageId = await sendMessage(caller, {
+        channelId: 1,
+        content: 'nothing here matches the term'
+      });
 
-    const now = Date.now();
+      const now = Date.now();
 
-    // one message carrying the whole file limit, so the flag can only come from the file
-    // condition and not from either of the message ones
-    for (let i = 0; i < 25; i++) {
-      const [file] = await tdb
-        .insert(files)
-        .values({
-          name: `bundle-${now}-${i}.zip`,
-          originalName: `manylimitfile-${i}.zip`,
-          md5: `bundle-md5-${now}-${i}`,
-          userId: 1,
-          size: 16,
-          mimeType: 'application/zip',
-          extension: 'zip',
-          createdAt: now
-        })
-        .returning();
+      // one message carrying the whole file limit, so the flag can only come from the file
+      // condition and not from either of the message ones
+      for (let i = 0; i < total; i++) {
+        const [file] = await tdb
+          .insert(files)
+          .values({
+            name: `bundle-${now}-${i}.zip`,
+            originalName: `manylimitfile-${i}.zip`,
+            md5: `bundle-md5-${now}-${i}`,
+            userId: 1,
+            size: 16,
+            mimeType: 'application/zip',
+            extension: 'zip',
+            createdAt: now
+          })
+          .returning();
 
-      await tdb
-        .insert(messageFiles)
-        .values({ messageId, fileId: file!.id, createdAt: now });
+        await tdb
+          .insert(messageFiles)
+          .values({ messageId, fileId: file!.id, createdAt: now });
+      }
+
+      const result = await caller.messages.search({ query: 'manylimitfile' });
+
+      expect(result.messages.length).toBe(0);
+      expect(result.files.length).toBe(25);
+      expect(result.truncated).toBe(total > 25);
     }
-
-    const result = await caller.messages.search({ query: 'manylimitfile' });
-
-    expect(result.messages.length).toBe(0);
-    expect(result.files.length).toBe(25);
-    expect(result.truncated).toBe(true);
-  });
+  );
 
   test('should match non ascii messages and file names regardless of case', async () => {
     const { caller } = await initTest(1);
@@ -776,8 +1015,14 @@ describe('messages router', () => {
       files: []
     });
 
-    await caller.messages.togglePin({ messageId: firstMessageId });
-    await caller.messages.togglePin({ messageId: thirdMessageId });
+    await caller.messages.setPinned({
+      messageId: firstMessageId,
+      pinned: true
+    });
+    await caller.messages.setPinned({
+      messageId: thirdMessageId,
+      pinned: true
+    });
 
     const pinnedMessages = await caller.messages.getPinned({ channelId: 1 });
 
@@ -2498,9 +2743,9 @@ describe('messages router', () => {
     // User 1 is not a participant in DM channel 3 (message id 2 is from seed)
     const { caller } = await initTest(1);
 
-    await expect(caller.messages.togglePin({ messageId: 2 })).rejects.toThrow(
-      'You are not a participant in this DM channel'
-    );
+    await expect(
+      caller.messages.setPinned({ messageId: 2, pinned: true })
+    ).rejects.toThrow('You are not a participant in this DM channel');
   });
 
   test('should throw when pinning a DM message with DMs disabled', async () => {
@@ -2515,9 +2760,9 @@ describe('messages router', () => {
 
     await tdb.update(settings).set({ directMessagesEnabled: false }).execute();
 
-    await expect(caller.messages.togglePin({ messageId: 2 })).rejects.toThrow(
-      'Direct messages are disabled on this server'
-    );
+    await expect(
+      caller.messages.setPinned({ messageId: 2, pinned: true })
+    ).rejects.toThrow('Direct messages are disabled on this server');
   });
 
   test('should throw when fetching pinned DM messages as non-participant', async () => {

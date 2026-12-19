@@ -521,7 +521,7 @@ class FileManager {
     pluginId: string,
     originalName: string,
     data: Uint8Array,
-    type: FileSaveType = FileSaveType.MESSAGE
+    type?: FileSaveType
   ): Promise<TFile> {
     const stagingPath = path.join(
       TMP_PATH,

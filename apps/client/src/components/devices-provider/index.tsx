@@ -106,7 +106,7 @@ export type TDevicesProvider = {
   inputDevices: (MediaDeviceInfo | undefined)[];
   playbackDevices: (MediaDeviceInfo | undefined)[];
   videoDevices: (MediaDeviceInfo | undefined)[];
-  saveDevices: (newDevices: TDeviceSettings) => void;
+  saveDevices: (changes: Partial<TDeviceSettings>) => void;
   loadDevices: () => Promise<void>;
 };
 
@@ -215,7 +215,11 @@ const DevicesProvider = memo(({ children }: TDevicesProviderProps) => {
     };
   }, [loadDevices]);
 
-  const saveDevices = useCallback((newDevices: TDeviceSettings) => {
+  const saveDevices = useCallback((changes: Partial<TDeviceSettings>) => {
+    const newDevices = { ...devicesRef.current, ...changes };
+
+    devicesRef.current = newDevices;
+
     setDevices(newDevices);
     setLocalStorageItemAsJSON<TDeviceSettings>(
       LocalStorageKey.DEVICES_SETTINGS,

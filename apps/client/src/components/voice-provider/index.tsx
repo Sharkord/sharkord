@@ -80,6 +80,7 @@ import {
   type TRemoteQualityLayers,
   type TStreamQualitySettings
 } from './helpers';
+import { useJoinVoice } from './hooks/use-join-voice';
 import { useLocalStreams } from './hooks/use-local-streams';
 import { useRemoteStreams } from './hooks/use-remote-streams';
 import { useTransportStats } from './hooks/use-transport-stats';
@@ -93,7 +94,6 @@ import { useVoiceHotkeys } from './hooks/use-voice-hotkeys';
 import { useVoiceSessionRecovery } from './hooks/use-voice-session-recovery';
 import { SIMULCAST_WEBCAM_MAX_BITRATE } from './statics';
 import { VoiceStatsContext } from './stats-context';
-import { VolumeControlProvider } from './volume-control-context';
 
 type AudioVideoRefs = {
   videoRef: React.RefObject<HTMLVideoElement | null>;
@@ -151,10 +151,7 @@ export type TVoiceProvider = {
     kind: TPausableStreamKind,
     visible: boolean
   ) => Promise<void>;
-  init: (
-    routerRtpCapabilities: RtpCapabilities,
-    channelId: number
-  ) => Promise<void>;
+  join: (channelId: number) => Promise<boolean>;
 } & Pick<
   ReturnType<typeof useLocalStreams>,
   | 'localAudioStream'
@@ -190,7 +187,7 @@ const VoiceProviderContext = createContext<TVoiceProvider>({
   isStreamUnplayable: () => false,
   setStreamPaused: () => Promise.resolve(),
   setStreamVisible: () => Promise.resolve(),
-  init: () => Promise.resolve(),
+  join: () => Promise.resolve(false),
   toggleMic: () => Promise.resolve(),
   toggleSound: () => Promise.resolve(),
   toggleWebcam: () => Promise.resolve(),
@@ -1484,6 +1481,8 @@ const VoiceProvider = memo(({ children }: TVoiceProviderProps) => {
       stopScreenShareStream
     });
 
+  const join = useJoinVoice(init);
+
   useVoiceHotkeys({ toggleMic, toggleSound });
   useVoiceSessionRecovery({ init, cleanup });
 
@@ -1505,6 +1504,7 @@ const VoiceProvider = memo(({ children }: TVoiceProviderProps) => {
 
   useEffect(() => {
     setVoiceControlsBridge({
+      join,
       setMicMuted: setMicMutedForBridge,
       setSoundMuted: setSoundMutedForBridge
     });
@@ -1512,7 +1512,7 @@ const VoiceProvider = memo(({ children }: TVoiceProviderProps) => {
     return () => {
       clearVoiceControlsBridge();
     };
-  }, [setMicMutedForBridge, setSoundMutedForBridge]);
+  }, [join, setMicMutedForBridge, setSoundMutedForBridge]);
 
   useVoiceEvents({
     consume,
@@ -1646,7 +1646,7 @@ const VoiceProvider = memo(({ children }: TVoiceProviderProps) => {
       isStreamUnplayable,
       setStreamPaused,
       setStreamVisible,
-      init,
+      join,
 
       toggleMic,
       toggleSound,
@@ -1676,7 +1676,7 @@ const VoiceProvider = memo(({ children }: TVoiceProviderProps) => {
       isStreamUnplayable,
       setStreamPaused,
       setStreamVisible,
-      init,
+      join,
 
       toggleMic,
       toggleSound,
@@ -1701,17 +1701,15 @@ const VoiceProvider = memo(({ children }: TVoiceProviderProps) => {
   return (
     <VoiceProviderContext.Provider value={contextValue}>
       <VoiceStatsContext.Provider value={statsContextValue}>
-        <VolumeControlProvider>
-          <div className="relative">
-            <FloatingPinnedCard
-              remoteUserStreams={remoteUserStreams}
-              externalStreams={externalStreams}
-              localScreenShareStream={localScreenShareStream}
-              localVideoStream={localVideoStream}
-            />
-            {children}
-          </div>
-        </VolumeControlProvider>
+        <div className="relative">
+          <FloatingPinnedCard
+            remoteUserStreams={remoteUserStreams}
+            externalStreams={externalStreams}
+            localScreenShareStream={localScreenShareStream}
+            localVideoStream={localVideoStream}
+          />
+          {children}
+        </div>
       </VoiceStatsContext.Provider>
     </VoiceProviderContext.Provider>
   );

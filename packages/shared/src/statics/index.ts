@@ -1,3 +1,4 @@
+export * from './channel-type';
 export * from './locales';
 export * from './metrics';
 export * from './permissions';
