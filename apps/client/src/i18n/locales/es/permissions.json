@@ -1,7 +1,15 @@
 {
   "noPermissions": "Sin permisos",
+  "searchPlaceholder": "Buscar permisos...",
+  "noSearchResults": "Ningún permiso coincide con tu búsqueda",
+  "groups": {
+    "messages": "Mensajes",
+    "voice": "Voz y video",
+    "members": "Miembros",
+    "plugins": "Plugins",
+    "administration": "Administración"
+  },
   "headers": {
-    "server": "Permisos",
     "channel": "Permisos del canal"
   },
   "server": {
