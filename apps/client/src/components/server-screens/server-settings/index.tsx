@@ -80,7 +80,7 @@ const ServerSettings = memo(({ close }: TServerSettingsProps) => {
         label: t('rateLimitsTab'),
         icon: Gauge,
         content: <RateLimits />,
-        permission: Permission.MANAGE_SETTINGS
+        permission: Permission.MANAGE_RATE_LIMITS
       },
       {
         id: 'users',

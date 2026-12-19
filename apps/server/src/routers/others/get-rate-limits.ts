@@ -4,7 +4,7 @@ import { getRateLimits } from '../../helpers/rate-limits';
 import { protectedProcedure } from '../../utils/trpc';
 
 const getRateLimitsRoute = protectedProcedure.query(async ({ ctx }) => {
-  await ctx.needsPermission(Permission.MANAGE_SETTINGS);
+  await ctx.needsPermission(Permission.MANAGE_RATE_LIMITS);
 
   return {
     rateLimits: getRateLimits(),
