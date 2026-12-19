@@ -617,7 +617,10 @@ const createServerViews = (
     });
 
     view.webContents.on('will-navigate', (event, url) => {
-      if (isSameOrigin(url, view.webContents.getURL())) {
+      if (
+        isSameOrigin(url, view.webContents.getURL()) ||
+        isSameOrigin(url, server.url)
+      ) {
         return;
       }
 
