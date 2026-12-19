@@ -28,7 +28,7 @@
   "loadingPlugins": "正在加载插件",
   "forgotPasswordLink": "忘记密码？",
   "forgotPasswordTitle": "重置密码",
-  "forgotPasswordDesc": "输入你的恢复码或服务器所有者提供的重置码，然后设置新密码。",
+  "forgotPasswordDesc": "输入你的恢复码或服务器管理员提供的重置码，然后设置新密码。",
   "recoveryCodeLabel": "恢复码",
   "newPasswordLabel": "新密码",
   "confirmNewPasswordLabel": "确认新密码",

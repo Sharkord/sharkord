@@ -5,13 +5,14 @@ import {
   requestConfirmation,
   requestTextInput
 } from '@/features/dialogs/actions';
-import { useIsOwnUserOwner, useUserRoles } from '@/features/server/hooks';
+import { useCan, useUserRoles } from '@/features/server/hooks';
 import { useOwnUserId, useUserStatus } from '@/features/server/users/hooks';
 import { getTRPCClient } from '@/lib/trpc';
 import {
   DELETED_USER_IDENTITY_AND_NAME,
   getTrpcError,
   OWNER_ROLE_ID,
+  Permission,
   TestId,
   UserStatus
 } from '@sharkord/shared';
@@ -32,7 +33,7 @@ const Header = memo(() => {
   const userRoles = useUserRoles(user.id);
   const isDeletedUser = user.identity === DELETED_USER_IDENTITY_AND_NAME;
   const isOwnUser = user.id === ownUserId;
-  const isOwnUserOwner = useIsOwnUserOwner();
+  const can = useCan();
   const isTargetOwner = userRoles.some(({ id }) => id === OWNER_ROLE_ID);
 
   const onRemoveRole = useCallback(
@@ -239,7 +240,7 @@ const Header = memo(() => {
           <Trash className="h-4 w-4" />
           {t('deleteBtn')}
         </Button>
-        {isOwnUserOwner && (
+        {can(Permission.RESET_USER_PASSWORDS) && (
           <Button
             variant="outline"
             size="sm"

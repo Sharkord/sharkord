@@ -28,7 +28,7 @@
   "loadingPlugins": "Caricamento plugin",
   "forgotPasswordLink": "Password dimenticata?",
   "forgotPasswordTitle": "Reimposta la password",
-  "forgotPasswordDesc": "Inserisci il tuo codice di recupero, o un codice di reimpostazione fornito dal proprietario del server, e scegli una nuova password.",
+  "forgotPasswordDesc": "Inserisci il tuo codice di recupero, o un codice di reimpostazione fornito da un amministratore del server, e scegli una nuova password.",
   "recoveryCodeLabel": "Codice di recupero",
   "newPasswordLabel": "Nuova password",
   "confirmNewPasswordLabel": "Conferma la nuova password",

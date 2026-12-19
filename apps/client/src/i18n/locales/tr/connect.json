@@ -28,7 +28,7 @@
   "loadingPlugins": "Eklentiler yükleniyor",
   "forgotPasswordLink": "Şifrenizi mi unuttunuz?",
   "forgotPasswordTitle": "Şifrenizi sıfırlayın",
-  "forgotPasswordDesc": "Kurtarma kodunuzu veya sunucu sahibinden aldığınız sıfırlama kodunu girin ve yeni bir şifre belirleyin.",
+  "forgotPasswordDesc": "Kurtarma kodunuzu veya bir sunucu yöneticisinden aldığınız sıfırlama kodunu girin ve yeni bir şifre belirleyin.",
   "recoveryCodeLabel": "Kurtarma kodu",
   "newPasswordLabel": "Yeni şifre",
   "confirmNewPasswordLabel": "Yeni şifreyi onaylayın",

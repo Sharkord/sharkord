@@ -1,44 +1,41 @@
 import {
   ActivityLogType,
   DELETED_USER_IDENTITY_AND_NAME,
-  OWNER_ROLE_ID
+  OWNER_ROLE_ID,
+  Permission,
+  type TJoinedRole
 } from '@sharkord/shared';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db';
-import { getUserRoleIds } from '../../db/queries/roles';
+import { getUserRoles } from '../../db/queries/roles';
 import { users } from '../../db/schema';
 import { issueRecoveryCode } from '../../helpers/recovery-codes';
 import { enqueueActivityLog } from '../../queues/activity-log';
 import { invariant } from '../../utils/invariant';
 import { protectedProcedure } from '../../utils/trpc';
 
+const hasOwnerRole = (userRoles: TJoinedRole[]) =>
+  userRoles.some(({ id }) => id === OWNER_ROLE_ID);
+
 const generateResetCodeRoute = protectedProcedure
   .input(z.object({ userId: z.number().int() }))
   .mutation(async ({ ctx, input }) => {
-    const actorRoleIds = await getUserRoleIds(ctx.userId);
-
-    invariant(actorRoleIds.includes(OWNER_ROLE_ID), {
-      code: 'FORBIDDEN',
-      message: 'Only the server owner can generate password reset codes.'
-    });
+    await ctx.needsPermission(Permission.RESET_USER_PASSWORDS);
 
     invariant(input.userId !== ctx.userId, {
       code: 'BAD_REQUEST',
       message: 'You cannot generate a reset code for yourself.'
     });
 
-    const [targetUser, targetRoleIds] = await Promise.all([
-      db
-        .select({
-          identity: users.identity,
-          passwordSet: users.passwordSet
-        })
-        .from(users)
-        .where(eq(users.id, input.userId))
-        .get(),
-      getUserRoleIds(input.userId)
-    ]);
+    const targetUser = await db
+      .select({
+        identity: users.identity,
+        passwordSet: users.passwordSet
+      })
+      .from(users)
+      .where(eq(users.id, input.userId))
+      .get();
 
     invariant(
       targetUser && targetUser.identity !== DELETED_USER_IDENTITY_AND_NAME,
@@ -48,10 +45,31 @@ const generateResetCodeRoute = protectedProcedure
       }
     );
 
-    invariant(!targetRoleIds.includes(OWNER_ROLE_ID), {
+    const [actorRoles, targetRoles] = await Promise.all([
+      getUserRoles(ctx.userId),
+      getUserRoles(input.userId)
+    ]);
+
+    invariant(!hasOwnerRole(targetRoles), {
       code: 'FORBIDDEN',
-      message: 'You cannot generate a reset code for another owner.'
+      message: 'You cannot generate a reset code for an owner.'
     });
+
+    if (!hasOwnerRole(actorRoles)) {
+      const actorPermissions = new Set(
+        actorRoles.flatMap(({ permissions }) => permissions)
+      );
+
+      const coversTarget = targetRoles.every(({ permissions }) =>
+        permissions.every((permission) => actorPermissions.has(permission))
+      );
+
+      invariant(coversTarget, {
+        code: 'FORBIDDEN',
+        message:
+          'You cannot generate a reset code for a user with permissions you do not have.'
+      });
+    }
 
     invariant(targetUser.passwordSet, {
       code: 'BAD_REQUEST',

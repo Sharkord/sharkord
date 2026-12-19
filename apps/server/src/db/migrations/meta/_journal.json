@@ -372,6 +372,13 @@
       "when": 1797650062483,
       "tag": "0052_woozy_vulcan",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "6",
+      "when": 1797651092470,
+      "tag": "0053_grant_reset_user_passwords",
+      "breakpoints": true
     }
   ]
 }

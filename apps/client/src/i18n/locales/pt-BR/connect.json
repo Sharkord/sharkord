@@ -28,7 +28,7 @@
   "loadingPlugins": "Carregando Plugins",
   "forgotPasswordLink": "Esqueceu a senha?",
   "forgotPasswordTitle": "Redefinir sua senha",
-  "forgotPasswordDesc": "Digite seu código de recuperação, ou um código de redefinição do dono do servidor, e escolha uma nova senha.",
+  "forgotPasswordDesc": "Digite seu código de recuperação, ou um código de redefinição de um administrador do servidor, e escolha uma nova senha.",
   "recoveryCodeLabel": "Código de recuperação",
   "newPasswordLabel": "Nova senha",
   "confirmNewPasswordLabel": "Confirmar nova senha",

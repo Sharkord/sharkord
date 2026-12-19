@@ -28,7 +28,7 @@
   "loadingPlugins": "Загрузка плагинов",
   "forgotPasswordLink": "Забыли пароль?",
   "forgotPasswordTitle": "Сброс пароля",
-  "forgotPasswordDesc": "Введите код восстановления или код сброса от владельца сервера и задайте новый пароль.",
+  "forgotPasswordDesc": "Введите код восстановления или код сброса от администратора сервера и задайте новый пароль.",
   "recoveryCodeLabel": "Код восстановления",
   "newPasswordLabel": "Новый пароль",
   "confirmNewPasswordLabel": "Подтвердите новый пароль",

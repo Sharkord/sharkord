@@ -1,4 +1,9 @@
-import { ActivityLogType, OWNER_ROLE_ID, sha256 } from '@sharkord/shared';
+import {
+  ActivityLogType,
+  OWNER_ROLE_ID,
+  Permission,
+  sha256
+} from '@sharkord/shared';
 import { describe, expect, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 import { initTest } from '../../__tests__/helpers';
@@ -6,6 +11,8 @@ import { tdb } from '../../__tests__/setup';
 import {
   activityLog,
   passwordRecoveryCodes,
+  rolePermissions,
+  roles,
   settings,
   userRoles,
   users
@@ -23,6 +30,21 @@ const getCodeRow = (userId: number, type: 'personal' | 'reset') =>
       )
     )
     .get();
+
+// user 2 and the other plain members hold only the default role, the moderator does not
+const grantResetToDefaultRole = async () => {
+  const defaultRole = await tdb
+    .select({ id: roles.id })
+    .from(roles)
+    .where(eq(roles.isDefault, true))
+    .get();
+
+  await tdb.insert(rolePermissions).values({
+    roleId: defaultRole!.id,
+    permission: Permission.RESET_USER_PASSWORDS,
+    createdAt: Date.now()
+  });
+};
 
 const hashCode = (code: string) => sha256(code.replace(/-/g, ''));
 
@@ -180,15 +202,39 @@ describe('users.generateResetCode', () => {
     expect(entry?.details).toEqual({ generatedBy: 1 });
   });
 
-  test('should reject a user without the owner role', async () => {
-    // the moderator holds user management permissions, which are not enough
+  test('should reject a user without the permission', async () => {
+    // the moderator manages users, which is not enough on its own
     const { caller } = await initTest(5);
 
     await expect(caller.users.generateResetCode({ userId: 2 })).rejects.toThrow(
-      'Only the server owner can generate password reset codes.'
+      'Insufficient permissions'
     );
 
     expect(await getCodeRow(2, 'reset')).toBeUndefined();
+  });
+
+  test('should let a non-owner with the permission reset a user without extra permissions', async () => {
+    await grantResetToDefaultRole();
+
+    const { caller } = await initTest(2);
+
+    const { code } = await caller.users.generateResetCode({ userId: 3 });
+
+    const row = await getCodeRow(3, 'reset');
+
+    expect(row?.codeHash).toBe(await hashCode(code));
+  });
+
+  test('should reject a non-owner resetting a user with permissions they lack', async () => {
+    await grantResetToDefaultRole();
+
+    const { caller } = await initTest(2);
+
+    await expect(caller.users.generateResetCode({ userId: 5 })).rejects.toThrow(
+      'You cannot generate a reset code for a user with permissions you do not have.'
+    );
+
+    expect(await getCodeRow(5, 'reset')).toBeUndefined();
   });
 
   test('should reject generating a code for yourself', async () => {
@@ -207,7 +253,7 @@ describe('users.generateResetCode', () => {
     ).rejects.toThrow('User not found.');
   });
 
-  test('should reject generating a code for another owner', async () => {
+  test('should reject generating a code for an owner, even as an owner', async () => {
     await tdb
       .insert(userRoles)
       .values({ userId: 2, roleId: OWNER_ROLE_ID, createdAt: Date.now() });
@@ -215,7 +261,7 @@ describe('users.generateResetCode', () => {
     const { caller } = await initTest(1);
 
     await expect(caller.users.generateResetCode({ userId: 2 })).rejects.toThrow(
-      'You cannot generate a reset code for another owner.'
+      'You cannot generate a reset code for an owner.'
     );
   });
 

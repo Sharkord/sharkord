@@ -789,7 +789,7 @@
   "recoveryCodeDesc": "生成一个恢复码，以便在忘记密码时重置密码。新的恢复码会替换之前的恢复码。",
   "generateRecoveryCodeBtn": "生成恢复码",
   "allowRecoveryCodesLabel": "允许恢复码",
-  "allowRecoveryCodesDesc": "允许用户创建个人恢复码来重置忘记的密码。关闭后，现有恢复码将无法使用，直到重新开启。所有者始终可以生成重置码。",
+  "allowRecoveryCodesDesc": "允许用户创建个人恢复码来重置忘记的密码。关闭后，现有恢复码将无法使用，直到重新开启。在审核视图中生成的重置码始终有效。",
   "resetCodeBtn": "重置码",
   "generateResetCodeTitle": "生成重置码",
   "generateResetCodeMsg": "这会生成一个一次性代码，持有者可以为 {{name}} 设置新密码并接管该账户。请在确认对方身份后再分享。",

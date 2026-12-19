@@ -28,7 +28,7 @@
   "loadingPlugins": "Chargement des plugins",
   "forgotPasswordLink": "Mot de passe oublié ?",
   "forgotPasswordTitle": "Réinitialiser votre mot de passe",
-  "forgotPasswordDesc": "Saisissez votre code de récupération, ou un code de réinitialisation fourni par le propriétaire du serveur, puis choisissez un nouveau mot de passe.",
+  "forgotPasswordDesc": "Saisissez votre code de récupération, ou un code de réinitialisation fourni par un administrateur du serveur, puis choisissez un nouveau mot de passe.",
   "recoveryCodeLabel": "Code de récupération",
   "newPasswordLabel": "Nouveau mot de passe",
   "confirmNewPasswordLabel": "Confirmer le nouveau mot de passe",

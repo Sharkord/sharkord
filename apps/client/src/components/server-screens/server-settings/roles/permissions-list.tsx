@@ -29,6 +29,7 @@ const PERMISSION_GROUPS: Record<EPermission, TPermissionGroup> = {
   [EPermission.MOVE_MEMBERS]: 'voice',
   [EPermission.SET_PROFILE_IMAGE]: 'members',
   [EPermission.MANAGE_USERS]: 'members',
+  [EPermission.RESET_USER_PASSWORDS]: 'members',
   [EPermission.MANAGE_INVITES]: 'members',
   [EPermission.VIEW_USER_SENSITIVE_DATA]: 'members',
   [EPermission.USE_PLUGINS]: 'plugins',

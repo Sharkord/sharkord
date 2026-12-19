@@ -28,7 +28,7 @@
   "loadingPlugins": "Cargando plugins",
   "forgotPasswordLink": "¿Olvidaste tu contraseña?",
   "forgotPasswordTitle": "Restablecer tu contraseña",
-  "forgotPasswordDesc": "Introduce tu código de recuperación, o un código de restablecimiento del propietario del servidor, y elige una nueva contraseña.",
+  "forgotPasswordDesc": "Introduce tu código de recuperación, o un código de restablecimiento de un administrador del servidor, y elige una nueva contraseña.",
   "recoveryCodeLabel": "Código de recuperación",
   "newPasswordLabel": "Nueva contraseña",
   "confirmNewPasswordLabel": "Confirmar nueva contraseña",

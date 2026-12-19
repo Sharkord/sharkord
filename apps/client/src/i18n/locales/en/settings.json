@@ -789,7 +789,7 @@
   "recoveryCodeDesc": "Generate a code that lets you reset your password if you forget it. A new code replaces the previous one.",
   "generateRecoveryCodeBtn": "Generate Recovery Code",
   "allowRecoveryCodesLabel": "Allow Recovery Codes",
-  "allowRecoveryCodesDesc": "Let users create a personal code to reset a forgotten password. Turning this off stops existing codes from working until it is turned back on. Owners can always generate reset codes.",
+  "allowRecoveryCodesDesc": "Let users create a personal code to reset a forgotten password. Turning this off stops existing codes from working until it is turned back on. Reset codes generated from the moderation view always work.",
   "resetCodeBtn": "Reset Code",
   "generateResetCodeTitle": "Generate Reset Code",
   "generateResetCodeMsg": "This creates a single use code that lets whoever holds it set a new password for {{name}} and take over the account. Only share it once you are sure who you are talking to.",

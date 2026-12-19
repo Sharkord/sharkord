@@ -789,7 +789,7 @@
   "recoveryCodeDesc": "Genera un codice che ti permette di reimpostare la password se la dimentichi. Un nuovo codice sostituisce quello precedente.",
   "generateRecoveryCodeBtn": "Genera codice di recupero",
   "allowRecoveryCodesLabel": "Consenti codici di recupero",
-  "allowRecoveryCodesDesc": "Consente agli utenti di creare un codice personale per reimpostare una password dimenticata. Disattivandolo, i codici esistenti smettono di funzionare finché non viene riattivato. I proprietari possono sempre generare codici di reimpostazione.",
+  "allowRecoveryCodesDesc": "Consente agli utenti di creare un codice personale per reimpostare una password dimenticata. Disattivandolo, i codici esistenti smettono di funzionare finché non viene riattivato. I codici di reimpostazione generati dalla vista di moderazione funzionano sempre.",
   "resetCodeBtn": "Codice di reimpostazione",
   "generateResetCodeTitle": "Genera codice di reimpostazione",
   "generateResetCodeMsg": "Questo crea un codice monouso che permette a chiunque lo possieda di impostare una nuova password per {{name}} e prendere il controllo dell'account. Condividilo solo quando sei sicuro di chi hai di fronte.",

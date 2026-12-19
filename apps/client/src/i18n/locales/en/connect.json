@@ -28,7 +28,7 @@
   "loadingPlugins": "Loading Plugins",
   "forgotPasswordLink": "Forgot password?",
   "forgotPasswordTitle": "Reset your password",
-  "forgotPasswordDesc": "Enter your recovery code, or a reset code from the server owner, and choose a new password.",
+  "forgotPasswordDesc": "Enter your recovery code, or a reset code from a server admin, and choose a new password.",
   "recoveryCodeLabel": "Recovery code",
   "newPasswordLabel": "New password",
   "confirmNewPasswordLabel": "Confirm new password",
