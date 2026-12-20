@@ -1,8 +1,8 @@
 import { ActivityLogType, DisconnectCode, RateLimiter } from '@sharkord/shared';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db';
-import { users } from '../../db/schema';
+import { passwordRecoveryCodes, users } from '../../db/schema';
 import { enqueueActivityLog } from '../../queues/activity-log';
 import { invariant } from '../../utils/invariant';
 import { protectedProcedure } from '../../utils/trpc';
@@ -65,14 +65,24 @@ const updatePasswordRoute = protectedProcedure
 
     const hashedNewPassword = await Bun.password.hash(input.newPassword);
 
-    await db
-      .update(users)
-      .set({
-        password: hashedNewPassword,
-        tokenVersion: sql`${users.tokenVersion} + 1`
-      })
-      .where(eq(users.id, ctx.userId))
-      .run();
+    db.transaction((tx) => {
+      tx.update(users)
+        .set({
+          password: hashedNewPassword,
+          tokenVersion: sql`${users.tokenVersion} + 1`
+        })
+        .where(eq(users.id, ctx.userId))
+        .run();
+
+      tx.delete(passwordRecoveryCodes)
+        .where(
+          and(
+            eq(passwordRecoveryCodes.userId, ctx.userId),
+            eq(passwordRecoveryCodes.type, 'reset')
+          )
+        )
+        .run();
+    });
 
     const sockets = ctx.getUserWs(ctx.userId);
 

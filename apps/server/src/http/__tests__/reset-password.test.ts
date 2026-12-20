@@ -19,6 +19,7 @@ import {
 } from '../../db/schema';
 import * as oidcSettings from '../../helpers/oidc/settings';
 import { getLoginLockout, getRateLimit } from '../../helpers/rate-limits';
+import { pluginManager } from '../../plugins';
 import { drainActivityLogQueue } from '../../queues/activity-log';
 import { trackUserSocket } from '../../utils/wss';
 
@@ -71,6 +72,66 @@ const getCodeRows = () =>
     .all();
 
 describe('/reset-password', () => {
+  test('should leave the password and code intact when a login hook rejects recovery', async () => {
+    const code = await getPersonalCode();
+
+    pluginManager.registerHook(
+      'beforeLogin',
+      'test-plugin',
+      async (payload) => {
+        if (payload.identity === 'testuser' && payload.isExistingUser) {
+          return { reject: 'Login denied' };
+        }
+      }
+    );
+
+    try {
+      const { status, data } = await resetPassword(
+        'testuser',
+        code,
+        'newpass456'
+      );
+
+      expect(status).toBe(400);
+      expect(data.errors).toHaveProperty('identity', 'Login denied');
+      expect(data.token).toBeUndefined();
+    } finally {
+      pluginManager.clearHooks();
+    }
+
+    expect((await login('testuser', 'password123')).status).toBe(200);
+    expect((await resetPassword('testuser', code, 'newpass456')).status).toBe(
+      200
+    );
+  });
+
+  test('changing a password invalidates only the administrator reset code', async () => {
+    const personalCode = await getPersonalCode();
+    const resetCode = await getResetCode();
+    const { caller } = await initTest(2);
+
+    await caller.users.updatePassword({
+      currentPassword: 'password123',
+      newPassword: 'newpass456',
+      confirmNewPassword: 'newpass456'
+    });
+
+    const { status, data } = await resetPassword(
+      'testuser',
+      resetCode,
+      'anotherpass'
+    );
+
+    expect(status).toBe(400);
+    expect(data.errors).toHaveProperty(
+      'code',
+      'Invalid identity or recovery code'
+    );
+    expect(
+      (await resetPassword('testuser', personalCode, 'anotherpass')).status
+    ).toBe(200);
+  });
+
   test('should set the new password with a personal code', async () => {
     const code = await getPersonalCode();
 

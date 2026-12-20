@@ -2,8 +2,7 @@ import {
   ActivityLogType,
   DELETED_USER_IDENTITY_AND_NAME,
   RateLimiter,
-  sha256,
-  type TBeforeLoginPayload
+  sha256
 } from '@sharkord/shared';
 import chalk from 'chalk';
 import { eq } from 'drizzle-orm';
@@ -24,8 +23,6 @@ import { issueRecoveryCode } from '../helpers/recovery-codes';
 import { safeCompare } from '../helpers/safe-compare';
 import { signUserToken } from '../helpers/sign-user-token';
 import { logger } from '../logger';
-import { pluginManager } from '../plugins';
-import { runHook } from '../plugins/run-hook';
 import { enqueueActivityLog } from '../queues/activity-log';
 import {
   createFailedAttemptsLimiter,
@@ -37,6 +34,7 @@ import {
   getJsonBody,
   sendTooManyRequests
 } from './helpers';
+import { runBeforeLogin } from './run-before-login';
 
 const zBody = z.object({
   identity: z
@@ -127,16 +125,10 @@ const loginRouteHandler = async (
   const settings = await getSettings();
   let existingUser = await getUserByIdentity(data.identity);
 
-  await runHook<TBeforeLoginPayload, never>({
-    entries: pluginManager.getHooks('beforeLogin'),
-    payload: {
-      identity: data.identity,
-      ip: connectionInfo?.ip,
-      isExistingUser: !!existingUser
-    },
-    reject: (message) => {
-      throw new HttpValidationError('identity', message);
-    }
+  await runBeforeLogin({
+    identity: data.identity,
+    ip: connectionInfo?.ip,
+    isExistingUser: !!existingUser
   });
 
   const allowed = enforceHttpRateLimit(

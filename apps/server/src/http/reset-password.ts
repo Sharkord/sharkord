@@ -29,6 +29,7 @@ import {
   getJsonBody,
   sendTooManyRequests
 } from './helpers';
+import { runBeforeLogin } from './run-before-login';
 
 const zBody = z.object({
   identity: z.string().trim().toLowerCase().min(1).max(128),
@@ -143,6 +144,12 @@ const resetPasswordRouteHandler = async (
 
     throw invalidCodeError(lockoutKey);
   }
+
+  await runBeforeLogin({
+    identity: data.identity,
+    ip: connectionInfo?.ip,
+    isExistingUser: true
+  });
 
   const [hashedPassword, nextCode] = await Promise.all([
     Bun.password.hash(data.password),

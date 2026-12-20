@@ -3,6 +3,8 @@ import { parseArgs } from 'util';
 
 type TTarget = 'server' | 'desktop';
 
+type TRange = { from: string; to: string };
+
 type TPullRequest = {
   number: number;
   title: string;
@@ -20,6 +22,8 @@ const API_URL = 'https://opencode.ai/inference/openai/v1/chat/completions';
 const DEFAULT_MODEL = 'claude-haiku-5-5';
 const MAX_PR_BODY_LENGTH = 3000;
 const MAX_SDK_DIFF_LENGTH = 100_000;
+
+const PLUGIN_SDK_MANIFEST = 'packages/shared/src/plugins/manifest.ts';
 
 const PLUGIN_SDK_PATHS = [
   ':(top)packages/plugin-sdk/src',
@@ -67,6 +71,9 @@ Rules:
 const ALPHA_NOTICE = `> [!IMPORTANT]
 > Sharkord is still in alpha. Updates might break things. It's **HIGHLY RECOMMENDED** to backup your data before updating so you can roll back if something goes wrong. If you encounter any issues, please report them on GitHub.`;
 
+const SDK_NOTICE = `> [!CAUTION]
+> The plugin SDK version changed in this release. All existing plugins need to be updated to work with this version.`;
+
 const FALLBACK_NOTES = '## Changes\n\n(TODO)';
 
 // releases live in their own repo per target, desktop git tags carry a prefix
@@ -76,7 +83,7 @@ const TARGETS: Record<
     repo: string;
     tagPrefix: string;
     scope: string;
-    wrap: (version: string, notes: string) => string;
+    wrap: (version: string, notes: string, sdkChanged: boolean) => string;
   }
 > = {
   server: {
@@ -85,8 +92,8 @@ const TARGETS: Record<
     scope: `Leave out changes that only affect the desktop app (apps/desktop), they get their own release notes.
 
 Changes to the plugin SDK go under ## Plugin SDK only, never under the other sections. A PR that changes the SDK is usually squashed into one commit that hides most of what it did, so build this section from the plugin SDK changes at the end (the PR's own commits and the diff of the SDK): list every change a plugin author can see, such as new APIs, slots, hooks, events and components, and every renamed or removed API. Name the APIs in backticks and call out breaking changes.`,
-    wrap: (version, notes) => `${ALPHA_NOTICE}
-
+    wrap: (version, notes, sdkChanged) => `${ALPHA_NOTICE}
+${sdkChanged ? `\n${SDK_NOTICE}\n` : ''}
 ${notes}
 
 ## Docker Image
@@ -138,7 +145,7 @@ if (!config || !version) {
   process.exit(1);
 }
 
-const getRange = async () => {
+const getRange = async (): Promise<TRange> => {
   const releases: { tagName: string }[] =
     await $`gh release list --repo ${config.repo} --exclude-drafts --limit 100 --json tagName`.json();
   const tags = releases.map(({ tagName }) => tagName);
@@ -201,8 +208,26 @@ const getPluginSdkChanges = async (range: string) => {
   return diffs.join('\n\n');
 };
 
-const buildPrompt = async () => {
-  const { from, to } = await getRange();
+const getSdkVersion = async (ref: string) => {
+  const result = await $`git show ${ref}:${PLUGIN_SDK_MANIFEST}`
+    .quiet()
+    .nothrow();
+  const source = result.text();
+  const [, sdkVersion] = source.match(/PLUGIN_SDK_VERSION = (\d+)/) ?? [];
+
+  return sdkVersion;
+};
+
+const hasSdkVersionChanged = async ({ from, to }: TRange) => {
+  const [before, after] = await Promise.all([
+    getSdkVersion(`${config.tagPrefix}${from}`),
+    getSdkVersion(to)
+  ]);
+
+  return !!before && !!after && before !== after;
+};
+
+const buildPrompt = async ({ from, to }: TRange) => {
   const range = `${config.tagPrefix}${from}..${to}`;
 
   console.error(`generating ${target} release notes for ${range}`);
@@ -266,9 +291,9 @@ const generate = async (prompt: string) => {
   return choice.message.content.trim();
 };
 
-const generateOrFallback = async () => {
+const generateOrFallback = async (range: TRange) => {
   try {
-    const prompt = await buildPrompt();
+    const prompt = await buildPrompt(range);
 
     return await generate(prompt);
   } catch (error) {
@@ -278,6 +303,21 @@ const generateOrFallback = async () => {
   }
 };
 
-const notes = await generateOrFallback();
+const getNotes = async () => {
+  try {
+    const range = await getRange();
 
-console.log(config.wrap(version, notes));
+    return await Promise.all([
+      generateOrFallback(range),
+      hasSdkVersionChanged(range)
+    ]);
+  } catch (error) {
+    console.error(error);
+
+    return [FALLBACK_NOTES, false] as const;
+  }
+};
+
+const [notes, sdkChanged] = await getNotes();
+
+console.log(config.wrap(version, notes, sdkChanged));
