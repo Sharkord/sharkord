@@ -1,4 +1,8 @@
-import { MICROPHONE_GATE_DEFAULT_THRESHOLD_DB } from '@/helpers/audio-gate';
+import {
+  AUDIO_BITRATES_KBPS,
+  DEFAULT_AUDIO_BITRATE_KBPS,
+  MICROPHONE_GATE_DEFAULT_THRESHOLD_DB
+} from '@/helpers/audio-gate';
 import { voiceLogger } from '@/helpers/browser-logger';
 import { getRestrictOwnAudioSupport } from '@/helpers/get-display-media-support';
 import { isDesktopApp } from '@/helpers/is-desktop-app';
@@ -40,6 +44,8 @@ const getDefaultDeviceSettings = (): TDeviceSettings => ({
   autoGainControl: true,
   noiseGateEnabled: false,
   noiseGateThresholdDb: MICROPHONE_GATE_DEFAULT_THRESHOLD_DB,
+  stereoInput: false,
+  microphoneBitrate: DEFAULT_AUDIO_BITRATE_KBPS,
   shareSystemAudio: true,
   restrictOwnAudio: getRestrictOwnAudioSupport(),
   suppressLocalAudioPlayback: false,
@@ -49,10 +55,16 @@ const getDefaultDeviceSettings = (): TDeviceSettings => ({
   screenFramerate: 30,
   screenCodec: isDesktopApp() ? VideoCodec.H264 : VideoCodec.AUTO,
   screenBitrate: DEFAULT_BITRATE,
+  screenAudioBitrate: DEFAULT_AUDIO_BITRATE_KBPS,
   screenCursor: ScreenCursor.ALWAYS,
   screenContentHint: ScreenContentHint.DETAIL,
   screenDegradationPreference: ScreenDegradationPreference.AUTO
 });
+
+const getValidAudioBitrate = (bitrate: number | undefined) =>
+  bitrate && AUDIO_BITRATES_KBPS.includes(bitrate)
+    ? bitrate
+    : DEFAULT_AUDIO_BITRATE_KBPS;
 
 const resolveDeviceId = (
   savedId: string | undefined,
@@ -263,7 +275,13 @@ const DevicesProvider = memo(({ children }: TDevicesProviderProps) => {
           ...defaultDeviceSettings,
           ...savedSettings,
           noiseSuppression,
-          restrictOwnAudio
+          restrictOwnAudio,
+          microphoneBitrate: getValidAudioBitrate(
+            savedSettings.microphoneBitrate
+          ),
+          screenAudioBitrate: getValidAudioBitrate(
+            savedSettings.screenAudioBitrate
+          )
         };
       } else {
         base = defaultDeviceSettings;

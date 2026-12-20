@@ -690,7 +690,7 @@ const VoiceProvider = memo(({ children }: TVoiceProviderProps) => {
           echoCancellation: devices.echoCancellation,
           noiseSuppression: useStandardNs,
           sampleRate: useDtln ? 16000 : undefined,
-          channelCount: 1
+          channelCount: devices.stereoInput ? 2 : 1
         },
         video: false
       };
@@ -814,11 +814,11 @@ const VoiceProvider = memo(({ children }: TVoiceProviderProps) => {
         localAudioProducer.current = await producerTransport.current.produce({
           track: transmitTrack,
           codecOptions: {
-            opusStereo: false,
+            opusStereo: devices.stereoInput,
             opusFec: true,
             opusDtx: false,
             opusMaxPlaybackRate: 48000,
-            opusMaxAverageBitrate: 128000
+            opusMaxAverageBitrate: devices.microphoneBitrate * 1000
           },
           appData: { kind: StreamKind.AUDIO }
         });
@@ -875,7 +875,9 @@ const VoiceProvider = memo(({ children }: TVoiceProviderProps) => {
     devices.echoCancellation,
     devices.noiseSuppression,
     devices.noiseGateEnabled,
-    devices.noiseGateThresholdDb
+    devices.noiseGateThresholdDb,
+    devices.stereoInput,
+    devices.microphoneBitrate
   ]);
 
   const startWebcamStream = useCallback(async () => {
@@ -1329,7 +1331,8 @@ const VoiceProvider = memo(({ children }: TVoiceProviderProps) => {
                   opusFec: true,
                   opusDtx: false,
                   opusMaxPlaybackRate: 48000,
-                  opusMaxAverageBitrate: 128000
+                  opusMaxAverageBitrate:
+                    screenSettings.screenAudioBitrate * 1000
                 },
                 appData: { kind: StreamKind.SCREEN_AUDIO }
               });

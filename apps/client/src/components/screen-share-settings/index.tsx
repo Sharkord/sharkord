@@ -1,5 +1,6 @@
 import { ResolutionFpsControl } from '@/components/resolution-fps-control';
 import { usePublicServerSettings } from '@/features/server/hooks';
+import { AUDIO_BITRATES_KBPS } from '@/helpers/audio-gate';
 import {
   getRestrictOwnAudioSupport,
   getSuppressLocalAudioPlaybackSupport
@@ -99,6 +100,11 @@ const ScreenShareSettings = memo(
 
     const handleBitrateChange = useCallback(
       ([value]: number[]) => onChange('screenBitrate', value),
+      [onChange]
+    );
+
+    const handleAudioBitrateChange = useCallback(
+      (value: string) => onChange('screenAudioBitrate', Number(value)),
       [onChange]
     );
 
@@ -217,6 +223,26 @@ const ScreenShareSettings = memo(
             }
           />
         </div>
+
+        <Group label={t('screenAudioBitrateLabel')}>
+          <Select
+            value={String(values.screenAudioBitrate)}
+            onValueChange={handleAudioBitrateChange}
+          >
+            <SelectTrigger className="w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {AUDIO_BITRATES_KBPS.map((audioBitrate) => (
+                  <SelectItem key={audioBitrate} value={String(audioBitrate)}>
+                    {audioBitrate} kbps
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </Group>
 
         <DetailsSection title={t('screenShareAdvanced')}>
           <Group
