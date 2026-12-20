@@ -285,6 +285,8 @@
   "pluginManualTooltip": "Pazar yerinden yüklenmedi",
   "pluginUpdateTo": "{{version}} sürümüne güncelle",
   "pluginUpdated": "{{name}} v{{version}} sürümüne güncellendi",
+  "pluginOtherVersions": "Diğer sürümler",
+  "pluginChangeVersion": "Sürümü değiştir",
   "pluginConfigure": "Yapılandır",
   "pluginViewLogs": "Günlükleri gör",
   "pluginMoreActions": "Diğer işlemler",

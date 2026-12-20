@@ -288,6 +288,8 @@
   "pluginManualTooltip": "不是从插件市场安装的",
   "pluginUpdateTo": "更新到 {{version}}",
   "pluginUpdated": "{{name}} 已更新到 v{{version}}",
+  "pluginOtherVersions": "其他版本",
+  "pluginChangeVersion": "更改版本",
   "pluginConfigure": "配置",
   "pluginViewLogs": "查看日志",
   "pluginMoreActions": "更多操作",

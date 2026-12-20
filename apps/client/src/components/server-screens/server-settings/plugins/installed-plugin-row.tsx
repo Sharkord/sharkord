@@ -1,7 +1,7 @@
 import { Dialog } from '@/components/dialogs/dialogs';
 import { openDialog, requestConfirmation } from '@/features/dialogs/actions';
 import { cn } from '@/lib/utils';
-import type { TPluginInfo } from '@sharkord/shared';
+import type { TMarketplacePluginVersion, TPluginInfo } from '@sharkord/shared';
 import { TestId } from '@sharkord/shared';
 import {
   Badge,
@@ -19,6 +19,7 @@ import {
 import {
   Download,
   ExternalLink,
+  History,
   MoreHorizontal,
   Settings,
   Trash2
@@ -27,9 +28,11 @@ import { memo, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSettingsNavigate } from '../../settings-shell/context';
 import { PluginLogo } from './plugin-logo';
+import { VersionSplitButton } from './version-split-button';
 
 type TInstalledPluginRowProps = {
   plugin: TPluginInfo;
+  versions?: TMarketplacePluginVersion[];
   updateVersion?: string;
   isManual: boolean;
   onToggle: (pluginId: string, enabled: boolean) => Promise<void>;
@@ -40,6 +43,7 @@ type TInstalledPluginRowProps = {
 const InstalledPluginRow = memo(
   ({
     plugin,
+    versions,
     updateVersion,
     isManual,
     onToggle,
@@ -82,24 +86,43 @@ const InstalledPluginRow = memo(
       }
     }, [plugin.id, plugin.name, onRemove, t]);
 
-    const performUpdate = useCallback(async () => {
-      if (!updateVersion) return;
+    const performUpdate = useCallback(
+      async (version: string) => {
+        setIsBusy(true);
 
-      setIsBusy(true);
+        try {
+          await onUpdate(plugin, version);
+        } finally {
+          setIsBusy(false);
+        }
+      },
+      [plugin, onUpdate]
+    );
 
-      try {
-        await onUpdate(plugin, updateVersion);
-      } finally {
-        setIsBusy(false);
-      }
-    }, [plugin, updateVersion, onUpdate]);
+    const confirmUpdate = useCallback(
+      (version: string) => {
+        openDialog(Dialog.PLUGIN_INSTALL_CONFIRM, {
+          pluginName: plugin.name,
+          onConfirm: () => performUpdate(version)
+        });
+      },
+      [plugin.name, performUpdate]
+    );
 
     const handleUpdate = useCallback(() => {
-      openDialog(Dialog.PLUGIN_INSTALL_CONFIRM, {
+      if (!updateVersion) return;
+
+      confirmUpdate(updateVersion);
+    }, [updateVersion, confirmUpdate]);
+
+    const handlePickVersion = useCallback(() => {
+      openDialog(Dialog.PLUGIN_VERSIONS, {
         pluginName: plugin.name,
-        onConfirm: performUpdate
+        versions,
+        installedVersion: plugin.version,
+        onSelect: confirmUpdate
       });
-    }, [plugin.name, performUpdate]);
+    }, [plugin.name, plugin.version, versions, confirmUpdate]);
 
     const handleOpen = useCallback(() => {
       navigate(`plugin-${plugin.id}`);
@@ -171,15 +194,15 @@ const InstalledPluginRow = memo(
         </div>
 
         {updateVersion && (
-          <Button
+          <VersionSplitButton
             variant="secondary"
-            size="sm"
             onClick={handleUpdate}
+            onPickVersion={handlePickVersion}
             disabled={isBusy}
           >
             <Download className="h-4 w-4" />
             {t('pluginUpdateTo', { version: updateVersion })}
-          </Button>
+          </VersionSplitButton>
         )}
 
         {plugin.enabled && openButton}
@@ -206,7 +229,15 @@ const InstalledPluginRow = memo(
                 {t('pluginHomepage')}
               </DropdownMenuItem>
             )}
-            {(plugin.author || plugin.homepage) && <DropdownMenuSeparator />}
+            {versions && (
+              <DropdownMenuItem onClick={handlePickVersion} disabled={isBusy}>
+                <History className="h-4 w-4" />
+                {t('pluginChangeVersion')}
+              </DropdownMenuItem>
+            )}
+            {(plugin.author || plugin.homepage || versions) && (
+              <DropdownMenuSeparator />
+            )}
             <DropdownMenuItem
               onClick={handleRemove}
               disabled={isBusy}

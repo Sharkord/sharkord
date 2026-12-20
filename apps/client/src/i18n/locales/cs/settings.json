@@ -288,6 +288,8 @@
   "pluginManualTooltip": "Nenainstalováno z tržiště",
   "pluginUpdateTo": "Aktualizovat na {{version}}",
   "pluginUpdated": "{{name}} aktualizován na v{{version}}",
+  "pluginOtherVersions": "Další verze",
+  "pluginChangeVersion": "Změnit verzi",
   "pluginConfigure": "Nastavit",
   "pluginViewLogs": "Zobrazit logy",
   "pluginMoreActions": "Další akce",

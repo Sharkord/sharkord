@@ -3,15 +3,12 @@ import { openDialog } from '@/features/dialogs/actions';
 import { useDateLocale } from '@/hooks/use-date-locale';
 import { getTRPCClient } from '@/lib/trpc';
 import { cn } from '@/lib/utils';
-import {
-  getTrpcError,
-  PLUGIN_SDK_VERSION,
-  type TMarketplaceEntry
-} from '@sharkord/shared';
-import { Badge, Button, Tooltip } from '@sharkord/ui';
+import { getTrpcError, type TMarketplaceEntry } from '@sharkord/shared';
+import { Badge, Tooltip } from '@sharkord/ui';
 import { format } from 'date-fns';
 import {
   BadgeCheck,
+  Ban,
   Calendar,
   Check,
   ChevronDown,
@@ -23,6 +20,7 @@ import { memo, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { PluginLogo } from '../plugin-logo';
+import { VersionSplitButton } from '../version-split-button';
 import { getLatestCompatibleVersion, isNewerVersion } from './helpers';
 import { MarketplaceScreenshots } from './marketplace-screenshots';
 
@@ -69,117 +67,120 @@ const MarketplaceItem = memo(
       };
     }, [dateLocale, shownVersion?.timestamp]);
 
-    const performInstall = useCallback(async () => {
+    const performInstall = useCallback(
+      async (version: string) => {
+        setIsBusy(true);
+
+        try {
+          const trpc = getTRPCClient();
+
+          if (isInstalled) {
+            await trpc.plugins.update.mutate({ pluginId: plugin.id, version });
+
+            toast.success(t('pluginUpdated', { name: plugin.name, version }));
+          } else {
+            await trpc.plugins.install.mutate({ pluginId: plugin.id, version });
+
+            toast.success(
+              t('marketplaceInstallSuccess', { name: plugin.name })
+            );
+          }
+
+          await refetchInstalled();
+        } catch (error) {
+          const fallback = isInstalled
+            ? t('marketplaceUpdateError')
+            : t('marketplaceInstallError');
+
+          toast.error(getTrpcError(error, fallback));
+        } finally {
+          setIsBusy(false);
+        }
+      },
+      [isInstalled, plugin.id, plugin.name, t, refetchInstalled]
+    );
+
+    const confirmInstall = useCallback(
+      (version: string) => {
+        openDialog(Dialog.PLUGIN_INSTALL_CONFIRM, {
+          pluginName: plugin.name,
+          onConfirm: () => performInstall(version)
+        });
+      },
+      [plugin.name, performInstall]
+    );
+
+    const handleInstallLatest = useCallback(() => {
       if (!latestCompatibleVersion) return;
 
-      setIsBusy(true);
+      confirmInstall(latestCompatibleVersion.version);
+    }, [latestCompatibleVersion, confirmInstall]);
 
-      try {
-        const trpc = getTRPCClient();
-
-        await trpc.plugins.install.mutate({
-          pluginId: plugin.id,
-          version: latestCompatibleVersion.version
-        });
-
-        toast.success(t('marketplaceInstallSuccess', { name: plugin.name }));
-
-        await refetchInstalled();
-      } catch (error) {
-        toast.error(getTrpcError(error, t('marketplaceInstallError')));
-      } finally {
-        setIsBusy(false);
-      }
-    }, [plugin.id, latestCompatibleVersion, t, plugin.name, refetchInstalled]);
-
-    const performUpdate = useCallback(async () => {
-      if (!latestCompatibleVersion) return;
-
-      setIsBusy(true);
-
-      try {
-        const trpc = getTRPCClient();
-
-        await trpc.plugins.update.mutate({
-          pluginId: plugin.id,
-          version: latestCompatibleVersion.version
-        });
-
-        toast.success(
-          t('pluginUpdated', {
-            name: plugin.name,
-            version: latestCompatibleVersion.version
-          })
-        );
-
-        await refetchInstalled();
-      } catch (error) {
-        toast.error(getTrpcError(error, t('marketplaceUpdateError')));
-      } finally {
-        setIsBusy(false);
-      }
-    }, [latestCompatibleVersion, plugin.id, plugin.name, t, refetchInstalled]);
-
-    const handleInstall = useCallback(() => {
-      openDialog(Dialog.PLUGIN_INSTALL_CONFIRM, {
+    const handlePickVersion = useCallback(() => {
+      openDialog(Dialog.PLUGIN_VERSIONS, {
         pluginName: plugin.name,
-        onConfirm: performInstall
+        versions,
+        installedVersion,
+        onSelect: confirmInstall
       });
-    }, [plugin.name, performInstall]);
-
-    const handleUpdate = useCallback(() => {
-      openDialog(Dialog.PLUGIN_INSTALL_CONFIRM, {
-        pluginName: plugin.name,
-        onConfirm: performUpdate
-      });
-    }, [plugin.name, performUpdate]);
+    }, [plugin.name, versions, installedVersion, confirmInstall]);
 
     const handleToggleExpanded = useCallback(() => {
       setIsExpanded((expanded) => !expanded);
     }, []);
 
-    const sdkTooltip = t('marketplaceSdkIncompatibleTooltip', {
-      required: latestVersion?.sdkVersion,
-      current: PLUGIN_SDK_VERSION
-    });
-
     let action = (
-      <Button size="sm" onClick={handleInstall} disabled={isBusy}>
+      <VersionSplitButton
+        onClick={handleInstallLatest}
+        onPickVersion={handlePickVersion}
+        disabled={isBusy}
+      >
         <Download className="h-4 w-4" />
         <span className="max-sm:sr-only">{t('marketplaceInstallBtn')}</span>
-      </Button>
+      </VersionSplitButton>
     );
 
     if (updateAvailable && latestCompatibleVersion) {
       action = (
-        <Button
+        <VersionSplitButton
           variant="secondary"
-          size="sm"
-          onClick={handleUpdate}
+          onClick={handleInstallLatest}
+          onPickVersion={handlePickVersion}
           disabled={isBusy}
         >
           <Download className="h-4 w-4" />
           <span className="max-sm:sr-only">
             {t('pluginUpdateTo', { version: latestCompatibleVersion.version })}
           </span>
-        </Button>
+        </VersionSplitButton>
       );
     } else if (isInstalled) {
       action = (
-        <span className="flex items-center gap-1 px-2 text-xs text-muted-foreground max-sm:w-9 max-sm:justify-center max-sm:px-0">
-          <Check className="h-3.5 w-3.5" />
+        <VersionSplitButton
+          variant="outline"
+          onPickVersion={handlePickVersion}
+          disabled={isBusy}
+          mainDisabled
+        >
+          <Check className="h-4 w-4" />
           <span className="max-sm:sr-only">
             {t('marketplaceInstalledBadge')}
           </span>
-        </span>
+        </VersionSplitButton>
       );
     } else if (!latestCompatibleVersion) {
       action = (
-        <Tooltip content={sdkTooltip}>
-          <Badge variant="outline" className="text-muted-foreground">
+        <VersionSplitButton
+          variant="outline"
+          onPickVersion={handlePickVersion}
+          disabled={isBusy}
+          mainDisabled
+        >
+          <Ban className="h-4 w-4" />
+          <span className="max-sm:sr-only">
             {t('marketplaceSdkIncompatible')}
-          </Badge>
-        </Tooltip>
+          </span>
+        </VersionSplitButton>
       );
     }
 

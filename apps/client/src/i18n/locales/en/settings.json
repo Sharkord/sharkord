@@ -288,6 +288,8 @@
   "pluginManualTooltip": "Not installed from the marketplace",
   "pluginUpdateTo": "Update to {{version}}",
   "pluginUpdated": "Updated {{name}} to v{{version}}",
+  "pluginOtherVersions": "Other versions",
+  "pluginChangeVersion": "Change version",
   "pluginConfigure": "Configure",
   "pluginViewLogs": "View logs",
   "pluginMoreActions": "More actions",

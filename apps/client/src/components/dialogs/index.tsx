@@ -11,6 +11,7 @@ import { Dialog } from './dialogs';
 import { ImageCropDialog } from './image-crop';
 import { PluginDialog } from './plugin';
 import { PluginInstallConfirmDialog } from './plugin-install-confirm';
+import { PluginVersionsDialog } from './plugin-versions';
 import { ResetCodeDialog } from './reset-code';
 import { ScreenShareOptionsDialog } from './screen-share-options';
 import { SearchDialog } from './search';
@@ -36,6 +37,7 @@ const DialogsMap: any = {
   [Dialog.CREATE_INVITE]: CreateInviteDialog,
   [Dialog.CREATE_CATEGORY]: CreateCategoryDialog,
   [Dialog.PLUGIN_INSTALL_CONFIRM]: PluginInstallConfirmDialog,
+  [Dialog.PLUGIN_VERSIONS]: PluginVersionsDialog,
   [Dialog.DELETE_USER]: DeleteUserDialog,
   [Dialog.SEARCH]: SearchDialog,
   [Dialog.WELCOME_PROFILE_SETUP]: WelcomeProfileSetupDialog,

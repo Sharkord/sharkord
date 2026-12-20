@@ -288,6 +288,8 @@
   "pluginManualTooltip": "Установлен не из каталога",
   "pluginUpdateTo": "Обновить до {{version}}",
   "pluginUpdated": "{{name}} обновлён до v{{version}}",
+  "pluginOtherVersions": "Другие версии",
+  "pluginChangeVersion": "Сменить версию",
   "pluginConfigure": "Настроить",
   "pluginViewLogs": "Открыть логи",
   "pluginMoreActions": "Другие действия",
