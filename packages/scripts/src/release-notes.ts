@@ -61,6 +61,7 @@ Rules:
 - Leave out changes users never see: tests, CI, refactors, version bumps, test ids, seed data.
 - Thank the authors of the included PRs. @diogomartino is the maintainer, never include them in the thanks even if they contributed, and never include bots. Leave the line out when nobody is left.
 - The previous release notes are a reference for style and tone only, never copy their content.
+- If the commit or pr name does not give enough context, look into the code changes themselves to understand what was done and summarize it for users.
 - Answer with the markdown of the release notes only: no preamble, no code fences, no title, no alpha notice, no downloads or docker section, those are added for you.`;
 
 const ALPHA_NOTICE = `> [!IMPORTANT]
