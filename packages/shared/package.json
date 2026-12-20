@@ -29,6 +29,7 @@
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
+    "entities": "^8.1.0",
     "js-sha256": "^1.0.0",
     "linkify-it": "^6.1.0",
     "mediasoup": "^3.32.2",

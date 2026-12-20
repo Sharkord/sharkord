@@ -11,6 +11,7 @@ import { invites, roles } from '../db/schema';
 import { eventBus } from '../plugins/event-bus';
 import { enqueueActivityLog } from '../queues/activity-log';
 import { invariant } from '../utils/invariant';
+import { parseInput } from './parse-input';
 
 const zCreateInvite = z.object({
   maxUses: z.number().int().min(0).max(100).optional().default(0),
@@ -31,7 +32,7 @@ const createInvite = async (
   creatorId: number, // is who the invite is attributed to
   actorUserId: number | null // is who created the invite, used by plugins on behalf of a user
 ): Promise<TInvite> => {
-  const values = zCreateInvite.parse(input);
+  const values = parseInput(zCreateInvite, input);
 
   invariant(!values.expiresAt || values.expiresAt > Date.now(), {
     code: 'BAD_REQUEST',

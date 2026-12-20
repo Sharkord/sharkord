@@ -28,6 +28,7 @@ type TUseMicrophoneTestParams = {
   noiseSuppression: NoiseSuppression;
   noiseGateEnabled: boolean;
   noiseGateThresholdDb: number;
+  stereoInput: boolean;
 };
 
 type TRequestPermissionOptions = {
@@ -72,7 +73,8 @@ const useMicrophoneTest = ({
   echoCancellation,
   noiseSuppression,
   noiseGateEnabled,
-  noiseGateThresholdDb
+  noiseGateThresholdDb,
+  stereoInput
 }: TUseMicrophoneTestParams) => {
   const [permissionState, setPermissionState] =
     useState<TPermissionState>('unknown');
@@ -121,9 +123,15 @@ const useMicrophoneTest = ({
       echoCancellation,
       noiseSuppression: useStandardNs,
       sampleRate: useDtln ? 16000 : 48000,
-      channelCount: 1
+      channelCount: stereoInput ? 2 : 1
     };
-  }, [microphoneId, autoGainControl, echoCancellation, noiseSuppression]);
+  }, [
+    microphoneId,
+    autoGainControl,
+    echoCancellation,
+    noiseSuppression,
+    stereoInput
+  ]);
 
   const stopStreamTracks = useCallback((stream: MediaStream | null) => {
     stream?.getTracks().forEach((track) => track.stop());

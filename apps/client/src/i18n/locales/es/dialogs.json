@@ -96,6 +96,17 @@
   "pluginInstallDocsNote": "Para más detalles, lee la documentación en:",
   "pluginInstallConfirmBtn": "Instalar plugin",
   "pluginInstallConfirmCountdown": "Espera ({{seconds}}s)",
+  "pluginVersionsTitle": "Versiones de {{name}}",
+  "pluginVersionsDesc": "Elige la versión que quieres instalar. Las versiones creadas para otro SDK no pueden ejecutarse en este servidor.",
+  "pluginVersionLatest": "Última",
+  "pluginVersionInstalled": "Instalada",
+  "pluginDowngradeTitle": "Versión anterior",
+  "pluginDowngradeDesc": "Esta versión es anterior a la instalada y podría no incluir correcciones o funciones de las que dependes.",
+  "pluginMajorDowngradeTitle": "Regreso a una versión principal anterior",
+  "pluginMajorDowngradeDesc": "No se recomienda volver a una versión principal anterior. Las versiones más recientes pueden haber migrado los datos del complemento, y la versión anterior podría no leerlos o fallar. Haz una copia de seguridad de los datos del complemento antes de continuar.",
+  "pluginAcceptRisk": "Entiendo el riesgo",
+  "pluginVersionInstallBtn": "Instalar v{{version}}",
+  "pluginVersionPick": "Selecciona una versión",
   "searchTruncated": "Mostrando solo las coincidencias más recientes. Afina tu búsqueda para acotarla.",
   "screenShareTitle": "Compartir pantalla",
   "screenShareMessage": "A continuación elegirás la pantalla o ventana que quieres compartir.",
@@ -152,5 +163,7 @@
   "serverWizardMediaProxyDisable": "El contenido incrustado se carga directamente desde el sitio original, que puede ver la dirección IP de todos los que lo vean.",
   "serverWizardDoneTitle": "¡{{serverName}} está listo!",
   "serverWizardDoneDesc": "Bienvenido a Sharkord. Tu servidor está configurado, ¡invita a tus amigos y disfruta!",
-  "serverWizardDoneButton": "¡Vamos!"
+  "serverWizardDoneButton": "¡Vamos!",
+  "resetCodeTitle": "Código de restablecimiento de contraseña",
+  "resetCodeDesc": "Comparte este código en privado con {{name}}. Podrá usarlo una vez en \"¿Olvidaste tu contraseña?\" en la pantalla de inicio de sesión hasta las {{time}}."
 }

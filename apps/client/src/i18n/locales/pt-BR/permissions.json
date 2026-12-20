@@ -1,7 +1,15 @@
 {
   "noPermissions": "Sem permissões",
+  "searchPlaceholder": "Pesquisar permissões...",
+  "noSearchResults": "Nenhuma permissão corresponde à pesquisa",
+  "groups": {
+    "messages": "Mensagens",
+    "voice": "Voz e vídeo",
+    "members": "Membros",
+    "plugins": "Plugins",
+    "administration": "Administração"
+  },
   "headers": {
-    "server": "Permissões",
     "channel": "Permissões do Canal"
   },
   "server": {
@@ -20,7 +28,9 @@
     "MANAGE_ROLES": "Gerenciar cargos",
     "MANAGE_EMOJIS": "Gerenciar emojis",
     "MANAGE_SETTINGS": "Gerenciar configurações do servidor",
+    "MANAGE_RATE_LIMITS": "Gerenciar limites de requisições",
     "MANAGE_USERS": "Gerenciar usuários",
+    "RESET_USER_PASSWORDS": "Redefinir senhas de usuários",
     "MOVE_MEMBERS": "Mover membros",
     "MANAGE_MESSAGES": "Gerenciar mensagens",
     "MANAGE_STORAGE": "Gerenciar armazenamento",
@@ -48,14 +58,16 @@
     "MANAGE_ROLES": "Concede a habilidade de criar, atualizar e excluir cargos.",
     "MANAGE_EMOJIS": "Concede a habilidade de criar, atualizar e excluir emojis.",
     "MANAGE_SETTINGS": "Concede a habilidade de gerenciar as configurações do servidor.",
+    "MANAGE_RATE_LIMITS": "Concede a habilidade de ver e alterar os limites de requisições do servidor.",
     "MANAGE_USERS": "Concede a habilidade de gerenciar usuários.",
+    "RESET_USER_PASSWORDS": "Concede a habilidade de gerar um código de redefinição de senha para um usuário que perdeu o acesso. Só funciona em usuários que não têm permissões além das suas, nunca em donos. Requer Gerenciar usuários para acessar a visão de moderação.",
     "MOVE_MEMBERS": "Concede a habilidade de mover membros entre canais de voz.",
     "MANAGE_MESSAGES": "Concede a habilidade de gerenciar mensagens de todos os usuários, editando-as ou excluindo-as.",
     "MANAGE_STORAGE": "Concede a habilidade de gerenciar o armazenamento, como ativar ou desativar envios.",
     "MANAGE_INVITES": "Concede a habilidade de criar, editar e excluir convites do servidor.",
     "MANAGE_UPDATES": "Concede a habilidade de realizar atualizações.",
     "MANAGE_PLUGINS": "Concede a habilidade de gerenciar plugins.",
-    "MANAGE_PLUGIN_PERMISSIONS": "Concede a habilidade de escolher quais cargos podem usar cada comando e ação de um plugin. Quem tiver essa permissão pode conceder essas capacidades a si mesmo.",
+    "MANAGE_PLUGIN_PERMISSIONS": "Permite escolher quais cargos recebem permissões, componentes da interface e notificações dos plugins. Quem tem esta permissão pode conceder acesso a si mesmo.",
     "USE_PLUGINS": "Concede a habilidade de usar plugins, como executar comandos de plugin ou ver elementos de UI adicionados por plugins.",
     "VIEW_USER_SENSITIVE_DATA": "Concede a habilidade de visualizar dados sensíveis de usuários, como identidade, endereço IP e localização.",
     "VIEW_METRICS": "Concede a habilidade de ver métricas do servidor como uso de CPU, memória e voz."

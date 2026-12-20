@@ -3,12 +3,16 @@ import type {
   TBeforeChannelDeleteHook,
   TBeforeFileSaveHook,
   TBeforeLoginHook,
+  TBeforeMessageDeleteHook,
   TBeforeMessageSaveHook,
   TBeforeProfileUpdateHook,
   TBeforeReactionHook,
   TBeforeVoiceJoinHook
 } from '@sharkord/shared';
-import { HOOK_EXECUTION_TIMEOUT_MS, withTimeout } from './execution-timeout';
+import {
+  HOOK_EXECUTION_TIMEOUT_MS,
+  withAbortableTimeout
+} from './execution-timeout';
 
 type THookHandlers = {
   beforeFileSave: TBeforeFileSaveHook;
@@ -19,16 +23,30 @@ type THookHandlers = {
   beforeReaction: TBeforeReactionHook;
   beforeProfileUpdate: TBeforeProfileUpdateHook;
   beforeChannelDelete: TBeforeChannelDeleteHook;
+  beforeMessageDelete: TBeforeMessageDeleteHook;
 };
 
 type THookName = keyof THookHandlers;
 
+type TBoundHook<THook> = THook extends (
+  payload: infer TPayload,
+  signal: AbortSignal
+) => infer TResult
+  ? (payload: TPayload) => TResult
+  : never;
+
 type THookEntries<TName extends THookName> = Array<{
   pluginId: string;
-  handlers: THookHandlers[TName][];
+  handlers: TBoundHook<THookHandlers[TName]>[];
 }>;
 
 class HooksManager {
+  constructor(
+    private readonly getLifetime: (
+      pluginId: string
+    ) => AbortSignal | undefined = () => undefined
+  ) {}
+
   private hooks = new Map<THookName, Map<string, THookHandlers[THookName][]>>();
 
   private byPlugin = <TName extends THookName>(name: TName) => {
@@ -59,14 +77,18 @@ class HooksManager {
     Array.from(this.byPlugin(name).entries()).map(([pluginId, handlers]) => ({
       pluginId,
       handlers: handlers.map((handler) => {
-        const run = handler as (payload: never) => Promise<unknown>;
+        const run = handler as (
+          payload: never,
+          signal: AbortSignal
+        ) => Promise<unknown>;
 
         return ((payload: never) =>
-          withTimeout(
-            Promise.resolve().then(() => run(payload)),
+          withAbortableTimeout(
+            (signal) => run(payload, signal),
             HOOK_EXECUTION_TIMEOUT_MS,
-            `${name} hook from plugin '${pluginId}' exceeded timeout of ${HOOK_EXECUTION_TIMEOUT_MS}ms`
-          )) as THookHandlers[TName];
+            `${name} hook from plugin '${pluginId}' exceeded timeout of ${HOOK_EXECUTION_TIMEOUT_MS}ms`,
+            this.getLifetime(pluginId)
+          )) as TBoundHook<THookHandlers[TName]>;
       })
     }));
 

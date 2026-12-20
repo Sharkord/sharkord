@@ -1,7 +1,15 @@
 {
   "noPermissions": "Sin permisos",
+  "searchPlaceholder": "Buscar permisos...",
+  "noSearchResults": "Ningún permiso coincide con tu búsqueda",
+  "groups": {
+    "messages": "Mensajes",
+    "voice": "Voz y video",
+    "members": "Miembros",
+    "plugins": "Plugins",
+    "administration": "Administración"
+  },
   "headers": {
-    "server": "Permisos",
     "channel": "Permisos del canal"
   },
   "server": {
@@ -20,7 +28,9 @@
     "MANAGE_ROLES": "Gestionar roles",
     "MANAGE_EMOJIS": "Gestionar emojis",
     "MANAGE_SETTINGS": "Gestionar configuración del servidor",
+    "MANAGE_RATE_LIMITS": "Gestionar límites de solicitudes",
     "MANAGE_USERS": "Gestionar usuarios",
+    "RESET_USER_PASSWORDS": "Restablecer contraseñas de usuarios",
     "MOVE_MEMBERS": "Mover miembros",
     "MANAGE_MESSAGES": "Gestionar mensajes",
     "MANAGE_STORAGE": "Gestionar almacenamiento",
@@ -48,14 +58,16 @@
     "MANAGE_ROLES": "Permite crear, actualizar y eliminar roles.",
     "MANAGE_EMOJIS": "Permite crear, actualizar y eliminar emojis.",
     "MANAGE_SETTINGS": "Permite gestionar la configuración del servidor.",
+    "MANAGE_RATE_LIMITS": "Permite ver y cambiar los límites de solicitudes del servidor.",
     "MANAGE_USERS": "Permite gestionar los usuarios.",
+    "RESET_USER_PASSWORDS": "Permite generar un código de restablecimiento de contraseña para un usuario que no puede acceder. Solo funciona con usuarios que no tienen permisos además de los tuyos, nunca con propietarios. Requiere Gestionar usuarios para acceder a la vista de moderación.",
     "MOVE_MEMBERS": "Permite mover miembros entre canales de voz.",
     "MANAGE_MESSAGES": "Permite gestionar los mensajes de todos los usuarios editándolos o eliminándolos.",
     "MANAGE_STORAGE": "Permite gestionar el almacenamiento, como habilitar o deshabilitar las subidas.",
     "MANAGE_INVITES": "Permite crear, editar y eliminar invitaciones del servidor.",
     "MANAGE_UPDATES": "Permite realizar actualizaciones.",
     "MANAGE_PLUGINS": "Permite gestionar los plugins.",
-    "MANAGE_PLUGIN_PERMISSIONS": "Permite elegir qué roles pueden usar cada comando y acción de un plugin. Quien lo tenga puede concederse esas capacidades a sí mismo.",
+    "MANAGE_PLUGIN_PERMISSIONS": "Permite elegir qué roles reciben permisos, componentes de interfaz y notificaciones de los plugins. Quien tenga este permiso puede concederse acceso.",
     "USE_PLUGINS": "Permite usar plugins, como ejecutar comandos de plugins o ver elementos de interfaz añadidos por plugins.",
     "VIEW_USER_SENSITIVE_DATA": "Permite ver datos sensibles de los usuarios como identidad, dirección IP y ubicación.",
     "VIEW_METRICS": "Permite ver métricas del servidor como el uso de CPU, memoria y voz."

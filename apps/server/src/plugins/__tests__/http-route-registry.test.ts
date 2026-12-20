@@ -17,20 +17,25 @@ describe('PluginHttpRouteRegistry', () => {
         'plugin-a',
         'PUT' as TPluginHttpMethod,
         '/invalid',
-        noop
+        noop,
+        { requiresPermission: null }
       )
     ).toThrow("HTTP method 'PUT' is not supported.");
   });
 
   test('rejects route paths without a leading slash', () => {
     expect(() =>
-      createRegistry().register('plugin-a', 'GET', 'missing-slash', noop)
+      createRegistry().register('plugin-a', 'GET', 'missing-slash', noop, {
+        requiresPermission: null
+      })
     ).toThrow("HTTP route path 'missing-slash' must start with '/'.");
   });
 
   test('rejects wildcards outside the final segment', () => {
     expect(() =>
-      createRegistry().register('plugin-a', 'GET', '/foo/*/bar', noop)
+      createRegistry().register('plugin-a', 'GET', '/foo/*/bar', noop, {
+        requiresPermission: null
+      })
     ).toThrow(
       "HTTP route path '/foo/*/bar' can only use '*' as the final segment."
     );
@@ -38,15 +43,21 @@ describe('PluginHttpRouteRegistry', () => {
 
   test('rejects more than one wildcard', () => {
     expect(() =>
-      createRegistry().register('plugin-a', 'GET', '/foo/*/*', noop)
+      createRegistry().register('plugin-a', 'GET', '/foo/*/*', noop, {
+        requiresPermission: null
+      })
     ).toThrow("can only use '*' as the final segment.");
   });
 
   test('unload drops every route for the plugin', () => {
     const registry = createRegistry();
 
-    registry.register('plugin-a', 'GET', '/kept', noop);
-    registry.register('plugin-b', 'GET', '/dropped', noop);
+    registry.register('plugin-a', 'GET', '/kept', noop, {
+      requiresPermission: null
+    });
+    registry.register('plugin-b', 'GET', '/dropped', noop, {
+      requiresPermission: null
+    });
     registry.unload('plugin-b');
 
     expect(registry.get('plugin-a', 'GET', '/kept')?.handler).toBe(noop);

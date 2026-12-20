@@ -96,6 +96,17 @@
   "pluginInstallDocsNote": "Pour plus de details, consultez la documentation a l'adresse :",
   "pluginInstallConfirmBtn": "Installer le plugin",
   "pluginInstallConfirmCountdown": "Attendre ({{seconds}}s)",
+  "pluginVersionsTitle": "Versions de {{name}}",
+  "pluginVersionsDesc": "Choisissez la version à installer. Les versions conçues pour un autre SDK ne peuvent pas fonctionner sur ce serveur.",
+  "pluginVersionLatest": "Dernière",
+  "pluginVersionInstalled": "Installée",
+  "pluginDowngradeTitle": "Version antérieure",
+  "pluginDowngradeDesc": "Cette version est plus ancienne que celle installée et peut ne pas inclure des correctifs ou fonctionnalités dont vous dépendez.",
+  "pluginMajorDowngradeTitle": "Retour à une version majeure antérieure",
+  "pluginMajorDowngradeDesc": "Revenir à une version majeure antérieure est déconseillé. Les versions plus récentes ont pu migrer les données du plugin, et l'ancienne version risque de ne pas pouvoir les lire ou de dysfonctionner. Sauvegardez les données du plugin avant de continuer.",
+  "pluginAcceptRisk": "Je comprends le risque",
+  "pluginVersionInstallBtn": "Installer v{{version}}",
+  "pluginVersionPick": "Choisissez une version",
   "searchTruncated": "Seuls les résultats les plus récents sont affichés. Affinez votre recherche pour la restreindre.",
   "screenShareTitle": "Partager votre écran",
   "screenShareMessage": "Vous choisirez ensuite l'écran ou la fenêtre à partager.",
@@ -152,5 +163,7 @@
   "serverWizardMediaProxyDisable": "Les médias intégrés se chargent directement depuis le site d'origine, qui peut voir l'adresse IP de toute personne qui les affiche.",
   "serverWizardDoneTitle": "{{serverName}} est prêt !",
   "serverWizardDoneDesc": "Bienvenue sur Sharkord. Votre serveur est configuré, invitez vos amis et profitez-en !",
-  "serverWizardDoneButton": "C'est parti"
+  "serverWizardDoneButton": "C'est parti",
+  "resetCodeTitle": "Code de réinitialisation du mot de passe",
+  "resetCodeDesc": "Partagez ce code en privé avec {{name}}. Il pourra l'utiliser une fois via « Mot de passe oublié ? » sur l'écran de connexion jusqu'à {{time}}."
 }

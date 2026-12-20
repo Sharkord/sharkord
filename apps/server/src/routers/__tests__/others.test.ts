@@ -2,10 +2,13 @@ import {
   ActivityLogType,
   DEFAULT_RATE_LIMITERS,
   MetricsRange,
+  OWNER_ROLE_ID,
   Permission,
   RATE_LIMIT_MIN_GLOBAL_REQUESTS,
   RATE_LIMIT_MIN_WINDOW_MS,
   RateLimiter,
+  ServerAlertSection,
+  ServerEvents,
   STORAGE_MAX_FILES_PER_MESSAGE,
   STORAGE_MAX_MEDIA_PROXY_CACHE_SECONDS,
   STORAGE_MAX_MEDIA_PROXY_MAX_REDIRECTS,
@@ -13,10 +16,12 @@ import {
   STORAGE_MAX_MEDIA_PROXY_TIMEOUT_SECONDS,
   STORAGE_MIN_MEDIA_PROXY_MAX_SIZE,
   STORAGE_MIN_MEDIA_PROXY_TIMEOUT_SECONDS,
+  type TPublicServerSettings,
   type TRateLimiters,
+  type TServerAlerts,
   type TTempFile
 } from '@sharkord/shared';
-import { describe, expect, test } from 'bun:test';
+import { beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import {
   getCaller,
@@ -24,21 +29,24 @@ import {
   login,
   uploadFile
 } from '../../__tests__/helpers';
+import { loadMockedPlugins, resetPluginMocks } from '../../__tests__/mocks';
 import { TEST_SECRET_TOKEN } from '../../__tests__/seed';
 import { tdb } from '../../__tests__/setup';
 import { config } from '../../config';
 import { sampleMetrics } from '../../crons/sample-metrics';
 import { insertMetricsSample } from '../../db/mutations/metrics';
-import { getSettings } from '../../db/queries/server';
+import { getPublicSettings, getSettings } from '../../db/queries/server';
 import { activityLog, rolePermissions } from '../../db/schema';
 import { fileManager } from '../../helpers/file-manager';
 import { getRateLimit, getRateLimits } from '../../helpers/rate-limits';
 import { pluginManager } from '../../plugins';
+import { eventBus } from '../../plugins/event-bus';
 import { drainActivityLogQueue } from '../../queues/activity-log';
 import { drainLoginsQueue } from '../../queues/logins';
 import { VoiceRuntime } from '../../runtimes/voice';
 import { SERVER_VERSION } from '../../utils/env';
 import { clearMetricsSamples } from '../../utils/metrics-samples';
+import { pubsub } from '../../utils/pubsub';
 
 describe('others router', () => {
   test('should throw when user tries to join with no handshake', async () => {
@@ -450,6 +458,31 @@ describe('others router', () => {
         caller.others.updateSettings({ name: 'Renamed', storageQuota: 123 })
       ).rejects.toThrow('Insufficient permissions');
     });
+  });
+
+  test('should announce saved settings to plugins', async () => {
+    const { caller } = await initTest(1);
+    const { caller: memberCaller } = await initTest(2);
+    const seen: TPublicServerSettings[] = [];
+
+    const unregister = eventBus.register(
+      'test-plugin',
+      'server:settings_updated',
+      (payload) => {
+        seen.push(payload);
+      }
+    );
+
+    await expect(
+      memberCaller.others.updateSettings({ name: 'Refused' })
+    ).rejects.toThrow('Insufficient permissions');
+    await caller.others.updateSettings({ name: 'Renamed' });
+
+    await Bun.sleep(0);
+    unregister();
+
+    expect(seen).toEqual([await getPublicSettings()]);
+    expect(seen[0]!.name).toBe('Renamed');
   });
 
   test('should let an admin read the join password back and clear it', async () => {
@@ -993,7 +1026,32 @@ describe('others router', () => {
       });
     });
 
-    test('should refuse to read the limits without MANAGE_SETTINGS', async () => {
+    test('should allow MANAGE_RATE_LIMITS without MANAGE_SETTINGS', async () => {
+      const { caller: owner } = await initTest(1);
+
+      await owner.roles.update({
+        roleId: 2,
+        name: 'Member',
+        color: '#ffffff',
+        permissions: [Permission.MANAGE_RATE_LIMITS],
+        storageQuotaOverrideEnabled: false,
+        storageSpaceQuota: 0
+      });
+
+      const { caller } = await initTest(2);
+      const rateLimits = withOverride(RateLimiter.SEARCH, 3);
+
+      await caller.others.updateRateLimits(rateLimits);
+
+      const { rateLimits: served } = await caller.others.getRateLimits();
+
+      expect(served).toEqual(rateLimits);
+      await expect(caller.others.getSettings()).rejects.toThrow(
+        'Insufficient permissions'
+      );
+    });
+
+    test('should refuse to read the limits without MANAGE_RATE_LIMITS', async () => {
       const { caller } = await initTest(2);
 
       await expect(caller.others.getRateLimits()).rejects.toThrow(
@@ -1001,7 +1059,7 @@ describe('others router', () => {
       );
     });
 
-    test('should refuse to update the limits without MANAGE_SETTINGS', async () => {
+    test('should refuse to update the limits without MANAGE_RATE_LIMITS', async () => {
       const { caller } = await initTest(2);
 
       await expect(
@@ -1063,6 +1121,144 @@ describe('others router', () => {
           overrides
         })
       ).rejects.toThrow();
+    });
+  });
+
+  describe('alerts', () => {
+    beforeAll(loadMockedPlugins);
+    beforeEach(resetPluginMocks);
+
+    // alerts are computed after an async permission check, so tests wait on the emission
+    // they expect instead of on a timer
+    const watchAlerts = async (userId: number) => {
+      const { caller } = await initTest(userId);
+      const received: TServerAlerts[] = [];
+      let waiter: { count: number; resolve: () => void } | undefined;
+
+      const subscription = (
+        await caller.others.onServerAlertsChange()
+      ).subscribe({
+        next: (alerts) => {
+          received.push(alerts);
+
+          if (waiter && received.length >= waiter.count) {
+            waiter.resolve();
+          }
+        }
+      });
+
+      const waitFor = async (count: number) => {
+        if (received.length < count) {
+          const { promise, resolve } = Promise.withResolvers<void>();
+
+          waiter = { count, resolve };
+
+          await promise;
+        }
+
+        return received[count - 1];
+      };
+
+      return { received, subscription, waitFor };
+    };
+
+    test('should send the current alerts when subscribing', async () => {
+      await pluginManager.load('plugin-incompatible-sdk-version');
+
+      const { subscription, waitFor } = await watchAlerts(1);
+
+      expect(await waitFor(1)).toEqual({ [ServerAlertSection.PLUGINS]: 1 });
+
+      subscription.unsubscribe();
+    });
+
+    test('should send new alerts when a plugin fails to load', async () => {
+      const { subscription, waitFor } = await watchAlerts(1);
+
+      expect(await waitFor(1)).toEqual({});
+
+      await pluginManager.load('plugin-incompatible-sdk-version');
+
+      expect(await waitFor(2)).toEqual({ [ServerAlertSection.PLUGINS]: 1 });
+
+      subscription.unsubscribe();
+    });
+
+    test('should hide plugin alerts from users who cannot manage plugins', async () => {
+      await pluginManager.load('plugin-incompatible-sdk-version');
+
+      const { subscription, waitFor } = await watchAlerts(2);
+
+      expect(await waitFor(1)).toEqual({});
+
+      subscription.unsubscribe();
+    });
+
+    test('should send the alerts a user gains with a new role', async () => {
+      const { caller } = await initTest(1);
+
+      await pluginManager.load('plugin-incompatible-sdk-version');
+
+      const { subscription, waitFor } = await watchAlerts(2);
+
+      expect(await waitFor(1)).toEqual({});
+
+      await caller.users.addRole({ userId: 2, roleId: OWNER_ROLE_ID });
+
+      expect(await waitFor(2)).toEqual({ [ServerAlertSection.PLUGINS]: 1 });
+
+      subscription.unsubscribe();
+    });
+
+    test('should publish a change only when the alerts change', async () => {
+      let changes = 0;
+
+      const subscription = pubsub
+        .subscribe(ServerEvents.SERVER_ALERTS_CHANGE)
+        .subscribe({
+          next: () => {
+            changes++;
+          }
+        });
+
+      await pluginManager.load('plugin-incompatible-sdk-version');
+      await pluginManager.load('plugin-incompatible-sdk-version');
+
+      expect(changes).toBe(1);
+
+      await pluginManager.togglePlugin(
+        'plugin-incompatible-sdk-version',
+        false
+      );
+
+      subscription.unsubscribe();
+
+      expect(changes).toBe(2);
+    });
+
+    test('should clear the alert when the failed plugin is disabled', async () => {
+      await pluginManager.load('plugin-incompatible-sdk-version');
+      await pluginManager.togglePlugin(
+        'plugin-incompatible-sdk-version',
+        false
+      );
+
+      const { subscription, waitFor } = await watchAlerts(1);
+
+      expect(await waitFor(1)).toEqual({});
+
+      subscription.unsubscribe();
+    });
+
+    test('should clear the alert when plugins are unloaded', async () => {
+      await pluginManager.load('plugin-incompatible-sdk-version');
+      await pluginManager.unloadPlugins();
+
+      const { subscription, waitFor } = await watchAlerts(1);
+
+      expect(await waitFor(1)).toEqual({});
+
+      subscription.unsubscribe();
     });
   });
 });

@@ -3,6 +3,7 @@ import type {
   CommandDefinition,
   PluginContext,
   PluginModule,
+  TPluginDirectMessage,
   TPluginHttpMethod,
   TUpgradeInfo
 } from '@sharkord/plugin-sdk';
@@ -11,7 +12,6 @@ import {
   getErrorMessage,
   Permission,
   PluginCapabilityType,
-  PluginSlot,
   ServerEvents,
   zPluginManifest,
   type RegisteredCommand,
@@ -32,7 +32,10 @@ import { deletePluginCapabilities } from '../db/queries/plugin-capabilities';
 import { deleteAllPluginUserData } from '../db/queries/plugin-user-data';
 import { getSettings } from '../db/queries/server';
 import { PLUGINS_PATH } from '../helpers/paths';
-import { parsePluginCommandArgs } from '../helpers/plugin-command-args';
+import {
+  assertValidCommandArgs,
+  parsePluginCommandArgs
+} from '../helpers/plugin-command-args';
 import {
   getPluginClientEntryPath,
   getPluginDataPath,
@@ -44,16 +47,18 @@ import { ensureDir } from '../utils/fs';
 import { pubsub } from '../utils/pubsub';
 import { closePluginVoiceConsumers } from './actions/consume-voice-producer';
 import { closePluginWebRtcTransports } from './actions/create-plugin-webrtc-transport';
+import { PluginApiRegistry } from './api-registry';
 import {
   createContext,
   createUnloadContext,
   createUpgradeContext
 } from './create-context';
-import { eventBus } from './event-bus';
+import { eventBus, EventBus } from './event-bus';
 import {
   ACTION_EXECUTION_TIMEOUT_MS,
   COMMAND_EXECUTION_TIMEOUT_MS,
   LIFECYCLE_TIMEOUT_MS,
+  withAbortableTimeout,
   withTimeout
 } from './execution-timeout';
 import {
@@ -61,20 +66,15 @@ import {
   type THookHandlers,
   type THookName
 } from './hooks-manager';
-import { getRouteKey, PluginHttpRouteRegistry } from './http-route-registry';
+import { PluginHttpRouteRegistry } from './http-route-registry';
+import { PluginPermissionRegistry } from './permission-registry';
 import { pluginLogger } from './plugin-logger';
 import { PluginSettingsManager } from './plugin-settings-manager';
 import { PluginStateStore } from './plugin-state-store';
+import { PluginTasks } from './plugin-tasks';
 import { PluginRegistry } from './registry';
 
 const PLUGIN_WATCH_DEBOUNCE_MS = 2_000;
-
-type TPluginCapabilityRequirement = {
-  pluginId: string;
-  type: PluginCapabilityType;
-  name: string;
-  requires: Permission;
-};
 
 class PluginManager {
   private loadedPlugins = new Map<string, PluginModule>();
@@ -91,16 +91,29 @@ class PluginManager {
   private installing = new Set<string>();
   private watchDebounce?: NodeJS.Timeout;
 
+  private readonly tasks = new Map<string, PluginTasks>();
+  private readonly apiRegistry = new PluginApiRegistry();
+  private readonly permissionRegistry = new PluginPermissionRegistry();
   private readonly stateStore = new PluginStateStore();
   private readonly pluginLogger = pluginLogger;
-  private readonly hooksManager = new HooksManager();
+  private readonly lifetimes = new Map<string, AbortController>();
+  private readonly getLifetime = (pluginId: string) => {
+    const lifetime = this.lifetimes.get(pluginId);
+
+    return lifetime?.signal;
+  };
+  private readonly hooksManager = new HooksManager(this.getLifetime);
+  private readonly directMessageBus = new EventBus<{
+    message: TPluginDirectMessage;
+  }>();
   private readonly httpRouteRegistry = new PluginHttpRouteRegistry(
     this.pluginLogger
   );
 
   private readonly settingsManager = new PluginSettingsManager(
     this.pluginLogger,
-    this.stateStore
+    this.stateStore,
+    () => this.publishMetadata()
   );
 
   private readonly commandRegistry = new PluginRegistry<
@@ -109,12 +122,19 @@ class PluginManager {
     'command',
     COMMAND_EXECUTION_TIMEOUT_MS,
     this.pluginLogger,
-    this.stateStore
+    this.stateStore,
+    this.getLifetime
   );
 
   private readonly actionRegistry = new PluginRegistry<
     ActionDefinition<unknown>
-  >('action', ACTION_EXECUTION_TIMEOUT_MS, this.pluginLogger, this.stateStore);
+  >(
+    'action',
+    ACTION_EXECUTION_TIMEOUT_MS,
+    this.pluginLogger,
+    this.stateStore,
+    this.getLifetime
+  );
 
   public isEnabled = (pluginId: string) => this.stateStore.isEnabled(pluginId);
 
@@ -140,10 +160,11 @@ class PluginManager {
   ) => {
     const definition = this.commandRegistry.get(pluginId, commandName);
 
-    const parsedArgs = parsePluginCommandArgs(
+    const parsedArgs = await parsePluginCommandArgs(
       commandName,
       definition?.args,
-      args
+      args,
+      invokerCtx.userId
     );
 
     return this.commandRegistry.execute(
@@ -154,89 +175,80 @@ class PluginManager {
     );
   };
 
-  public getActionNames = (pluginId: string): string[] =>
-    Array.from(this.actionRegistry.getByPlugin().get(pluginId)?.keys() ?? []);
-
   public hasAction = (pluginId: string, actionName: string) =>
     this.actionRegistry.has(pluginId, actionName);
 
-  public getRequiredPermission = (
+  public getOperation = (
     pluginId: string,
-    type: PluginCapabilityType,
+    type: PluginCapabilityType.COMMAND | PluginCapabilityType.ACTION,
+    name: string
+  ) => {
+    const registry =
+      type === PluginCapabilityType.COMMAND
+        ? this.commandRegistry
+        : this.actionRegistry;
+
+    return registry.get(pluginId, name);
+  };
+
+  public getOperations = () => [
+    {
+      type: PluginCapabilityType.COMMAND,
+      entries: this.commandRegistry.getByPlugin()
+    },
+    {
+      type: PluginCapabilityType.ACTION,
+      entries: this.actionRegistry.getByPlugin()
+    }
+  ];
+
+  public acceptsDirectMessages = (pluginId: string) =>
+    this.isEnabled(pluginId) && this.directMessageBus.hasPlugin(pluginId);
+
+  public deliverDirectMessage = (
+    pluginId: string,
+    message: TPluginDirectMessage
+  ) => this.directMessageBus.emitTo(pluginId, 'message', message);
+
+  private registerDirectMessageHandler = (
+    pluginId: string,
+    handler: (message: TPluginDirectMessage) => void | Promise<void>
+  ) => {
+    const unregister = this.directMessageBus.register(
+      pluginId,
+      'message',
+      handler
+    );
+
+    this.publishMetadata();
+
+    return () => {
+      unregister();
+      this.publishMetadata();
+    };
+  };
+
+  public getPermission = (pluginId: string, key: string) =>
+    this.permissionRegistry.get(pluginId, key);
+
+  public getPermissions = (pluginId: string) =>
+    this.permissionRegistry.list(pluginId);
+
+  public getPermissionsByPlugin = () => this.permissionRegistry.getByPlugin();
+
+  public getComponentRequirement = (
+    pluginId: string,
     name: string
   ): Permission | undefined => {
-    if (type === PluginCapabilityType.COMMAND)
-      return this.commandRegistry.get(pluginId, name)?.requires;
+    const slots = this.componentRequirements.get(pluginId);
 
-    if (type === PluginCapabilityType.ACTION)
-      return this.actionRegistry.get(pluginId, name)?.requires;
-
-    if (type === PluginCapabilityType.HTTP_ROUTE)
-      return this.httpRouteRegistry.getByKey(pluginId, name)?.options?.requires;
-
-    return this.componentRequirements.get(pluginId)?.[name as PluginSlot];
+    return slots?.[name as keyof TPluginSlotRequirements];
   };
 
   public getComponentRequirements = (): ReadonlyMap<
     string,
     TPluginSlotRequirements
   > => this.componentRequirements;
-
-  public getCapabilityRequirements = (): TPluginCapabilityRequirement[] => {
-    const requirements: TPluginCapabilityRequirement[] = [];
-
-    const collect = (
-      type: PluginCapabilityType,
-      byPlugin: ReadonlyMap<
-        string,
-        ReadonlyMap<string, { requires?: Permission }>
-      >
-    ) => {
-      for (const [pluginId, entries] of byPlugin) {
-        for (const [name, definition] of entries) {
-          if (!definition.requires) continue;
-
-          requirements.push({
-            pluginId,
-            type,
-            name,
-            requires: definition.requires
-          });
-        }
-      }
-    };
-
-    collect(PluginCapabilityType.COMMAND, this.commandRegistry.getByPlugin());
-    collect(PluginCapabilityType.ACTION, this.actionRegistry.getByPlugin());
-
-    for (const [pluginId, routes] of this.httpRouteRegistry.byPlugin()) {
-      for (const route of routes.values()) {
-        if (!route.options?.requires) continue;
-
-        requirements.push({
-          pluginId,
-          type: PluginCapabilityType.HTTP_ROUTE,
-          name: getRouteKey(route.method, route.path),
-          requires: route.options.requires
-        });
-      }
-    }
-
-    for (const [pluginId, slots] of this.componentRequirements) {
-      for (const [name, requires] of Object.entries(slots)) {
-        if (!requires) continue;
-
-        requirements.push({
-          pluginId,
-          type: PluginCapabilityType.COMPONENT,
-          name,
-          requires
-        });
-      }
-    }
-
-    return requirements;
-  };
 
   public executeAction = <TPayload = unknown>(
     pluginId: string,
@@ -310,9 +322,6 @@ class PluginManager {
     return undefined;
   };
 
-  public getHttpRoutes = (pluginId: string) =>
-    this.httpRouteRegistry.list(pluginId);
-
   public getHttpRoute = (
     pluginId: string,
     method: TPluginHttpMethod,
@@ -332,10 +341,21 @@ class PluginManager {
       .map((entry) => entry.name);
   };
 
+  private listPluginApis = async () => {
+    const ids = await this.getPluginsFromPath();
+
+    return ids.map((id) => ({
+      id,
+      enabled: this.isEnabled(id),
+      loaded: this.loadedPlugins.has(id),
+      available: this.apiRegistry.available(id)
+    }));
+  };
+
   public getPluginIdsWithComponents = (): string[] =>
-    Array.from(this.loadedPlugins.keys()).filter((pluginId) =>
-      this.pluginsWithUi.has(pluginId)
-    );
+    Array.from(this.loadedPlugins.keys())
+      .filter((pluginId) => this.pluginsWithUi.has(pluginId))
+      .sort();
 
   // the only thing a command chip needs off the manifest, and it is on the hot
   // path of every command sent in chat
@@ -348,15 +368,21 @@ class PluginManager {
       name: manifest.name,
       description: manifest.description,
       version: manifest.version,
-      avatarUrl: manifest.logo
+      avatarUrl: manifest.logo,
+      directMessages: this.acceptsDirectMessages(pluginId),
+      settings: this.settingsManager.getPublicValues(pluginId)
     }));
 
-  public publishPlugins = () => {
-    pubsub.publish(ServerEvents.PLUGIN_COMMANDS_CHANGE, this.getCommands());
+  private publishMetadata = () => {
     pubsub.publish(
       ServerEvents.PLUGIN_METADATA_CHANGE,
       this.getActivePluginMetadata()
     );
+  };
+
+  public publishPlugins = () => {
+    pubsub.publish(ServerEvents.PLUGIN_COMMANDS_CHANGE, this.getCommands());
+    this.publishMetadata();
     pubsub.publish(
       ServerEvents.PLUGIN_COMPONENTS_CHANGE,
       this.getPluginIdsWithComponents()
@@ -552,6 +578,10 @@ class PluginManager {
         );
       }
     }
+
+    for (const pluginId of Array.from(this.loadErrors.keys())) {
+      this.setLoadError(pluginId, undefined);
+    }
   };
 
   public togglePlugin = async (pluginId: string, enabled: boolean) => {
@@ -571,8 +601,28 @@ class PluginManager {
       await this.unload(pluginId);
     }
 
+    if (!enabled) {
+      this.setLoadError(pluginId, undefined);
+    }
+
     if (!wasEnabled && enabled && !this.loadedPlugins.has(pluginId)) {
       await this.load(pluginId);
+    }
+  };
+
+  public getLoadErrorCount = () => this.loadErrors.size;
+
+  private setLoadError = (pluginId: string, error: string | undefined) => {
+    const hadError = this.loadErrors.has(pluginId);
+
+    if (error) {
+      this.loadErrors.set(pluginId, error);
+    } else {
+      this.loadErrors.delete(pluginId);
+    }
+
+    if (hadError !== !!error) {
+      pubsub.publish(ServerEvents.SERVER_ALERTS_CHANGE, null);
     }
   };
 
@@ -599,6 +649,8 @@ class PluginManager {
     pluginId: string,
     command: CommandDefinition<unknown>
   ) => {
+    assertValidCommandArgs(command.name, command.args);
+
     const existing = this.getCommandByName(command.name);
 
     if (existing && existing.pluginId !== pluginId) {
@@ -645,22 +697,45 @@ class PluginManager {
 
       await ensureDir(dataPath);
 
+      const tasks = new PluginTasks(scopedLogger);
+
+      this.stopTasks(pluginId);
+      this.tasks.set(pluginId, tasks);
+
+      this.endLifetime(pluginId);
+
+      const lifetime = new AbortController();
+
+      this.lifetimes.set(pluginId, lifetime);
+
       const ctx = createContext({
+        signal: lifetime.signal,
+        tasks: { register: tasks.register },
+        api: this.apiRegistry.create(pluginId, this.listPluginApis),
         pluginId,
         scopedLogger,
         pluginPath,
         dataPath,
         setUiEnabled: (enabled, requirements) =>
           this.setUiEnabled(pluginId, enabled, requirements),
-        registerAction: (action) =>
-          this.actionRegistry.register(
-            pluginId,
-            action as ActionDefinition<unknown>
-          ),
-        registerCommand: (command) =>
-          this.registerCommand(pluginId, command as CommandDefinition<unknown>),
-        // the manager stores definitions untyped, the sdk keys PluginSettings to
-        // the literal definitions the plugin passed in
+        registerPermissions: (definitions) =>
+          this.permissionRegistry.register(pluginId, definitions),
+        registerAction: (action) => {
+          this.permissionRegistry.validatePolicy(pluginId, action);
+
+          this.actionRegistry.register(pluginId, {
+            ...action
+          } as ActionDefinition<unknown>);
+        },
+        registerCommand: (command) => {
+          this.permissionRegistry.validatePolicy(pluginId, command);
+
+          this.registerCommand(pluginId, {
+            ...command
+          } as CommandDefinition<unknown>);
+        },
+        registerDirectMessageHandler: (handler) =>
+          this.registerDirectMessageHandler(pluginId, handler),
         registerSettings: ((definitions: TPluginSettingDefinition[]) =>
           this.settingsManager.register(
             pluginId,
@@ -682,14 +757,19 @@ class PluginManager {
           this.hooksManager.register('beforeProfileUpdate', pluginId, handler),
         registerBeforeChannelDelete: (handler) =>
           this.hooksManager.register('beforeChannelDelete', pluginId, handler),
-        registerHttpRoute: (method, routePath, handler, options) =>
+        registerBeforeMessageDelete: (handler) =>
+          this.hooksManager.register('beforeMessageDelete', pluginId, handler),
+        registerHttpRoute: (method, routePath, handler, options = {}) => {
+          this.permissionRegistry.validatePolicy(pluginId, options);
+
           this.httpRouteRegistry.register(
             pluginId,
             method,
             routePath,
             handler,
-            options
-          )
+            { ...options }
+          );
+        }
       });
 
       const moduleSpecifier = pathToFileURL(
@@ -730,7 +810,16 @@ class PluginManager {
 
       this.loadedPlugins.set(pluginId, mod);
       this.loadedManifests.set(pluginId, manifest);
-      this.loadErrors.delete(pluginId);
+
+      if (!this.isEnabled(pluginId)) {
+        await this.unload(pluginId);
+
+        return;
+      }
+
+      tasks.activate();
+      this.apiRegistry.activate(pluginId);
+      this.setLoadError(pluginId, undefined);
 
       this.pluginLogger.log(
         pluginId,
@@ -740,7 +829,7 @@ class PluginManager {
     } catch (error) {
       const errorMessage = getErrorMessage(error);
 
-      this.loadErrors.set(pluginId, errorMessage);
+      this.setLoadError(pluginId, errorMessage);
 
       this.pluginLogger.log(
         pluginId,
@@ -766,30 +855,52 @@ class PluginManager {
       `Upgrading from v${info.previousVersion} to v${info.version}`
     );
 
-    const upgradeCtx = createUpgradeContext({
-      pluginId,
-      scopedLogger: this.pluginLogger.createScopedLogger(pluginId),
-      pluginPath: getPluginPath(pluginId),
-      dataPath: getPluginDataPath(pluginId)
-    });
+    await withAbortableTimeout(
+      (signal) => {
+        const upgradeCtx = createUpgradeContext({
+          pluginId,
+          scopedLogger: this.pluginLogger.createScopedLogger(pluginId),
+          pluginPath: getPluginPath(pluginId),
+          dataPath: getPluginDataPath(pluginId),
+          signal
+        });
 
-    await withTimeout(
-      Promise.resolve().then(() => mod.onUpgrade?.(upgradeCtx, info)),
+        return mod.onUpgrade?.(upgradeCtx, info);
+      },
       LIFECYCLE_TIMEOUT_MS,
       `Plugin ${pluginId} onUpgrade exceeded timeout of ${LIFECYCLE_TIMEOUT_MS}ms`
     );
   };
 
+  private stopTasks = (pluginId: string) => {
+    const tasks = this.tasks.get(pluginId);
+
+    this.tasks.delete(pluginId);
+    tasks?.unload();
+  };
+
+  private endLifetime = (pluginId: string) => {
+    const lifetime = this.lifetimes.get(pluginId);
+
+    this.lifetimes.delete(pluginId);
+    lifetime?.abort(new Error(`Plugin '${pluginId}' unloaded.`));
+  };
+
   private forget = (pluginId: string) => {
+    this.endLifetime(pluginId);
+    this.stopTasks(pluginId);
+    this.apiRegistry.unload(pluginId);
     closePluginVoiceConsumers(pluginId);
     closePluginWebRtcTransports(pluginId);
     eventBus.unload(pluginId);
+    this.directMessageBus.unload(pluginId);
     this.commandRegistry.unload(pluginId);
     this.actionRegistry.unload(pluginId);
     this.settingsManager.unload(pluginId);
     this.hooksManager.unload(pluginId);
     this.httpRouteRegistry.unload(pluginId);
     this.pluginsWithUi.delete(pluginId);
+    this.permissionRegistry.unload(pluginId);
     this.componentRequirements.delete(pluginId);
     this.loadedManifests.delete(pluginId);
     this.loadedPlugins.delete(pluginId);
@@ -808,6 +919,12 @@ class PluginManager {
 
       return;
     }
+
+    // aborted before onUnload, so whatever it tears down has already been told
+    // to stop
+    this.endLifetime(pluginId);
+    this.stopTasks(pluginId);
+    this.apiRegistry.unload(pluginId);
 
     try {
       const unloadCtx = createUnloadContext({
@@ -832,7 +949,7 @@ class PluginManager {
     }
 
     this.forget(pluginId);
-    this.loadErrors.delete(pluginId);
+    this.setLoadError(pluginId, undefined);
     this.invalidateDynamicImportCache(pluginPath);
 
     logger.info(`Plugin unloaded: ${pluginId}`);
@@ -873,7 +990,7 @@ class PluginManager {
 
     // nothing on disk to attribute them to any more
     this.forget(pluginId);
-    this.loadErrors.delete(pluginId);
+    this.setLoadError(pluginId, undefined);
     this.pluginLogger.clear(pluginId);
 
     logger.debug(`Plugin removed: ${pluginId}`);

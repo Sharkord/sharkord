@@ -2,26 +2,63 @@ import type {
   TContractActions,
   TContractCommands,
   TContractPush,
+  TContractSettings,
   TContractUserData,
   TPluginActions,
+  TPluginAttachment,
+  TPluginBackground,
+  TPluginChannelPickerProps,
+  TPluginClientEvents,
+  TPluginClientReactionEvent,
   TPluginComponentsMapBySlotId,
+  TPluginComposer,
+  TPluginConfirmOptions,
+  TPluginContextMenus,
   TPluginContract,
+  TPluginDialog,
+  TPluginDialogOptions,
   TPluginHotkeyAction,
   TPluginHotkeyBinding,
   TPluginHotkeyPhase,
+  TPluginLinkPreview,
+  TPluginLinkPreviewProps,
+  TPluginLinkPreviews,
+  TPluginLinkRendererProps,
+  TPluginMenuItem,
+  TPluginMenuSlot,
   TPluginMessageComponentProps,
   TPluginMessageComponentsMap,
+  TPluginMessageRenderer,
+  TPluginMessageRenderers,
+  TPluginMessageTarget,
+  TPluginMultiPickerProps,
   TPluginNotification,
+  TPluginPageParams,
+  TPluginPageProps,
   TPluginPages,
+  TPluginPickerProps,
+  TPluginRolePickerProps,
+  TPluginSendOptions,
+  TPluginSinglePickerProps,
   TPluginStore,
   TPluginStoreState,
   TPluginTabs,
-  TPluginUserData
+  TPluginTextRendererProps,
+  TPluginToast,
+  TPluginToastOptions,
+  TPluginUserData,
+  TPluginUserPickerProps,
+  TUserSettingsTab
 } from '@sharkord/shared';
 // deep import: the barrel is tree shakeable now that the package declares
 // itself side effect free, and this does not rely on the bundler honouring it
 import { PluginCapabilityType } from '@sharkord/shared/src/plugins/capabilities';
-import { useSyncExternalStore } from 'react';
+import { ChannelType } from '@sharkord/shared/src/statics/channel-type';
+import {
+  ChannelPermission,
+  Permission
+} from '@sharkord/shared/src/statics/permissions';
+import { createElement, useSyncExternalStore } from 'react';
 import { createCallAction as bindCallAction } from './actions';
 
 declare global {
@@ -52,6 +89,12 @@ const actions: TPluginActions = store.actions;
 const createCallAction = <C extends TPluginContract>() =>
   bindCallAction<C>(actions);
 
+/** listens for live client events while the component is mounted. */
+const useClientEvent = <K extends keyof TPluginClientEvents>(
+  event: K,
+  handler: (data: TPluginClientEvents[K]) => void
+) => store.hooks.useClientEvent(event, handler);
+
 /**
  * Receives whatever your server sent through `ctx.push`. Pass the contract to
  * type the payload, or nothing to receive it as `unknown`.
@@ -66,6 +109,18 @@ const usePush = <C extends TPluginContract = TPluginContract>(
  */
 const useUserData = <C extends TPluginContract = TPluginContract>() =>
   store.hooks.useUserData() as TPluginUserData<TContractUserData<C>>;
+
+/**
+ * The settings you registered with `public: true`, with their defaults filled
+ * in, so there is nothing to wait for. Re-renders when an admin changes one.
+ * Pass the contract to type them.
+ */
+const useSettings = <C extends TPluginContract = TPluginContract>() =>
+  store.hooks.useSettings() as TContractSettings<C>;
+
+/** react to changes in the current user's access to a declared plugin permission */
+const usePermission = (key: string) =>
+  store.hooks.useCanUse(PluginCapabilityType.PERMISSION, key);
 
 /**
  * Whether the user may run one of this plugin's actions, so the UI can disable
@@ -87,13 +142,33 @@ const useCanUseCommand = <C extends TPluginContract = TPluginContract>(
   name: keyof TContractCommands<C> & string
 ) => store.hooks.useCanUse(PluginCapabilityType.COMMAND, name);
 
+/** reads and edits the draft in CHAT_ACTIONS or COMPOSER_ABOVE using the slot's IDs. */
+const useComposer = (channelId: number, parentMessageId?: number) =>
+  store.hooks.useComposer(channelId, parentMessageId);
+
 /**
- * The audio output the user picked in their device settings, for
- * `audio.setSinkId()`, so what you play comes out where the call does.
- * `undefined` means the system default: leave the sink alone then. The device
- * can be unplugged since it was picked, so catch a failing `setSinkId`.
+ * Opens, updates and closes a native dialog for this plugin, and asks for
+ * confirmation with `confirm`.
+ *
+ * ```ts
+ * const { confirm } = useDialog();
+ *
+ * if (!(await confirm({ title: 'Delete all entries?', variant: 'danger' }))) return;
+ * ```
  */
-const usePlaybackDeviceId = () => store.hooks.usePlaybackDeviceId();
+const useDialog = () => store.hooks.useDialog();
+
+/** shows, updates and dismisses in-app toasts belonging to this plugin. */
+const useToast = () => store.hooks.useToast();
+
+/** plays local sounds on the selected speaker at a volume from 0 to 100 (default 100). */
+const useAudio = (volume?: number) => store.hooks.useAudio(volume);
+
+/** controls the local call and reacts to individual playback volume changes. */
+const useVoiceControls = () => store.hooks.useVoiceControls();
+
+/** lists local audio devices and reacts to selection and hardware changes. */
+const useVoiceDevices = () => store.hooks.useVoiceDevices();
 
 /**
  * Registers an action the user can bind a key to, in Sharkord's Hotkeys
@@ -150,7 +225,8 @@ const useHotkeyBinding = (id: string): TPluginHotkeyBinding =>
  *
  * Nothing shows, without an error, when the user has not turned on plugin
  * notifications, when none of their roles may receive this plugin's
- * notifications, or when the plugin sent more than 5 in 5 seconds.
+ * notifications, or when the plugin has already shown five system notifications
+ * and new toasts combined in the last five seconds.
  */
 const useNotify = (): ((notification: TPluginNotification) => void) =>
   store.hooks.useNotify();
@@ -167,6 +243,28 @@ const useNotificationClick = (handler: (data: unknown) => void) =>
   store.hooks.useNotificationClick(handler);
 
 /**
+ * Sharkord's own searchable pickers. They list what the signed-in user can
+ * see, keep up with the store and follow the theme. A single picker hands
+ * `onChange` an id or `null` for none, `multiple` hands it a list.
+ *
+ * ```tsx
+ * <ChannelPicker value={channelId} onChange={setChannelId} />
+ * <RolePicker multiple value={roleIds} onChange={setRoleIds} />
+ * ```
+ *
+ * `filter` narrows the list and gets the whole user, channel or role. Only
+ * valid inside a component Sharkord renders, like the hooks.
+ */
+const UserPicker = (props: TPluginUserPickerProps) =>
+  createElement(store.components.UserPicker, props);
+
+const ChannelPicker = (props: TPluginChannelPickerProps) =>
+  createElement(store.components.ChannelPicker, props);
+
+const RolePicker = (props: TPluginRolePickerProps) =>
+  createElement(store.components.RolePicker, props);
+
+/**
  * Reads a slice of Sharkord's state and re-renders when it changes.
  *
  * The selector must return a stable reference for unchanged state: reading a
@@ -176,29 +274,103 @@ const useNotificationClick = (handler: (data: unknown) => void) =>
 const useStoreSelector = <T>(selector: (state: TPluginStoreState) => T): T =>
   useSyncExternalStore(store.subscribe, () => selector(store.getState()));
 
+/** checks a visible channel's permissions as they change. global permissions still apply. */
+const useChannelPermission = (
+  channelId: number | undefined,
+  permission: ChannelPermission
+) =>
+  useStoreSelector((state) => {
+    if (channelId === undefined) return false;
+
+    const permissions = state.channelPermissions?.[channelId];
+
+    return permissions?.includes(permission) ?? false;
+  });
+
+export type {
+  TJoinedMessage,
+  TMessagesCursor,
+  TPluginAudio,
+  TPluginMessagePage,
+  TPluginMessagePageOptions,
+  TPluginVoiceControls,
+  TPluginVoiceDevice,
+  TPluginVoiceDevices,
+  TSearchResultFile,
+  TSearchResultMessage,
+  TSearchResults
+} from '@sharkord/shared';
+
 export {
   actions,
+  ChannelPermission,
+  ChannelPicker,
+  ChannelType,
   createCallAction,
+  Permission,
+  RolePicker,
+  useAudio,
   useCanUseAction,
   useCanUseCommand,
+  useChannelPermission,
+  useClientEvent,
+  useComposer,
+  useDialog,
   useHotkey,
   useHotkeyBinding,
   useNotificationClick,
   useNotify,
-  usePlaybackDeviceId,
+  usePermission,
   usePush,
+  UserPicker,
+  useSettings,
   useStoreSelector,
-  useUserData
+  useToast,
+  useUserData,
+  useVoiceControls,
+  useVoiceDevices
 };
+
 export type {
+  TPluginAttachment,
+  TPluginBackground,
+  TPluginChannelPickerProps,
+  TPluginClientEvents,
+  TPluginClientReactionEvent,
   TPluginComponentsMapBySlotId,
+  TPluginComposer,
+  TPluginConfirmOptions,
+  TPluginContextMenus,
+  TPluginDialog,
+  TPluginDialogOptions,
   TPluginHotkeyAction,
   TPluginHotkeyBinding,
   TPluginHotkeyPhase,
+  TPluginLinkPreview,
+  TPluginLinkPreviewProps,
+  TPluginLinkPreviews,
+  TPluginLinkRendererProps,
+  TPluginMenuItem,
+  TPluginMenuSlot,
   TPluginMessageComponentProps,
   TPluginMessageComponentsMap,
+  TPluginMessageRenderer,
+  TPluginMessageRenderers,
+  TPluginMessageTarget,
+  TPluginMultiPickerProps,
   TPluginNotification,
+  TPluginPageParams,
+  TPluginPageProps,
   TPluginPages,
+  TPluginPickerProps,
+  TPluginRolePickerProps,
+  TPluginSendOptions,
+  TPluginSinglePickerProps,
   TPluginStoreState,
-  TPluginTabs
+  TPluginTabs,
+  TPluginTextRendererProps,
+  TPluginToast,
+  TPluginToastOptions,
+  TPluginUserPickerProps,
+  TUserSettingsTab
 };

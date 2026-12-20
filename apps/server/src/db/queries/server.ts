@@ -49,11 +49,13 @@ const getPublicSettings: () => Promise<TPublicServerSettings> = async () => {
     storageSpaceQuotaByUser: settings.storageSpaceQuotaByUser,
     storageOverflowAction: settings.storageOverflowAction,
     enablePlugins: settings.enablePlugins,
+    enableLinkPreviews: settings.enableLinkPreviews,
     webRtcSimulcastEnabled: settings.webRtcSimulcastEnabled,
     webRtcMaxBitrate: config.webRtc.maxBitrate,
     enableSearch: settings.enableSearch,
     showWelcomeDialog: settings.showWelcomeDialog,
-    storageSignedUrlsEnabled: settings.storageSignedUrlsEnabled
+    storageSignedUrlsEnabled: settings.storageSignedUrlsEnabled,
+    allowRecoveryCodes: settings.allowRecoveryCodes
   };
 
   return publicSettings;

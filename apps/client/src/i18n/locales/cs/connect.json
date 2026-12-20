@@ -25,5 +25,18 @@
   },
   "loggingInAutomatically": "Automaticky se připojuji...",
   "loadingApp": "Načítám Sharkord",
-  "loadingPlugins": "Načítám rozšíření"
+  "loadingPlugins": "Načítám rozšíření",
+  "forgotPasswordLink": "Zapomněli jste heslo?",
+  "forgotPasswordTitle": "Obnovení hesla",
+  "forgotPasswordDesc": "Zadejte svůj obnovovací kód nebo resetovací kód od správce serveru a zvolte nové heslo.",
+  "recoveryCodeLabel": "Obnovovací kód",
+  "newPasswordLabel": "Nové heslo",
+  "confirmNewPasswordLabel": "Potvrďte nové heslo",
+  "passwordsDoNotMatch": "Hesla se neshodují",
+  "invalidRecoveryCode": "Neplatná identita nebo obnovovací kód",
+  "resetPasswordBtn": "Obnovit heslo",
+  "backToLoginBtn": "Zpět na přihlášení",
+  "saveRecoveryCodeTitle": "Uložte si obnovovací kód",
+  "saveRecoveryCodeDesc": "Pokud zapomenete heslo, tímto kódem si nastavíte nové. Zobrazí se pouze jednou, proto si jej uložte na bezpečné místo.",
+  "savedRecoveryCodeBtn": "Uložil(a) jsem si ho"
 }

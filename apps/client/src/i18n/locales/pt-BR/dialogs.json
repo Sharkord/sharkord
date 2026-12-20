@@ -96,6 +96,17 @@
   "pluginInstallDocsNote": "Para mais detalhes, leia a documentação em:",
   "pluginInstallConfirmBtn": "Instalar Plugin",
   "pluginInstallConfirmCountdown": "Aguarde ({{seconds}}s)",
+  "pluginVersionsTitle": "Versões de {{name}}",
+  "pluginVersionsDesc": "Escolha a versão a instalar. Versões feitas para outro SDK não funcionam neste servidor.",
+  "pluginVersionLatest": "Mais recente",
+  "pluginVersionInstalled": "Instalada",
+  "pluginDowngradeTitle": "Versão anterior",
+  "pluginDowngradeDesc": "Esta versão é anterior à instalada e pode não ter correções ou recursos dos quais você depende.",
+  "pluginMajorDowngradeTitle": "Retorno a uma versão principal anterior",
+  "pluginMajorDowngradeDesc": "Voltar a uma versão principal anterior não é recomendado. Versões mais recentes podem ter migrado os dados do plugin, e a versão anterior pode não conseguir lê-los ou parar de funcionar. Faça backup dos dados do plugin antes de continuar.",
+  "pluginAcceptRisk": "Entendo o risco",
+  "pluginVersionInstallBtn": "Instalar v{{version}}",
+  "pluginVersionPick": "Selecione uma versão",
   "searchTruncated": "Mostrando apenas as correspondências mais recentes. Refine sua busca para restringi-la.",
   "screenShareTitle": "Compartilhar a tela",
   "screenShareMessage": "Em seguida você vai escolher a tela ou janela para compartilhar.",
@@ -152,5 +163,7 @@
   "serverWizardMediaProxyDisable": "A mídia incorporada carrega direto do site original, que pode ver o endereço IP de todos que a visualizam.",
   "serverWizardDoneTitle": "{{serverName}} está pronto!",
   "serverWizardDoneDesc": "Bem-vindo ao Sharkord. Seu servidor está configurado, convide seus amigos e aproveite!",
-  "serverWizardDoneButton": "Vamos lá"
+  "serverWizardDoneButton": "Vamos lá",
+  "resetCodeTitle": "Código de redefinição de senha",
+  "resetCodeDesc": "Compartilhe este código em particular com {{name}}. Ele poderá usá-lo uma vez em \"Esqueceu a senha?\" na tela de login até {{time}}."
 }

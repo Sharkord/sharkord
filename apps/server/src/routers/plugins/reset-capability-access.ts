@@ -1,7 +1,7 @@
 import {
   ActivityLogType,
+  CONFIGURABLE_PLUGIN_CAPABILITIES,
   Permission,
-  PluginCapabilityType,
   zPluginId
 } from '@sharkord/shared';
 import z from 'zod';
@@ -15,7 +15,7 @@ const resetCapabilityAccessRoute = protectedProcedure
   .input(
     z.object({
       pluginId: zPluginId,
-      type: z.enum(PluginCapabilityType),
+      type: z.enum(CONFIGURABLE_PLUGIN_CAPABILITIES),
       name: z.string().min(1).max(100)
     })
   )

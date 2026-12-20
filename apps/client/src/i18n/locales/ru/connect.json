@@ -25,5 +25,18 @@
   },
   "loggingInAutomatically": "Автоматический вход...",
   "loadingApp": "Загрузка Sharkord",
-  "loadingPlugins": "Загрузка плагинов"
+  "loadingPlugins": "Загрузка плагинов",
+  "forgotPasswordLink": "Забыли пароль?",
+  "forgotPasswordTitle": "Сброс пароля",
+  "forgotPasswordDesc": "Введите код восстановления или код сброса от администратора сервера и задайте новый пароль.",
+  "recoveryCodeLabel": "Код восстановления",
+  "newPasswordLabel": "Новый пароль",
+  "confirmNewPasswordLabel": "Подтвердите новый пароль",
+  "passwordsDoNotMatch": "Пароли не совпадают",
+  "invalidRecoveryCode": "Неверная идентичность или код восстановления",
+  "resetPasswordBtn": "Сбросить пароль",
+  "backToLoginBtn": "Вернуться ко входу",
+  "saveRecoveryCodeTitle": "Сохраните код восстановления",
+  "saveRecoveryCodeDesc": "Если вы забудете пароль, этот код позволит задать новый. Он показывается только один раз, поэтому сохраните его в надёжном месте.",
+  "savedRecoveryCodeBtn": "Я сохранил(а) код"
 }

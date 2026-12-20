@@ -1,6 +1,5 @@
+import { ChannelPicker, RolePicker } from '@/components/pickers';
 import { useSettingsForm } from '@/components/server-screens/settings-shell/use-settings-form';
-import { useReferenceableChannels } from '@/features/server/hooks';
-import { useRoles } from '@/features/server/roles/hooks';
 import { getTRPCClient } from '@/lib/trpc';
 import {
   isMultipleSetting,
@@ -8,9 +7,9 @@ import {
   type TPluginSettingDefinition
 } from '@sharkord/shared';
 import {
+  Combobox,
   Group,
   Input,
-  MultiSelect,
   Select,
   SelectContent,
   SelectItem,
@@ -19,7 +18,7 @@ import {
   SettingsSection,
   Switch,
   Textarea,
-  type TMultiSelectOption
+  type TComboboxOption
 } from '@sharkord/ui';
 import { memo, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -29,34 +28,28 @@ type TPluginSettingValues = Record<string, unknown>;
 type TOptionsFieldProps = {
   definition: TPluginSettingDefinition;
   value: unknown;
-  options: readonly TMultiSelectOption[];
+  options: readonly TComboboxOption[];
   onChange: (key: string, value: unknown) => void;
 };
 
 type TFieldProps = Omit<TOptionsFieldProps, 'options'>;
 
-const EMPTY_OPTIONS: TMultiSelectOption[] = [];
-const NONE_VALUE = '0';
+const EMPTY_OPTIONS: TComboboxOption[] = [];
 
 const OptionsField = memo(
   ({ definition, value, options, onChange }: TOptionsFieldProps) => {
     const { t } = useTranslation('settings');
-    const isReference = isReferenceSetting(definition);
+    const { t: tCommon } = useTranslation('common');
     const noneLabel = definition.noneLabel || t('settingNoneOption');
 
-    const parse = useCallback(
-      (raw: string) => (isReference ? Number(raw) : raw),
-      [isReference]
-    );
-
     const handleSelect = useCallback(
-      (selected: string) => onChange(definition.key, parse(selected)),
-      [onChange, definition.key, parse]
+      (selected: string) => onChange(definition.key, selected),
+      [onChange, definition.key]
     );
 
     const handleMultiChange = useCallback(
-      (selected: string[]) => onChange(definition.key, selected.map(parse)),
-      [onChange, definition.key, parse]
+      (selected: string[]) => onChange(definition.key, selected),
+      [onChange, definition.key]
     );
 
     const selected = useMemo(
@@ -64,39 +57,28 @@ const OptionsField = memo(
       [value]
     );
 
-    const singleOptions = useMemo(
-      () =>
-        isReference
-          ? [{ value: NONE_VALUE, label: noneLabel }, ...options]
-          : options,
-      [isReference, options, noneLabel]
-    );
-
     if (isMultipleSetting(definition)) {
       return (
-        <MultiSelect
+        <Combobox
+          multiple
           className="max-w-xs"
           options={options}
           value={selected}
           onChange={handleMultiChange}
           placeholder={noneLabel}
+          searchPlaceholder={tCommon('pickerSearch')}
+          emptyLabel={tCommon('pickerEmpty')}
         />
       );
     }
 
-    let singleValue = String(value ?? '');
-
-    if (isReference && !value) {
-      singleValue = NONE_VALUE;
-    }
-
     return (
-      <Select value={singleValue} onValueChange={handleSelect}>
+      <Select value={String(value ?? '')} onValueChange={handleSelect}>
         <SelectTrigger className="max-w-xs">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {singleOptions.map((option) => (
+          {options.map((option) => (
             <SelectItem key={option.value} value={option.value}>
               {option.label}
             </SelectItem>
@@ -107,30 +89,41 @@ const OptionsField = memo(
   }
 );
 
-const ChannelField = memo((props: TFieldProps) => {
-  const channels = useReferenceableChannels();
+const ReferenceField = memo(({ definition, value, onChange }: TFieldProps) => {
+  const { t } = useTranslation('settings');
+  const placeholder = definition.noneLabel || t('settingNoneOption');
+  const Picker = definition.type === 'role' ? RolePicker : ChannelPicker;
 
-  const options = useMemo(
-    () =>
-      channels.map((channel) => ({
-        value: String(channel.id),
-        label: channel.name
-      })),
-    [channels]
+  const handleSingle = useCallback(
+    (id: number | null) => onChange(definition.key, id ?? 0),
+    [onChange, definition.key]
   );
 
-  return <OptionsField {...props} options={options} />;
-});
-
-const RoleField = memo((props: TFieldProps) => {
-  const roles = useRoles();
-
-  const options = useMemo(
-    () => roles.map((role) => ({ value: String(role.id), label: role.name })),
-    [roles]
+  const handleMultiple = useCallback(
+    (ids: number[]) => onChange(definition.key, ids),
+    [onChange, definition.key]
   );
 
-  return <OptionsField {...props} options={options} />;
+  if (isMultipleSetting(definition)) {
+    return (
+      <Picker
+        multiple
+        className="max-w-xs"
+        placeholder={placeholder}
+        value={Array.isArray(value) ? value.map(Number) : []}
+        onChange={handleMultiple}
+      />
+    );
+  }
+
+  return (
+    <Picker
+      className="max-w-xs"
+      placeholder={placeholder}
+      value={Number(value) || null}
+      onChange={handleSingle}
+    />
+  );
 });
 
 type TSettingFieldProps = {
@@ -203,17 +196,13 @@ const SettingField = memo(
           onChange={onChange}
         />
       );
-    } else if (definition.type === 'channel') {
+    } else if (isReferenceSetting(definition)) {
       field = (
-        <ChannelField
+        <ReferenceField
           definition={definition}
           value={value}
           onChange={onChange}
         />
-      );
-    } else if (definition.type === 'role') {
-      field = (
-        <RoleField definition={definition} value={value} onChange={onChange} />
       );
     }
 

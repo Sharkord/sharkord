@@ -1,9 +1,9 @@
 import { getTRPCClient } from '@/lib/trpc';
-import { getTrpcError } from '@sharkord/shared';
+import { getTrpcError, type TSearchResults } from '@sharkord/shared';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import type { TSearchResults, TUnifiedSearchResult } from './types';
+import type { TUnifiedSearchResult } from './types';
 
 const EMPTY_RESULTS: TSearchResults = {
   messages: [],

@@ -3,12 +3,12 @@ import { MessageRenderer } from '@/components/channel-view/text/renderer';
 import { MessageAuthorAvatar } from '@/components/message-author-avatar';
 import { RelativeTime } from '@/components/relative-time';
 import type { TMessageJumpToTarget } from '@/types';
+import type { TSearchResultMessage } from '@sharkord/shared';
 import { TestId } from '@sharkord/shared';
 import { IconButton, Tooltip } from '@sharkord/ui';
 import { ArrowRight, Hash } from 'lucide-react';
 import { memo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TSearchResultMessage } from './types';
 
 type TSearchResultMessageCardProps = {
   message: TSearchResultMessage;

@@ -12,6 +12,7 @@ import {
   asc,
   desc,
   eq,
+  gt,
   gte,
   inArray,
   lt,
@@ -91,9 +92,11 @@ const joinMessagesWithRelations = async (
   } = settings;
 
   const getMetadata = (metadata: TMessage['metadata']) => {
-    if (!enableLinkPreviews) return null;
+    if (!enableLinkPreviews || !metadata) return null;
 
-    return storageMediaProxyEnabled ? proxyMessageMetadata(metadata) : metadata;
+    const entries = metadata.filter(Boolean);
+
+    return storageMediaProxyEnabled ? proxyMessageMetadata(entries) : entries;
   };
 
   const [fileRows, reactionRows, replyToMap] = await Promise.all([
@@ -236,6 +239,18 @@ const getReaction = async (
     )
     .get();
 
+const olderThanCursor = (cursor: TMessagesCursor) =>
+  or(
+    lt(messages.createdAt, cursor.createdAt),
+    and(eq(messages.createdAt, cursor.createdAt), lt(messages.id, cursor.id))
+  );
+
+const newerThanCursor = (cursor: TMessagesCursor) =>
+  or(
+    gt(messages.createdAt, cursor.createdAt),
+    and(eq(messages.createdAt, cursor.createdAt), gt(messages.id, cursor.id))
+  );
+
 const JUMP_CONTEXT_LIMIT = 20;
 
 type TMessagesPageOptions = {
@@ -309,20 +324,7 @@ const getMessagesPage = async ({
     rows = await db
       .select()
       .from(messages)
-      .where(
-        cursor
-          ? and(
-              where,
-              or(
-                lt(messages.createdAt, cursor.createdAt),
-                and(
-                  eq(messages.createdAt, cursor.createdAt),
-                  lt(messages.id, cursor.id)
-                )
-              )
-            )
-          : where
-      )
+      .where(cursor ? and(where, olderThanCursor(cursor)) : where)
       .orderBy(desc(messages.createdAt), desc(messages.id))
       .limit(limit + 1);
 
@@ -353,5 +355,7 @@ export {
   getMessagesPage,
   getNonDirectMessagesFromUserId,
   getReaction,
-  joinMessagesWithRelations
+  joinMessagesWithRelations,
+  newerThanCursor,
+  olderThanCursor
 };

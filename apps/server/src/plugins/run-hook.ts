@@ -1,5 +1,6 @@
 import { getErrorMessage, type TPluginHookResult } from '@sharkord/shared';
 import { TRPCError } from '@trpc/server';
+import { isDirectMessagePayload } from './is-direct-message-payload';
 import { pluginLogger } from './plugin-logger';
 
 // a reject reason is written by a plugin and shown to a user, so it is capped
@@ -26,6 +27,9 @@ const runHook = async <TPayload extends object, TUpdate extends object>({
     throw new TRPCError({ code: 'BAD_REQUEST', message });
   }
 }: TRunHookOptions<TPayload, TUpdate>): Promise<TPayload> => {
+  if (entries.length === 0) return payload;
+  if (await isDirectMessagePayload(payload)) return payload;
+
   let current = payload;
 
   for (const { pluginId, handlers } of entries) {

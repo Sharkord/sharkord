@@ -11,7 +11,7 @@ test.describe('Connect Screen', () => {
     await expect(logo).toBeVisible();
 
     await expect(page.getByText('Identity')).toBeVisible();
-    await expect(page.getByText('Password')).toBeVisible();
+    await expect(page.getByText('Password', { exact: true })).toBeVisible();
 
     const identityInput = page.getByTestId(TestId.CONNECT_IDENTITY_INPUT);
     const passwordInput = page.getByTestId(TestId.CONNECT_PASSWORD_INPUT);

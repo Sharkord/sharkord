@@ -1,4 +1,8 @@
+import { RoleDot } from '@/components/pickers';
+import { useChannelById } from '@/features/server/channels/hooks';
 import { usePluginMetadata } from '@/features/server/plugins/hooks';
+import { useRoleById } from '@/features/server/roles/hooks';
+import { useUserById } from '@/features/server/users/hooks';
 import { type TParsedDomCommand } from '@sharkord/shared';
 import {
   CheckCircle2,
@@ -8,8 +12,9 @@ import {
   Terminal,
   XCircle
 } from 'lucide-react';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useContext, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CommandResultContext } from './command-context';
 import { OverrideLayout } from './layout';
 
 type TCommandOverrideProps = {
@@ -22,7 +27,102 @@ const formatValue = (value: unknown): string =>
 const isFilled = (value: unknown) =>
   value !== undefined && value !== null && value !== '';
 
-const CommandOverride = memo(({ command }: TCommandOverrideProps) => {
+type TArgValueProps = {
+  value: string;
+};
+
+const UserArgValue = memo(({ value }: TArgValueProps) => {
+  const user = useUserById(Number(value));
+
+  return <>{user ? `@${user.name}` : value}</>;
+});
+
+const ChannelArgValue = memo(({ value }: TArgValueProps) => {
+  const channel = useChannelById(Number(value));
+
+  return <>{channel ? `#${channel.name}` : value}</>;
+});
+
+const RoleArgValue = memo(({ value }: TArgValueProps) => {
+  const role = useRoleById(Number(value));
+
+  if (!role) return <>{value}</>;
+
+  return (
+    <span className="inline-flex items-center gap-1">
+      <RoleDot color={role.color} />
+      {role.name}
+    </span>
+  );
+});
+
+const PICKED_VALUE_COMPONENTS = {
+  user: UserArgValue,
+  channel: ChannelArgValue,
+  role: RoleArgValue
+};
+
+const ArgValue = memo(({ arg }: { arg: TParsedDomCommand['args'][number] }) => {
+  if (arg.type) {
+    const PickedValue = PICKED_VALUE_COMPONENTS[arg.type];
+
+    return <PickedValue value={formatValue(arg.value)} />;
+  }
+
+  return <>{formatValue(arg.value)}</>;
+});
+
+type TCommandStatusIconProps = {
+  status: TParsedDomCommand['status'];
+};
+
+const CommandStatusIcon = memo(({ status }: TCommandStatusIconProps) => {
+  if (status === 'completed') {
+    return <CheckCircle2 className="size-3 text-green-500" />;
+  }
+
+  if (status === 'failed') {
+    return <XCircle className="size-3 text-red-500" />;
+  }
+
+  return <Loader2 className="size-3 animate-spin text-muted-foreground" />;
+});
+
+const CommandHeader = memo(({ command }: TCommandOverrideProps) => {
+  const filledArgs = useMemo(
+    () => command.args.filter((arg) => isFilled(arg.value)),
+    [command.args]
+  );
+
+  return (
+    <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+      {command.logo ? (
+        <img
+          src={command.logo}
+          alt=""
+          className="size-4 shrink-0 rounded-sm object-cover"
+        />
+      ) : (
+        <Terminal className="size-3.5 shrink-0 text-primary" />
+      )}
+      <span className="shrink-0 font-semibold text-foreground">
+        /{command.commandName}
+      </span>
+      {filledArgs.map((arg) => (
+        <span key={arg.name} className="truncate" title={arg.name}>
+          <ArgValue arg={arg} />
+        </span>
+      ))}
+      {command.status !== 'completed' && (
+        <span className="shrink-0" title={command.response}>
+          <CommandStatusIcon status={command.status} />
+        </span>
+      )}
+    </div>
+  );
+});
+
+const CommandCard = memo(({ command }: TCommandOverrideProps) => {
   const { t } = useTranslation('common');
   const [isExpanded, setIsExpanded] = useState(false);
   const pluginMetadata = usePluginMetadata(command.pluginId);
@@ -36,20 +136,6 @@ const CommandOverride = memo(({ command }: TCommandOverrideProps) => {
     () => setIsExpanded((expanded) => !expanded),
     []
   );
-
-  const getStatusIcon = useCallback(() => {
-    switch (command.status) {
-      case 'completed':
-        return <CheckCircle2 className="size-3 text-green-500" />;
-      case 'failed':
-        return <XCircle className="size-3 text-red-500" />;
-      case 'pending':
-      default:
-        return (
-          <Loader2 className="size-3 animate-spin text-muted-foreground" />
-        );
-    }
-  }, [command.status]);
 
   const getStatusText = useCallback(() => {
     switch (command.status) {
@@ -84,7 +170,7 @@ const CommandOverride = memo(({ command }: TCommandOverrideProps) => {
               {command.commandName}
             </span>
             <div className="flex items-center gap-1.5">
-              {getStatusIcon()}
+              <CommandStatusIcon status={command.status} />
               <span className="text-xs font-medium text-muted-foreground">
                 {getStatusText()}
               </span>
@@ -103,7 +189,7 @@ const CommandOverride = memo(({ command }: TCommandOverrideProps) => {
                     {arg.name}:
                   </span>
                   <span className="truncate font-mono text-xs text-foreground">
-                    {formatValue(arg.value)}
+                    <ArgValue arg={arg} />
                   </span>
                 </div>
               ))}
@@ -139,6 +225,16 @@ const CommandOverride = memo(({ command }: TCommandOverrideProps) => {
       </div>
     </OverrideLayout>
   );
+});
+
+const CommandOverride = memo(({ command }: TCommandOverrideProps) => {
+  const showsResult = useContext(CommandResultContext);
+
+  if (showsResult || command.status === 'pending') {
+    return <CommandHeader command={command} />;
+  }
+
+  return <CommandCard command={command} />;
 });
 
 export { CommandOverride };

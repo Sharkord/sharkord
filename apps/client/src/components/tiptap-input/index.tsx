@@ -4,7 +4,7 @@ import { useReferenceableChannels } from '@/features/server/hooks';
 import { useRoles } from '@/features/server/roles/hooks';
 import { useFilteredUsers } from '@/features/server/users/hooks';
 import { TestId, type TCommandInfo } from '@sharkord/shared';
-import { isNodeEmpty } from '@tiptap/core';
+import { isNodeEmpty, type Editor } from '@tiptap/core';
 import { gitHubEmojis } from '@tiptap/extension-emoji';
 import Link from '@tiptap/extension-link';
 import { EditorContent, useEditor } from '@tiptap/react';
@@ -59,6 +59,7 @@ type TTiptapInputProps = {
   onArrowUp?: () => void;
   onTyping?: () => void;
   commands?: TCommandInfo[];
+  editorRef?: Ref<Editor | null>;
   ref?: Ref<TTiptapInputHandle>;
 };
 
@@ -74,6 +75,7 @@ const TiptapInput = memo(
     disabled,
     readOnly,
     commands,
+    editorRef,
     ref
   }: TTiptapInputProps) => {
     const readOnlyRef = useRef(readOnly);
@@ -248,6 +250,10 @@ const TiptapInput = memo(
         editor?.chain().focus().setEmoji(emoji.shortcodes[0]).run();
       }
     };
+
+    const editableRef = disabled || readOnly ? null : editorRef;
+
+    useImperativeHandle(editableRef, () => editor, [editor]);
 
     useImperativeHandle(ref, () => ({
       insertEmoji: handleEmojiSelect,

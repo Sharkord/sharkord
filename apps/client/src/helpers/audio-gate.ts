@@ -5,6 +5,8 @@ const MICROPHONE_GATE_CLOSE_HOLD_MS = 100;
 const MICROPHONE_TEST_LEVEL_SAMPLE_INTERVAL_MS = 20;
 const MICROPHONE_NOISE_GATE_WORKLET_NAME = 'sharkord-noise-gate';
 const MICROPHONE_AUDIO_METER_WORKLET_NAME = 'sharkord-audio-meter';
+const AUDIO_BITRATES_KBPS = [64, 96, 128, 192, 256, 320];
+const DEFAULT_AUDIO_BITRATE_KBPS = 128;
 
 const clampMicrophoneDecibels = (decibels: number) =>
   Math.max(
@@ -18,6 +20,8 @@ const microphoneDecibelsToPercent = (decibels: number) =>
   100;
 
 export {
+  AUDIO_BITRATES_KBPS,
+  DEFAULT_AUDIO_BITRATE_KBPS,
   MICROPHONE_AUDIO_METER_WORKLET_NAME,
   MICROPHONE_GATE_CLOSE_HOLD_MS,
   MICROPHONE_GATE_DEFAULT_THRESHOLD_DB,

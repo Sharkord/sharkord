@@ -1,6 +1,7 @@
 import type { IRootState } from '@/features/store';
 import {
   OWNER_ROLE_ID,
+  Permission,
   PluginCapabilityType,
   PluginSlot,
   type TPluginCapabilityAccessRule,
@@ -8,7 +9,11 @@ import {
   type TPluginMetadata
 } from '@sharkord/shared';
 import { describe, expect, test } from 'bun:test';
-import { userSettingsPluginsSelector } from '../selectors';
+import {
+  activeLinkPreviewsSelector,
+  activeMessageRenderersSelector,
+  userSettingsPluginsSelector
+} from '../selectors';
 
 const Component = () => null;
 
@@ -18,7 +23,9 @@ const METADATA: TPluginMetadata[] = [
     name: 'Plugin A',
     description: 'first',
     version: '1.0.0',
-    avatarUrl: 'https://example.com/a.png'
+    avatarUrl: 'https://example.com/a.png',
+    directMessages: false,
+    settings: {}
   }
 ];
 
@@ -26,21 +33,28 @@ type TStateOptions = {
   components?: TPluginComponentsMap;
   access?: TPluginCapabilityAccessRule[];
   roleIds?: number[];
+  enableLinkPreviews?: boolean;
 };
 
 const stateWith = ({
   components = {},
   access = [],
+  enableLinkPreviews = true,
   roleIds = [2]
 }: TStateOptions) =>
   ({
     server: {
+      publicSettings: { enableLinkPreviews },
       pluginComponents: components,
       pluginsMetadata: METADATA,
       pluginCapabilityAccess: access,
       ownUserId: 1,
       users: [{ id: 1, roleIds }],
-      roles: [{ id: 2 }, { id: 9 }, { id: OWNER_ROLE_ID }]
+      roles: [
+        { id: 2, permissions: [Permission.USE_PLUGINS] },
+        { id: 9, permissions: [] },
+        { id: OWNER_ROLE_ID }
+      ]
     }
   }) as unknown as IRootState;
 
@@ -83,6 +97,7 @@ describe('userSettingsPluginsSelector', () => {
             pluginId: 'plugin-a',
             type: PluginCapabilityType.COMPONENT,
             name: PluginSlot.USER_SETTINGS,
+            public: false,
             roleIds: [9]
           }
         ]
@@ -101,6 +116,7 @@ describe('userSettingsPluginsSelector', () => {
             pluginId: 'plugin-a',
             type: PluginCapabilityType.COMPONENT,
             name: PluginSlot.USER_SETTINGS,
+            public: false,
             roleIds: [2]
           }
         ]
@@ -110,7 +126,7 @@ describe('userSettingsPluginsSelector', () => {
     expect(plugins).toHaveLength(1);
   });
 
-  test('should never hide an entry from the owner', () => {
+  test('should show an entry granted by another role the owner holds', () => {
     const plugins = userSettingsPluginsSelector(
       stateWith({
         components: withUserSettings,
@@ -119,10 +135,11 @@ describe('userSettingsPluginsSelector', () => {
             pluginId: 'plugin-a',
             type: PluginCapabilityType.COMPONENT,
             name: PluginSlot.USER_SETTINGS,
+            public: false,
             roleIds: [9]
           }
         ],
-        roleIds: [OWNER_ROLE_ID]
+        roleIds: [OWNER_ROLE_ID, 9]
       })
     );
 
@@ -148,4 +165,73 @@ describe('userSettingsPluginsSelector', () => {
       userSettingsPluginsSelector(stateWith({ components: {} }))
     );
   });
+});
+
+describe('inline message renderer access', () => {
+  const renderer = {
+    id: 'key',
+    type: 'text' as const,
+    pattern: /ABC/g,
+    component: Component
+  };
+  const components = {
+    'plugin-a': { [PluginSlot.MESSAGE_RENDERER]: [renderer] },
+    'plugin-b': { [PluginSlot.MESSAGE_RENDERER]: [renderer] }
+  };
+
+  test('requires use plugins even for an unrestricted renderer', () => {
+    const state = stateWith({ components, roleIds: [9] });
+
+    expect(activeMessageRenderersSelector(state)).toEqual([]);
+  });
+
+  test('filters restricted renderers without creating user settings entries', () => {
+    const state = stateWith({
+      components,
+      access: [
+        {
+          pluginId: 'plugin-a',
+          type: PluginCapabilityType.COMPONENT,
+          name: PluginSlot.MESSAGE_RENDERER,
+          public: false,
+          roleIds: [9]
+        }
+      ]
+    });
+
+    expect(activeMessageRenderersSelector(state)).toEqual([
+      { pluginId: 'plugin-b', renderers: [renderer] }
+    ]);
+    expect(userSettingsPluginsSelector(state)).toEqual([]);
+  });
+});
+
+test('link previews require server previews, plugin access and their own slot grant', () => {
+  const provider = { id: 'docs', matches: () => true, component: Component };
+  const components = { docs: { [PluginSlot.LINK_PREVIEW]: [provider] } };
+  const restricted = stateWith({
+    components,
+    access: [
+      {
+        pluginId: 'docs',
+        type: PluginCapabilityType.COMPONENT,
+        name: PluginSlot.LINK_PREVIEW,
+        public: false,
+        roleIds: [9]
+      }
+    ]
+  });
+
+  expect(activeLinkPreviewsSelector(restricted)).toEqual([]);
+  expect(
+    activeLinkPreviewsSelector(stateWith({ components, roleIds: [9] }))
+  ).toEqual([]);
+  expect(
+    activeLinkPreviewsSelector(
+      stateWith({ components, enableLinkPreviews: false })
+    )
+  ).toBeUndefined();
+  expect(activeLinkPreviewsSelector(stateWith({ components }))).toEqual([
+    { pluginId: 'docs', renderers: [provider] }
+  ]);
 });

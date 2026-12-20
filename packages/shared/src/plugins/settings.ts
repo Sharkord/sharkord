@@ -55,6 +55,11 @@ export type TPluginSettingDefinition = {
   multiple?: boolean;
   /** what an empty `channel`, `role` or `multiple` picker shows, defaults to "None" */
   noneLabel?: string;
+  /**
+   * sent to every connected user for `useSettings`, so never for anything
+   * sensitive. ignored on `secret`
+   */
+  public?: boolean;
 };
 
 export type TPluginSettingValue =
@@ -68,6 +73,9 @@ export type TPluginSettingsResponse = {
 
 const isSecretSetting = (definition: TPluginSettingDefinition) =>
   definition.type === 'secret';
+
+const isPublicSetting = (definition: TPluginSettingDefinition) =>
+  Boolean(definition.public) && !isSecretSetting(definition);
 
 const isReferenceSetting = (definition: TPluginSettingDefinition) =>
   definition.type === 'channel' || definition.type === 'role';
@@ -129,6 +137,7 @@ const getSingleValueError = (
 export {
   getSettingValueError,
   isMultipleSetting,
+  isPublicSetting,
   isReferenceSetting,
   isSecretSetting
 };

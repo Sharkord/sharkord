@@ -4,7 +4,7 @@ import { usePluginsEnabled } from '@/features/server/hooks';
 import { useFilePicker } from '@/hooks/use-file-picker';
 import { getTRPCClient } from '@/lib/trpc';
 import { cn } from '@/lib/utils';
-import type { TPluginInfo } from '@sharkord/shared';
+import type { TMarketplacePluginVersion, TPluginInfo } from '@sharkord/shared';
 import { getTrpcError } from '@sharkord/shared';
 import {
   IconButton,
@@ -29,6 +29,7 @@ import type { TMarketplaceData } from './marketplace/hooks';
 const PLUGIN_ARCHIVE_ACCEPT = '.tar,.tar.gz,.tgz';
 
 type TPluginMarketplaceInfo = {
+  versions?: TMarketplacePluginVersion[];
   updateVersion?: string;
   isManual: boolean;
 };
@@ -76,6 +77,7 @@ const InstalledPlugins = memo(
         }
 
         info.set(plugin.id, {
+          versions: entry?.versions,
           updateVersion,
           isManual: canTellSource && !entry
         });
@@ -303,6 +305,7 @@ const InstalledPlugins = memo(
                 <InstalledPluginRow
                   key={plugin.id}
                   plugin={plugin}
+                  versions={marketplaceInfo.get(plugin.id)?.versions}
                   updateVersion={marketplaceInfo.get(plugin.id)?.updateVersion}
                   isManual={marketplaceInfo.get(plugin.id)?.isManual ?? false}
                   onToggle={handleToggle}

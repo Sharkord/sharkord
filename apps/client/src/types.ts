@@ -53,6 +53,13 @@ export enum ScreenContentHint {
   MOTION = 'motion'
 }
 
+export enum ScreenDegradationPreference {
+  AUTO = 'auto',
+  BALANCED = 'balanced',
+  MAINTAIN_FRAMERATE = 'maintain-framerate',
+  MAINTAIN_RESOLUTION = 'maintain-resolution'
+}
+
 export enum MicMode {
   OPEN = 'open',
   PUSH_TO_TALK = 'push-to-talk'
@@ -76,6 +83,8 @@ export type TDeviceSettings = {
   autoGainControl: boolean;
   noiseGateEnabled: boolean;
   noiseGateThresholdDb: number;
+  stereoInput: boolean;
+  microphoneBitrate: number;
   shareSystemAudio: boolean;
   restrictOwnAudio: boolean;
   suppressLocalAudioPlayback: boolean;
@@ -85,8 +94,10 @@ export type TDeviceSettings = {
   screenFramerate: number;
   screenCodec: VideoCodec;
   screenBitrate: number;
+  screenAudioBitrate: number;
   screenCursor: ScreenCursor;
   screenContentHint: ScreenContentHint;
+  screenDegradationPreference: ScreenDegradationPreference;
 };
 
 export type TRemoteUserStreamKinds =

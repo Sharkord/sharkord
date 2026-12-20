@@ -1,4 +1,6 @@
 export enum ServerEvents {
+  SERVER_ALERTS_CHANGE = 'serverAlertsChange',
+
   NEW_MESSAGE = 'newMessage',
   MESSAGE_UPDATE = 'messageUpdate',
   MESSAGE_DELETE = 'messageDelete',
@@ -50,6 +52,7 @@ export enum ServerEvents {
   PLUGIN_CAPABILITY_ACCESS_CHANGE = 'pluginCapabilityAccessChange',
   PLUGIN_METADATA_CHANGE = 'pluginMetadataChange',
   PLUGIN_PUSH = 'pluginPush',
+  PLUGIN_NOTIFICATION = 'pluginNotification',
   PLUGIN_EPHEMERAL_RESPONSE = 'pluginEphemeralResponse',
 
   CATEGORY_CREATE = 'categoryCreate',

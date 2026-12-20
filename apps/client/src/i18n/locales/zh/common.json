@@ -111,6 +111,7 @@
   "searchResults": "搜索结果（{{count}}）",
   "wasReactedBy": "{{reacters}} 做出了反应。",
   "andMore": "以及其他 {{count}} 人",
+  "pluginUnavailable": "此插件当前不可用",
   "typeAMessage": "输入消息...",
   "messageChannel": "发送消息到“{{name}}”",
   "toggleParticipants": "显示/隐藏参与者",
@@ -140,8 +141,7 @@
   "commandResponse": "响应",
   "commandArgRequired": "必填",
   "commandArgOptional": "可选",
-  "commandArgYes": "是",
-  "commandArgNo": "否",
+  "commandRemove": "移除命令",
   "commandArgMissing": "/{{commandName}} 需要为 {{argName}} 提供一个值。",
   "mutedByModerator": "你已被管理员禁言。",
   "cannotPlayStreamCodec": "你的浏览器无法播放此直播使用的视频编解码器。请尝试桌面应用或基于 Chromium 的浏览器。",
@@ -165,5 +165,13 @@
   "openInNewTab": "在新标签页中打开",
   "tableShowingRange_one": "显示第 {{from}} 至 {{to}} 项，共 {{count}} 项",
   "tableShowingRange_other": "显示第 {{from}} 至 {{to}} 项，共 {{count}} 项",
-  "tableNoMatches": "未找到与“{{query}}”匹配的项目"
+  "tableNoMatches": "未找到与“{{query}}”匹配的项目",
+  "needsAttention": "需要关注",
+  "pickerNone": "无",
+  "pickerSearch": "搜索...",
+  "pickerEmpty": "无结果",
+  "pickerUnknown": "未知",
+  "copy": "复制",
+  "download": "下载",
+  "recoveryCodeCopied": "代码已复制到剪贴板"
 }

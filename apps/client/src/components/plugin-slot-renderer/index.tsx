@@ -1,7 +1,5 @@
-import { useCan, useHiddenPluginComponents } from '@/features/server/hooks';
-import { usePluginComponentsBySlot } from '@/features/server/plugins/hooks';
+import { useVisiblePluginSlotEntries } from '@/features/server/hooks';
 import {
-  Permission,
   PluginSlot,
   type TPluginReactComponent,
   type TPluginSlotProps
@@ -23,22 +21,11 @@ const PluginSlotRenderer = memo(
     props,
     fallback = null
   }: TPluginSlotRendererProps<S>) => {
-    const pluginComponentsBySlot = usePluginComponentsBySlot(slotId);
-    const hiddenComponents = useHiddenPluginComponents();
+    const visibleEntries = useVisiblePluginSlotEntries(slotId);
 
-    const can = useCan();
-
-    // the connect screen renders before anyone has signed in, so nobody can
-    // hold the permission there yet
-    if (slotId !== PluginSlot.CONNECT_SCREEN && !can(Permission.USE_PLUGINS)) {
-      return fallback;
-    }
-
-    const entries = Object.entries(pluginComponentsBySlot).filter(
-      ([pluginId]) =>
-        (!onlyPluginId || pluginId === onlyPluginId) &&
-        !hiddenComponents.includes(`${pluginId}:${slotId}`)
-    );
+    const entries = onlyPluginId
+      ? visibleEntries.filter(([pluginId]) => pluginId === onlyPluginId)
+      : visibleEntries;
 
     if (entries.length === 0) {
       return fallback;

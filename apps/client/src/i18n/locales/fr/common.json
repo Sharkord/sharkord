@@ -111,6 +111,7 @@
   "searchResults": "Résultats de la recherche ({{count}})",
   "wasReactedBy": "{{reacters}} a réagi.",
   "andMore": "et {{count}} autres",
+  "pluginUnavailable": "Ce plugin n'est pas disponible pour le moment",
   "typeAMessage": "Écrivez un message...",
   "messageChannel": "Message dans « {{name}} »",
   "toggleParticipants": "Afficher/masquer les participants",
@@ -140,8 +141,7 @@
   "commandResponse": "Réponse",
   "commandArgRequired": "obligatoire",
   "commandArgOptional": "facultatif",
-  "commandArgYes": "Oui",
-  "commandArgNo": "Non",
+  "commandRemove": "Retirer la commande",
   "commandArgMissing": "/{{commandName}} a besoin d'une valeur pour {{argName}}.",
   "mutedByModerator": "Un modérateur vous a rendu muet.",
   "cannotPlayStreamCodec": "Votre navigateur ne peut pas lire le codec vidéo de ce stream. Essayez l'application de bureau ou un navigateur basé sur Chromium.",
@@ -165,5 +165,13 @@
   "openInNewTab": "Ouvrir dans un nouvel onglet",
   "tableShowingRange_one": "Affichage de {{from}} à {{to}} sur {{count}} élément",
   "tableShowingRange_other": "Affichage de {{from}} à {{to}} sur {{count}} éléments",
-  "tableNoMatches": "Aucun élément ne correspond à « {{query}} »"
+  "tableNoMatches": "Aucun élément ne correspond à « {{query}} »",
+  "needsAttention": "Nécessite votre attention",
+  "pickerNone": "Aucun",
+  "pickerSearch": "Rechercher...",
+  "pickerEmpty": "Aucun résultat",
+  "pickerUnknown": "Inconnu",
+  "copy": "Copier",
+  "download": "Télécharger",
+  "recoveryCodeCopied": "Code copié dans le presse-papiers"
 }

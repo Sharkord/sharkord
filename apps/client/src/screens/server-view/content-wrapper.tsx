@@ -14,11 +14,7 @@ import {
   useSelectedChannelId,
   useSelectedChannelType
 } from '@/features/server/channels/hooks';
-import {
-  useActiveFullscreenPluginId,
-  useActivePluginPage,
-  useActivePluginPageId
-} from '@/features/server/hooks';
+import { useActiveSidebarPluginPage } from '@/features/server/hooks';
 import { useThreadsOpen } from '@/features/server/threads/hooks';
 import { ChannelType, PluginSlot } from '@sharkord/shared';
 import { MessageCircleMore, MessageSquareText } from 'lucide-react';
@@ -35,18 +31,16 @@ const ContentWrapper = memo(
   ({ isDmMode, selectedDmChannelId }: TContentWrapperProps) => {
     const { t } = useTranslation();
     const { t: tSidebar } = useTranslation('sidebar');
-    const activePluginPage = useActivePluginPage();
+    const activeSidebarPluginPage = useActiveSidebarPluginPage();
     const selectedChannelId = useSelectedChannelId();
     const selectedChannelType = useSelectedChannelType();
-    const activeFullscreenPluginId = useActiveFullscreenPluginId();
-    const activePluginPageId = useActivePluginPageId();
     const threadsOpen = useThreadsOpen();
     const selectedThread = useSelectedThread();
 
     const onCloseThread = useCallback(() => setSelectedThread(undefined), []);
 
     const isTextChannelBeingShown =
-      !activeFullscreenPluginId &&
+      !activeSidebarPluginPage &&
       !threadsOpen &&
       !isDmMode &&
       selectedChannelType === ChannelType.TEXT;
@@ -65,35 +59,20 @@ const ContentWrapper = memo(
       return () => window.removeEventListener('keydown', handleKeyDown);
     }, [isTextChannelBeingShown]);
 
-    if (activeFullscreenPluginId) {
+    if (activeSidebarPluginPage) {
+      const { pluginId, pageId, icon, label } = activeSidebarPluginPage;
+
       return (
         <>
           <ContentHeader>
-            {activePluginPage && (
-              <ContentHeaderTitle
-                icon={
-                  <PluginPageIcon
-                    pluginId={activePluginPage.pluginId}
-                    icon={activePluginPage.icon}
-                  />
-                }
-              >
-                {activePluginPage.label}
-              </ContentHeaderTitle>
-            )}
+            <ContentHeaderTitle
+              icon={<PluginPageIcon pluginId={pluginId} icon={icon} />}
+            >
+              {label}
+            </ContentHeaderTitle>
           </ContentHeader>
           <div className="flex-col gap-2 min-h-0 flex-1 w-full flex overflow-auto relative bg-background">
-            {activePluginPageId ? (
-              <PluginPageRenderer
-                pluginId={activeFullscreenPluginId}
-                pageId={activePluginPageId}
-              />
-            ) : (
-              <PluginSlotRenderer
-                slotId={PluginSlot.FULL_SCREEN}
-                onlyPluginId={activeFullscreenPluginId}
-              />
-            )}
+            <PluginPageRenderer pluginId={pluginId} pageId={pageId} />
           </div>
         </>
       );

@@ -1,5 +1,13 @@
+import { PluginMenu } from '@/components/context-menus/plugin-menu';
+import { usePluginMenu } from '@/components/context-menus/use-plugin-menu';
 import { cn } from '@/lib/utils';
-import { FileCategory, getFileCategory } from '@sharkord/shared';
+import {
+  FileCategory,
+  getFileCategory,
+  PluginSlot,
+  TestId,
+  type TPluginSlotProps
+} from '@sharkord/shared';
 import { Button } from '@sharkord/ui';
 import { filesize } from 'filesize';
 import {
@@ -34,6 +42,7 @@ const FileIcon = memo(({ extension }: TFileIconProps) => {
 });
 
 type TFileCardProps = {
+  attachment?: TPluginSlotProps[PluginSlot.ATTACHMENT_CONTEXT_MENU];
   name: string;
   size: number;
   extension: string;
@@ -42,12 +51,15 @@ type TFileCardProps = {
 };
 
 const FileCard = ({
+  attachment,
   name,
   size,
   extension,
   href,
   onRemove
 }: TFileCardProps) => {
+  const menu = usePluginMenu(PluginSlot.ATTACHMENT_CONTEXT_MENU, attachment);
+
   const onRemoveClick = useCallback(
     (e: React.MouseEvent) => {
       if (onRemove) {
@@ -59,35 +71,40 @@ const FileCard = ({
   );
 
   return (
-    <a
-      className="flex max-w-sm items-center gap-3 rounded-lg border border-border bg-background p-2 select-none transition-all duration-200 hover:border-primary/50 hover:bg-accent hover:shadow-md"
-      href={href}
-      target="_blank"
-    >
-      <div className="flex shrink-0 items-center justify-center rounded-md bg-muted p-2 transition-colors duration-200">
-        <FileIcon extension={extension} />
-      </div>
-      <div className="flex flex-1 flex-col overflow-hidden">
-        <span
-          className={cn(
-            'truncate text-sm font-medium text-foreground transition-colors duration-200'
-          )}
-        >
-          {name}
-        </span>
-        <span className="text-xs text-muted-foreground">{filesize(size)}</span>
-      </div>
-      {onRemove && (
-        <Button
-          size="icon"
-          variant="ghost"
-          className="h-8 w-8 shrink-0 transition-opacity duration-200"
-          onClick={onRemoveClick}
-        >
-          <Trash className="h-4 w-4" />
-        </Button>
-      )}
-    </a>
+    <PluginMenu menu={menu}>
+      <a
+        className="flex max-w-sm items-center gap-3 rounded-lg border border-border bg-background p-2 select-none transition-all duration-200 hover:border-primary/50 hover:bg-accent hover:shadow-md"
+        href={href}
+        target="_blank"
+        data-testid={TestId.FILE_CARD}
+      >
+        <div className="flex shrink-0 items-center justify-center rounded-md bg-muted p-2 transition-colors duration-200">
+          <FileIcon extension={extension} />
+        </div>
+        <div className="flex flex-1 flex-col overflow-hidden">
+          <span
+            className={cn(
+              'truncate text-sm font-medium text-foreground transition-colors duration-200'
+            )}
+          >
+            {name}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {filesize(size)}
+          </span>
+        </div>
+        {onRemove && (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8 shrink-0 transition-opacity duration-200"
+            onClick={onRemoveClick}
+          >
+            <Trash className="h-4 w-4" />
+          </Button>
+        )}
+      </a>
+    </PluginMenu>
   );
 };
 

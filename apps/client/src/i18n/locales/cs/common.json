@@ -111,6 +111,7 @@
   "searchResults": "Výsledky hledání ({{count}})",
   "wasReactedBy": "reagovali {{reacters}}.",
   "andMore": "a dalších {{count}}",
+  "pluginUnavailable": "Tento plugin teď není dostupný",
   "typeAMessage": "Napište zprávu...",
   "messageChannel": "Zpráva do „{{name}}“",
   "toggleParticipants": "Zobrazit/skrýt účastníky",
@@ -140,8 +141,7 @@
   "commandResponse": "Odpověď",
   "commandArgRequired": "povinné",
   "commandArgOptional": "volitelné",
-  "commandArgYes": "Ano",
-  "commandArgNo": "Ne",
+  "commandRemove": "Odebrat příkaz",
   "commandArgMissing": "/{{commandName}} potřebuje hodnotu pro {{argName}}.",
   "mutedByModerator": "Moderátor vám vypnul mikrofon.",
   "cannotPlayStreamCodec": "Váš prohlížeč neumí přehrát video kodek tohoto streamu. Zkuste desktopovou aplikaci nebo prohlížeč založený na Chromiu.",
@@ -165,5 +165,13 @@
   "openInNewTab": "Otevřít v nové kartě",
   "tableShowingRange_one": "Zobrazeno {{from}} až {{to}} z {{count}} položky",
   "tableShowingRange_other": "Zobrazeno {{from}} až {{to}} z {{count}} položek",
-  "tableNoMatches": "Nebyly nalezeny žádné položky odpovídající „{{query}}“"
+  "tableNoMatches": "Nebyly nalezeny žádné položky odpovídající „{{query}}“",
+  "needsAttention": "Vyžaduje pozornost",
+  "pickerNone": "Žádné",
+  "pickerSearch": "Hledat...",
+  "pickerEmpty": "Žádné výsledky",
+  "pickerUnknown": "Neznámé",
+  "copy": "Kopírovat",
+  "download": "Stáhnout",
+  "recoveryCodeCopied": "Kód zkopírován do schránky"
 }

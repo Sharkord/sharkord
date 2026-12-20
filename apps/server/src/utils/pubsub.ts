@@ -15,6 +15,7 @@ import type {
   TPluginCapabilityAccessRule,
   TPluginEphemeralResponse,
   TPluginMetadata,
+  TPluginNotificationEvent,
   TPluginPushEvent,
   TPublicServerSettings,
   TThreadFollowUpdate,
@@ -126,6 +127,7 @@ type Events = {
   [ServerEvents.PLUGIN_COMPONENTS_CHANGE]: string[]; // list of plugin ids that have components enabled
   [ServerEvents.PLUGIN_CAPABILITY_ACCESS_CHANGE]: TPluginCapabilityAccessRule[];
   [ServerEvents.PLUGIN_PUSH]: TPluginPushEvent;
+  [ServerEvents.PLUGIN_NOTIFICATION]: TPluginNotificationEvent;
   [ServerEvents.PLUGIN_EPHEMERAL_RESPONSE]: TPluginEphemeralResponse;
   [ServerEvents.PLUGIN_METADATA_CHANGE]: TPluginMetadata[];
 
@@ -138,6 +140,7 @@ type Events = {
   [ServerEvents.ROLE_DELETE]: number;
 
   [ServerEvents.SERVER_SETTINGS_UPDATE]: TPublicServerSettings;
+  [ServerEvents.SERVER_ALERTS_CHANGE]: null;
 
   [ServerEvents.CATEGORY_CREATE]: TCategory;
   [ServerEvents.CATEGORY_UPDATE]: TCategory;

@@ -1,19 +1,19 @@
 import { useDevices } from '@/components/devices-provider/hooks/use-devices';
 import { HotkeyBindGroup } from '@/components/hotkey-input/hotkey-bind-group';
 import { ResolutionFpsControl } from '@/components/resolution-fps-control';
-import { ScreenShareSettings } from '@/components/screen-share-settings';
 import { useSettingsForm } from '@/components/server-screens/settings-shell/use-settings-form';
 import { getVoiceControlsBridge } from '@/components/voice-provider/controls-bridge';
 import { useHotkeysEnabled } from '@/features/app/hooks';
 import { useCurrentVoiceChannelId } from '@/features/server/channels/hooks';
-import { usePublicServerSettings } from '@/features/server/hooks';
 import { useOwnVoiceState } from '@/features/server/voice/hooks';
-import { MICROPHONE_GATE_DEFAULT_THRESHOLD_DB } from '@/helpers/audio-gate';
+import {
+  AUDIO_BITRATES_KBPS,
+  MICROPHONE_GATE_DEFAULT_THRESHOLD_DB
+} from '@/helpers/audio-gate';
 import {
   getNoiseGateWorkletAvailabilitySnapshot,
   subscribeNoiseGateWorkletAvailability
 } from '@/helpers/audio-worklet/noise-gate-worklet';
-import { isDesktopApp } from '@/helpers/is-desktop-app';
 import { CoreHotkeyAction } from '@/lib/hotkeys/actions';
 import { NoiseSuppression, Resolution, type TDeviceSettings } from '@/types';
 import {
@@ -53,7 +53,6 @@ const DEFAULT_NAME = 'default';
 const Devices = memo(() => {
   const { t } = useTranslation('settings');
   const currentVoiceChannelId = useCurrentVoiceChannelId();
-  const settings = usePublicServerSettings();
   const ownVoiceState = useOwnVoiceState();
   const hotkeysEnabled = useHotkeysEnabled();
   const {
@@ -99,7 +98,8 @@ const Devices = memo(() => {
     noiseSuppression: values.noiseSuppression,
     noiseGateEnabled: !!values.noiseGateEnabled,
     noiseGateThresholdDb:
-      values.noiseGateThresholdDb ?? MICROPHONE_GATE_DEFAULT_THRESHOLD_DB
+      values.noiseGateThresholdDb ?? MICROPHONE_GATE_DEFAULT_THRESHOLD_DB,
+    stereoInput: !!values.stereoInput
   });
   const {
     testVideoRef,
@@ -223,7 +223,24 @@ const Devices = memo(() => {
     };
   }, []);
 
+  const handleStereoInputChange = useCallback(
+    (checked: boolean) => onChange('stereoInput', checked),
+    [onChange]
+  );
+
+  const handleMicrophoneBitrateChange = useCallback(
+    (value: string) => onChange('microphoneBitrate', Number(value)),
+    [onChange]
+  );
+
   const hasMicrophones = inputDevices.length > 0;
+
+  const isStereoCollapsed =
+    !!values.stereoInput &&
+    (!!values.echoCancellation ||
+      !!values.autoGainControl ||
+      values.noiseSuppression !== NoiseSuppression.NONE);
+
   const hasDefaultPlaybackOption = playbackDevices.some(
     (device) => device?.deviceId === DEFAULT_NAME
   );
@@ -368,7 +385,49 @@ const Devices = memo(() => {
                 }
               />
             </Group>
+
+            <Group label={t('stereoInputLabel')}>
+              <Switch
+                checked={!!values.stereoInput}
+                onCheckedChange={handleStereoInputChange}
+              />
+            </Group>
           </div>
+
+          {values.stereoInput && (
+            <p className="text-xs text-muted-foreground">
+              {t('stereoInputSingleMicHint')}
+            </p>
+          )}
+
+          {isStereoCollapsed && (
+            <p className="text-xs text-muted-foreground">
+              {t('stereoInputCollapsedHint')}
+            </p>
+          )}
+
+          <Group
+            label={t('microphoneBitrateLabel')}
+            description={t('microphoneBitrateDesc')}
+          >
+            <Select
+              value={String(values.microphoneBitrate)}
+              onValueChange={handleMicrophoneBitrateChange}
+            >
+              <SelectTrigger className="w-full max-w-92">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {AUDIO_BITRATES_KBPS.map((bitrate) => (
+                    <SelectItem key={bitrate} value={String(bitrate)}>
+                      {bitrate} kbps
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </Group>
 
           {!isNoiseGateAvailable && (
             <p className="text-xs text-muted-foreground">
@@ -534,40 +593,6 @@ const Devices = memo(() => {
               />
             </Group>
           </div>
-        </Group>
-      </div>
-
-      <Separator />
-
-      <div className="space-y-6">
-        <Group
-          label={t('simulcastUserLabel')}
-          description={
-            settings?.webRtcSimulcastEnabled
-              ? t('simulcastUserDesc')
-              : t('simulcastDisabledByServerDesc')
-          }
-        >
-          <Switch
-            checked={!!values.simulcastEnabled}
-            disabled={!settings?.webRtcSimulcastEnabled}
-            onCheckedChange={(checked) => onChange('simulcastEnabled', checked)}
-          />
-        </Group>
-        <Group label={t('screenSharingLabel')}>
-          {!isDesktopApp() && (
-            <Alert variant="default">
-              <Info />
-              <AlertDescription>
-                {t('screenSharingDesktopAppHint')}
-              </AlertDescription>
-            </Alert>
-          )}
-          <ScreenShareSettings values={values} onChange={onChange} />
-
-          <span className="text-sm text-muted-foreground">
-            {t('screenSharingNote')}
-          </span>
         </Group>
       </div>
     </SettingsSection>

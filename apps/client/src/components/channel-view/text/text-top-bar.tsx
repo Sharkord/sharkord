@@ -4,6 +4,7 @@ import { toggleChannelMuted } from '@/features/app/actions';
 import { useIsChannelMuted } from '@/features/app/hooks';
 import { useChannelById } from '@/features/server/channels/hooks';
 import { useDirectMessageByChannelId } from '@/features/server/dms/hooks';
+import { usePluginMetadata } from '@/features/server/plugins/hooks';
 import { useUserById } from '@/features/server/users/hooks';
 import { ChannelType, PluginSlot } from '@sharkord/shared';
 import { IconButton, Tooltip } from '@sharkord/ui';
@@ -25,6 +26,7 @@ const TextTopbar = memo(
     const isMuted = useIsChannelMuted(channelId);
     const directMessage = useDirectMessageByChannelId(channelId);
     const dmUser = useUserById(directMessage?.userId ?? null);
+    const dmPlugin = usePluginMetadata(directMessage?.pluginId);
 
     const onUnmuteClick = useCallback(() => {
       toggleChannelMuted(channelId);
@@ -38,7 +40,7 @@ const TextTopbar = memo(
 
     if (channel?.isDm) {
       Icon = MessageCircleMore;
-      name = dmUser?.name ?? t('directMessage');
+      name = dmUser?.name ?? dmPlugin?.name ?? t('directMessage');
       topic = null;
     } else if (channel?.type === ChannelType.VOICE) {
       Icon = Volume2;

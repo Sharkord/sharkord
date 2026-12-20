@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-empty-object-type */
+import type { ChannelType } from './statics/channel-type';
 import type { TChannel, TRole, TSettings } from './tables';
-import type { ChannelType } from './types';
 
 export enum ActivityLogType {
   SERVER_STARTED = 'SERVER_STARTED',
@@ -14,6 +14,8 @@ export enum ActivityLogType {
   USER_UNBANNED = 'USER_UNBANNED',
   USER_DELETED = 'USER_DELETED',
   USER_UPDATED_PASSWORD = 'USER_UPDATED_PASSWORD',
+  USER_RESET_PASSWORD = 'USER_RESET_PASSWORD',
+  USER_RESET_CODE_GENERATED = 'USER_RESET_CODE_GENERATED',
   USER_CLAIMED_OWNERSHIP = 'USER_CLAIMED_OWNERSHIP',
   // -------------------- ROLES --------------------
   CREATED_ROLE = 'CREATED_ROLE',
@@ -88,6 +90,12 @@ export type TActivityLogDetailsMap = {
   };
   [ActivityLogType.USER_LEFT]: {};
   [ActivityLogType.USER_UPDATED_PASSWORD]: {};
+  [ActivityLogType.USER_RESET_PASSWORD]: {
+    codeType: 'personal' | 'reset';
+  };
+  [ActivityLogType.USER_RESET_CODE_GENERATED]: {
+    generatedBy: number;
+  };
   [ActivityLogType.USER_CLAIMED_OWNERSHIP]: {};
   // -------------------- ROLES --------------------
   [ActivityLogType.CREATED_ROLE]: {

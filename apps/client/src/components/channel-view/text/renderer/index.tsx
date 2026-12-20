@@ -4,6 +4,11 @@ import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
 import { RelativeTime } from '@/components/relative-time';
 import { useDisableEmbeds } from '@/features/app/hooks';
 import { requestConfirmation } from '@/features/dialogs/actions';
+import {
+  useActiveLinkPreviews,
+  useActiveMessageRenderers,
+  useRendersPluginMessageComponents
+} from '@/features/server/hooks';
 import { useOwnUserId, useUserById } from '@/features/server/users/hooks';
 import { getFileUrl } from '@/helpers/get-file-url';
 import { getRenderedUsername } from '@/helpers/get-rendered-username';
@@ -16,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FileCard } from '../file-card';
 import { MessageReactions } from '../message-reactions';
+import { CommandResultContext } from '../overrides/command-context';
 import {
   getIsEmojiOnly,
   getMessageLinkHrefs,
@@ -57,7 +63,31 @@ const MessageRenderer = memo(
       [message.id, message.channelId]
     );
 
-    const messageHtml = useMemo(() => getParsedMessageHtml(message), [message]);
+    const attachments = useMemo(
+      () =>
+        message.files.map((file) => ({
+          file,
+          target: { fileId: file.id, ...pluginProps }
+        })),
+      [message.files, pluginProps]
+    );
+
+    const renderers = useActiveMessageRenderers();
+    const componentsPluginId = message.pluginId ?? message.commandPluginId;
+    const rendersComponents = useRendersPluginMessageComponents(
+      componentsPluginId,
+      message.pluginComponents
+    );
+    const showsComponents = rendersComponents && !disablePluginComponents;
+
+    const messageHtml = useMemo(
+      () =>
+        getParsedMessageHtml(
+          message,
+          disablePluginComponents ? undefined : renderers
+        ),
+      [message, disablePluginComponents, renderers]
+    );
 
     const onRemoveFileClick = useCallback(
       async (fileId: number) => {
@@ -95,17 +125,26 @@ const MessageRenderer = memo(
       [allMedia, disableEmbeds]
     );
 
+    const providers = useActiveLinkPreviews();
+
     const embeds = useMemo(
       () =>
         buildMessageEmbeds(
           getMessageLinkHrefs(message),
-          extractMessageOpenGraph(message, allMedia)
+          extractMessageOpenGraph(message, allMedia),
+          providers?.length && !disableEmbeds && !disablePluginComponents
+            ? { providers, message }
+            : undefined
         ),
-      [message, allMedia]
+      [message, allMedia, providers, disableEmbeds, disablePluginComponents]
     );
 
     return (
       <div className="flex flex-col gap-1">
+        <PluginSlotRenderer
+          slotId={PluginSlot.MESSAGE_BEFORE_CONTENT}
+          props={pluginProps}
+        />
         <div
           className={cn(
             'prose max-w-full wrap-break-word msg-content',
@@ -118,7 +157,9 @@ const MessageRenderer = memo(
               <MessageRenderFallback error={error} reset={reset} />
             )}
           >
-            {messageHtml}
+            <CommandResultContext.Provider value={showsComponents}>
+              {messageHtml}
+            </CommandResultContext.Provider>
           </ErrorBoundary>
           {message.editedAt && (
             <Tooltip
@@ -144,16 +185,14 @@ const MessageRenderer = memo(
           )}
         </div>
 
-        {message.pluginId &&
-          message.pluginComponents &&
-          !disablePluginComponents && (
-            <PluginMessageComponents
-              pluginId={message.pluginId}
-              messageId={message.id}
-              channelId={message.channelId}
-              components={message.pluginComponents}
-            />
-          )}
+        {showsComponents && componentsPluginId && message.pluginComponents && (
+          <PluginMessageComponents
+            pluginId={componentsPluginId}
+            messageId={message.id}
+            channelId={message.channelId}
+            components={message.pluginComponents}
+          />
+        )}
 
         <Media media={shownMedia} />
         {!disableEmbeds && embeds.length > 0 && (
@@ -172,10 +211,11 @@ const MessageRenderer = memo(
           props={pluginProps}
         />
 
-        {message.files.length > 0 && !disableFiles && (
+        {attachments.length > 0 && !disableFiles && (
           <div className="flex gap-1 flex-wrap">
-            {message.files.map((file) => (
+            {attachments.map(({ file, target }) => (
               <FileCard
+                attachment={target}
                 key={file.id}
                 name={file.originalName}
                 extension={file.extension}

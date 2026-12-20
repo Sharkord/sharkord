@@ -96,6 +96,17 @@
   "pluginInstallDocsNote": "Více informací naleznete v dokumentaci:",
   "pluginInstallConfirmBtn": "Nainstalovat rozšíření",
   "pluginInstallConfirmCountdown": "Čekejte ({{seconds}}s)",
+  "pluginVersionsTitle": "Verze pluginu {{name}}",
+  "pluginVersionsDesc": "Vyberte verzi k instalaci. Verze vytvořené pro jiné SDK na tomto serveru nefungují.",
+  "pluginVersionLatest": "Nejnovější",
+  "pluginVersionInstalled": "Nainstalováno",
+  "pluginDowngradeTitle": "Starší verze",
+  "pluginDowngradeDesc": "Tato verze je starší než nainstalovaná a mohou v ní chybět opravy nebo funkce, na které spoléháte.",
+  "pluginMajorDowngradeTitle": "Návrat k starší hlavní verzi",
+  "pluginMajorDowngradeDesc": "Návrat k starší hlavní verzi nedoporučujeme. Novější verze mohly data pluginu migrovat a starší verze je nemusí umět přečíst nebo může přestat fungovat. Před pokračováním data pluginu zálohujte.",
+  "pluginAcceptRisk": "Rozumím riziku",
+  "pluginVersionInstallBtn": "Nainstalovat v{{version}}",
+  "pluginVersionPick": "Vyberte verzi",
   "searchTruncated": "Zobrazují se pouze nejnovější shody. Upřesněte hledání pro zúžení výsledků.",
   "screenShareTitle": "Sdílet obrazovku",
   "screenShareMessage": "Potom vyberete obrazovku nebo okno, které chcete sdílet.",
@@ -152,5 +163,7 @@
   "serverWizardMediaProxyDisable": "Vložená média se načítají přímo z původního webu, který vidí IP adresu každého, kdo si je zobrazí.",
   "serverWizardDoneTitle": "{{serverName}} je připraven!",
   "serverWizardDoneDesc": "Vítejte v Sharkordu. Váš server je nastaven, pozvěte přátele a užívejte si!",
-  "serverWizardDoneButton": "Jdeme na to"
+  "serverWizardDoneButton": "Jdeme na to",
+  "resetCodeTitle": "Kód pro obnovení hesla",
+  "resetCodeDesc": "Sdílejte tento kód soukromě s {{name}}. Může ho jednou použít v části „Zapomněli jste heslo?“ na přihlašovací obrazovce do {{time}}."
 }

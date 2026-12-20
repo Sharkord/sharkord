@@ -1,3 +1,5 @@
+import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
+import { PluginSlot } from '@sharkord/shared';
 import { memo, useMemo, useState, type ReactNode } from 'react';
 import { ChannelListButton } from './channel-list-button';
 import { ContentHeaderTargetsContext, useMainContent } from './context';
@@ -23,6 +25,12 @@ const MainContentLayout = memo(({ children }: TMainContentLayoutProps) => {
     [mainContent]
   );
 
+  const beforeActions = useMemo(
+    () =>
+      mainContent && <PluginSlotRenderer slotId={PluginSlot.TOPBAR_RIGHT} />,
+    [mainContent]
+  );
+
   const trailing = useMemo(
     () =>
       mainContent && (
@@ -38,6 +46,7 @@ const MainContentLayout = memo(({ children }: TMainContentLayoutProps) => {
     <main className="flex flex-1 flex-col bg-background relative min-w-0 min-h-0">
       <HeaderBar
         leading={leading}
+        beforeActions={beforeActions}
         trailing={trailing}
         titleRef={setTitle}
         actionsRef={setActions}

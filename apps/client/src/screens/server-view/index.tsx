@@ -17,8 +17,7 @@ import { setDmsOpen } from '@/features/server/actions';
 import { setSelectedChannelId } from '@/features/server/channels/actions';
 import { useSelectedChannelId } from '@/features/server/channels/hooks';
 import {
-  useActiveFullscreenPluginId,
-  useActivePluginPageId,
+  useActivePluginPage,
   useDmsOpen,
   useIsNothingOpen,
   usePublicServerSettings
@@ -36,6 +35,7 @@ import { MEDIA_QUERY, useMediaQuery } from '@sharkord/ui';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ContentWrapper } from './content-wrapper';
 import { PreventBrowser } from './prevent-browser';
+import { usePluginSidebarState } from './use-plugin-sidebar-state';
 
 const ServerView = memo(() => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -58,12 +58,11 @@ const ServerView = memo(() => {
   const isChannelListHome =
     isNothingOpen &&
     (dmsOpen || threadsOpen || (startOnChannelList && !isHomeOpen));
-  const activeFullscreenPluginId = useActiveFullscreenPluginId();
-  const activePluginPageId = useActivePluginPageId();
+  const activePluginPage = useActivePluginPage();
 
   // whatever is picked in a drawer (a channel, a plugin page, or a dm from a member's card) replaces the
   // content behind it, so the drawers have to get out of the way for it to be seen
-  const navigationKey = `${selectedChannelId}:${selectedDmChannelId}:${selectedThread?.parentMessageId}:${activeFullscreenPluginId}:${activePluginPageId}`;
+  const navigationKey = `${selectedChannelId}:${selectedDmChannelId}:${selectedThread?.parentMessageId}:${activePluginPage?.pluginId}:${activePluginPage?.pageId}:${JSON.stringify(activePluginPage?.params)}`;
   const [prevNavigationKey, setPrevNavigationKey] = useState(navigationKey);
 
   if (navigationKey !== prevNavigationKey) {
@@ -145,6 +144,12 @@ const ServerView = memo(() => {
       isMobileUsersOpen
     ]
   );
+
+  usePluginSidebarState({
+    isMobileMenuOpen,
+    isChannelListHome,
+    rightSidebarOpen: mainContent.isMembersOpen
+  });
 
   const swipeHandlers = useSwipeGestures({
     onSwipeRight: handleSwipeRight,

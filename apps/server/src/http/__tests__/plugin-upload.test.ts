@@ -225,7 +225,7 @@ describe('/plugin-upload', () => {
 
     const { error } = (await response.json()) as { error: string };
 
-    expect(error).toContain('is not compatible with server SDK version');
+    expect(error).toContain('newer than this server');
     expect(await isInstalled()).toBe(false);
   });
 

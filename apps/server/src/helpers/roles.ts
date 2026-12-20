@@ -17,6 +17,7 @@ import { roles } from '../db/schema';
 import { eventBus } from '../plugins/event-bus';
 import { enqueueActivityLog } from '../queues/activity-log';
 import { invariant } from '../utils/invariant';
+import { parseInput } from './parse-input';
 import { stopRevokedVoiceStreams } from './voice-stream-permissions';
 
 const MAX_ROLES = 100;
@@ -61,7 +62,7 @@ const createRole = async (
   input: TCreateRole,
   userId: number | null
 ): Promise<TJoinedRole> => {
-  const values = zCreateRole.parse(input);
+  const values = parseInput(zCreateRole, input);
 
   const existing = await db.select({ total: count() }).from(roles).get();
 
@@ -109,7 +110,7 @@ const updateRole = async (
   input: TUpdateRole,
   userId: number | null
 ): Promise<TJoinedRole> => {
-  const { permissions, ...values } = zUpdateRole.parse(input);
+  const { permissions, ...values } = parseInput(zUpdateRole, input);
 
   if (Object.keys(values).length > 0) {
     await db.update(roles).set(values).where(eq(roles.id, role.id));

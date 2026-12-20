@@ -67,6 +67,10 @@ const deleteEmoji = async (emojiId: number, actorUserId: number | null) => {
   await removeFile(removedEmoji.fileId);
 
   publishEmoji(removedEmoji.id, 'delete');
+  eventBus.emit('emoji:deleted', {
+    emojiId: removedEmoji.id,
+    name: removedEmoji.name
+  });
   enqueueActivityLog({
     type: ActivityLogType.DELETED_EMOJI,
     userId: actorUserId,

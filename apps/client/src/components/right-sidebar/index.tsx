@@ -1,3 +1,4 @@
+import { usePluginMenu } from '@/components/context-menus/use-plugin-menu';
 import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
 import { ResizableSidebar } from '@/components/resizable-sidebar';
 import { UserAvatar } from '@/components/user-avatar';
@@ -26,9 +27,10 @@ type TUserProps = {
 
 const User = memo(({ userId, name, banned }: TUserProps) => {
   const pluginProps = useMemo(() => ({ userId }), [userId]);
+  const menu = usePluginMenu(PluginSlot.USER_CONTEXT_MENU, pluginProps);
 
   return (
-    <UserPopover userId={userId}>
+    <UserPopover menu={menu} userId={userId}>
       <div
         data-testid={TestId.MEMBER_ITEM}
         className="flex items-center gap-3 rounded px-2 py-1.5 hover:bg-accent select-none min-w-0"
@@ -85,10 +87,11 @@ const RightSidebar = memo(
         isOpen={isOpen}
         className={cn('h-full', className)}
       >
-        <div className="flex h-12 items-center border-b border-border px-4">
+        <div className="flex h-12 items-center gap-2 border-b border-border px-4">
           <h3 className="text-sm font-semibold text-foreground">
             {t('membersHeader', { count: usersCount })}
           </h3>
+          <PluginSlotRenderer slotId={PluginSlot.MEMBER_LIST_HEADER} />
         </div>
         <div className="flex-1 overflow-y-auto p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
           <div className="space-y-1">

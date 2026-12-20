@@ -1,10 +1,13 @@
 import {
+  ChannelPermission,
   ChannelType,
   DEFAULT_LOCALE,
   DEFAULT_MESSAGES_LIMIT,
   FileSaveType,
+  ServerEvents,
   STORAGE_MIN_QUOTA_PER_USER,
-  type TInvokerContext
+  type TInvokerContext,
+  type TPluginMetadata
 } from '@sharkord/shared';
 import {
   afterEach,
@@ -15,19 +18,31 @@ import {
   spyOn,
   test
 } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import fs from 'fs/promises';
 import path from 'path';
 import { pluginManager } from '..';
-import { initTest } from '../../__tests__/helpers';
+import { initTest, sendMessage } from '../../__tests__/helpers';
 import { loadMockedPlugins, resetPluginMocks } from '../../__tests__/mocks';
 import { findTestLog, tdb } from '../../__tests__/setup';
-import { files, messages, pluginData, settings } from '../../db/schema';
+import * as publishers from '../../db/publishers';
+import * as channelQueries from '../../db/queries/channels';
+import {
+  files,
+  messageFiles,
+  messages,
+  pluginData,
+  settings,
+  threadFollowers,
+  users
+} from '../../db/schema';
 import { fileManager } from '../../helpers/file-manager';
 import { PLUGINS_PATH, PUBLIC_PATH, UPLOADS_PATH } from '../../helpers/paths';
 import { getPluginDataPath } from '../../helpers/plugin-paths';
+import { pubsub } from '../../utils/pubsub';
 import { handleSocketClose, trackUserSocket } from '../../utils/wss';
 import { deletePluginMessage } from '../actions/delete-plugin-message';
+import { sendPluginDirectMessage } from '../actions/send-plugin-direct-message';
 import { eventBus } from '../event-bus';
 import { withTimeout } from '../execution-timeout';
 
@@ -182,7 +197,7 @@ describe('plugin-manager', () => {
       );
 
       expect(info.loadError).toBeDefined();
-      expect(info.loadError).toContain('not compatible');
+      expect(info.loadError).toContain('Update Sharkord');
     });
 
     test('should load updated plugin code after server entry changes', async () => {
@@ -204,6 +219,7 @@ describe('plugin-manager', () => {
   ctx.logger.log('My Plugin loaded (updated)');
 
   ctx.commands.register({
+    requiresPermission: null,
     name: 'updated-command',
     description: 'Command from updated plugin file',
     executes: async () => ({ ok: true })
@@ -233,6 +249,70 @@ export { onLoad, onUnload };
         await pluginManager.unload('plugin-a');
         await fs.writeFile(pluginServerEntryPath, originalSource);
       }
+    });
+  });
+
+  test('optional APIs follow load, failure, disable and re-enable across plugins', async () => {
+    const check = () =>
+      pluginManager.executeCommand(
+        'plugin-with-events',
+        'check-api',
+        mockInvokerCtx,
+        {}
+      );
+
+    await pluginManager.load('plugin-with-events');
+    await pluginManager.load('plugin-throws-error');
+
+    const before = await check();
+
+    expect(before).toMatchObject({
+      result: undefined,
+      changes: [],
+      plugins: expect.arrayContaining([
+        {
+          id: 'plugin-throws-error',
+          enabled: true,
+          loaded: false,
+          available: false
+        },
+        {
+          id: 'plugin-before-message-save',
+          enabled: false,
+          loaded: false,
+          available: false
+        }
+      ])
+    });
+
+    await pluginManager.load('plugin-a');
+
+    const active = await check();
+    const up = { pluginId: 'plugin-a', available: true };
+    const down = { pluginId: 'plugin-a', available: false };
+
+    expect(active).toMatchObject({
+      result: 'Hello World',
+      greeting: 'World',
+      changes: [up],
+      plugins: expect.arrayContaining([
+        { id: 'plugin-a', enabled: true, loaded: true, available: true }
+      ])
+    });
+
+    await pluginManager.togglePlugin('plugin-a', false);
+
+    const disabled = await check();
+
+    expect(disabled).toMatchObject({ result: undefined, changes: [up, down] });
+
+    await pluginManager.togglePlugin('plugin-a', true);
+
+    const reloaded = await check();
+
+    expect(reloaded).toMatchObject({
+      result: 'Hello World',
+      changes: [up, down, up]
     });
   });
 
@@ -278,14 +358,18 @@ export { onLoad, onUnload };
       expect(pluginManager.hasAction('plugin-b', 'multiply')).toBe(false);
     });
 
-    test('should unload plugin without onUnload gracefully', async () => {
+    test('should cancel tasks even when the plugin has no onUnload', async () => {
       await pluginManager.togglePlugin('plugin-no-unload', true);
       await pluginManager.load('plugin-no-unload');
       await pluginManager.unload('plugin-no-unload');
 
       const logs = pluginManager.getLogs('plugin-no-unload');
+      const recent = logs.slice(-2);
 
-      expect(logs.length).toBeGreaterThan(0);
+      expect(recent.map(({ message }) => message)).toEqual([
+        'heartbeat started',
+        'heartbeat stopped'
+      ]);
     });
   });
 
@@ -445,6 +529,16 @@ export { onLoad, onUnload };
         'plugin-b'
       );
     });
+
+    test('should list plugins in the same order whatever order they loaded in', async () => {
+      await pluginManager.load('plugin-with-settings');
+      await pluginManager.load('plugin-b');
+
+      expect(pluginManager.getPluginIdsWithComponents()).toEqual([
+        'plugin-b',
+        'plugin-with-settings'
+      ]);
+    });
   });
 
   describe('plugin data directory', () => {
@@ -515,7 +609,9 @@ export { onLoad, onUnload };
         name: 'plugin-b',
         description: 'Plugin B with commands',
         version: '1.2.3',
-        avatarUrl: 'https://example.com/logo.png'
+        avatarUrl: 'https://example.com/logo.png',
+        directMessages: false,
+        settings: {}
       });
     });
 
@@ -1134,6 +1230,108 @@ export { onLoad, onUnload };
     });
   });
 
+  describe('public settings', () => {
+    const publicSettingsOf = (pluginId: string) => {
+      const metadata = pluginManager
+        .getActivePluginMetadata()
+        .find((entry) => entry.pluginId === pluginId);
+
+      return metadata?.settings;
+    };
+
+    // resolves with the settings of the next metadata publish, which a
+    // `settings.set` from the plugin sends only after it has been persisted
+    const nextPublishedSettings = (pluginId: string) =>
+      new Promise<unknown>((resolve) => {
+        spyOn(pubsub, 'publish').mockImplementation(((
+          event: ServerEvents,
+          payload: TPluginMetadata[]
+        ) => {
+          if (event !== ServerEvents.PLUGIN_METADATA_CHANGE) return;
+
+          const metadata = payload.find((entry) => entry.pluginId === pluginId);
+
+          resolve(metadata?.settings);
+        }) as typeof pubsub.publish);
+      });
+
+    test('should send clients only the settings marked public', async () => {
+      await pluginManager.load('plugin-with-settings');
+
+      expect(publicSettingsOf('plugin-with-settings')).toEqual({
+        greeting: 'Hello!'
+      });
+    });
+
+    test('should never send a secret, even marked public', async () => {
+      await pluginManager.load('plugin-with-settings');
+
+      await pluginManager.updatePluginSetting(
+        'plugin-with-settings',
+        'apiKey',
+        'token-123'
+      );
+
+      expect(publicSettingsOf('plugin-with-settings')).not.toHaveProperty(
+        'apiKey'
+      );
+      expect(
+        pluginManager
+          .getLogs('plugin-with-settings')
+          .some(({ message }) =>
+            message.includes("Setting 'apiKey' is a secret")
+          )
+      ).toBe(true);
+    });
+
+    test('should republish when an admin changes a public setting', async () => {
+      await pluginManager.load('plugin-with-settings');
+
+      const published = nextPublishedSettings('plugin-with-settings');
+
+      await pluginManager.updatePluginSetting(
+        'plugin-with-settings',
+        'greeting',
+        'Hi'
+      );
+
+      expect(await published).toEqual({ greeting: 'Hi' });
+    });
+
+    test('should republish when the plugin changes a public setting', async () => {
+      await pluginManager.load('plugin-with-settings');
+
+      const published = nextPublishedSettings('plugin-with-settings');
+
+      await pluginManager.executeCommand(
+        'plugin-with-settings',
+        'set-greeting',
+        mockInvokerCtx,
+        { value: 'From the plugin' }
+      );
+
+      expect(await published).toEqual({ greeting: 'From the plugin' });
+    });
+
+    test('should not republish for a setting that is not public', async () => {
+      await pluginManager.load('plugin-with-settings');
+
+      const publish = spyOn(pubsub, 'publish');
+
+      await pluginManager.updatePluginSetting(
+        'plugin-with-settings',
+        'maxRetries',
+        5
+      );
+
+      expect(
+        publish.mock.calls.some(
+          ([event]) => event === ServerEvents.PLUGIN_METADATA_CHANGE
+        )
+      ).toBe(false);
+    });
+  });
+
   describe('reconcileRemovedPlugins', () => {
     const backupPath = (pluginId: string) =>
       path.join(PLUGINS_PATH, `${pluginId}-backup`);
@@ -1344,6 +1542,7 @@ export { onLoad, onUnload };
         args
       )) as {
         count: number;
+        ids: number[];
         contents: string[];
         createdAt: number[];
         found?: boolean;
@@ -1392,11 +1591,51 @@ export { onLoad, onUnload };
       const secondPage = await run('list-messages', {
         channelId: 1,
         limit: 1,
-        before: firstPage.createdAt[0]
+        before: firstPage.ids[0]
       });
 
       expect(secondPage.count).toBe(1);
       expect(secondPage.contents[0]).not.toBe(firstPage.contents[0]);
+    });
+
+    test('should not skip a message sharing its createdAt with the cursor', async () => {
+      const send = async (content: string) =>
+        (
+          (await pluginManager.executeCommand(
+            'plugin-message-actions',
+            'send-message',
+            mockInvokerCtx,
+            { channelId: 1, content }
+          )) as { messageId: number }
+        ).messageId;
+
+      const first = await send('same moment one');
+      const second = await send('same moment two');
+      const now = Date.now() + 60_000;
+
+      await tdb
+        .update(messages)
+        .set({ createdAt: now })
+        .where(inArray(messages.id, [first, second]));
+
+      const firstPage = await run('list-messages', { channelId: 1, limit: 1 });
+      const secondPage = await run('list-messages', {
+        channelId: 1,
+        limit: 1,
+        before: firstPage.ids[0]
+      });
+
+      expect([...firstPage.ids, ...secondPage.ids]).toEqual([second, first]);
+    });
+
+    test('should refuse a cursor the plugin cannot read', async () => {
+      // message 2 sits in the direct message between users 3 and 4
+      await expect(
+        run('list-messages', { channelId: 1, before: 2 })
+      ).rejects.toThrow('Message not found');
+      await expect(
+        run('list-messages', { channelId: 1, before: 999999 })
+      ).rejects.toThrow('Message not found');
     });
 
     // the cap is enforced by the server, not trusted from the plugin
@@ -1427,6 +1666,959 @@ export { onLoad, onUnload };
       const result = await run('get-message', { messageId: 999999 });
 
       expect(result.found).toBe(false);
+    });
+  });
+
+  // a plugin reading on a user's behalf must never see past what that user can.
+  // seed: channel 1 is public, 4 is private with no grants, 5 is private and
+  // denied to user 2, and user 1 owns the server
+  describe('reading as a user', () => {
+    const RESTRICTED_CHANNEL_ID = 5;
+    const PRIVATE_VOICE_CHANNEL_ID = 4;
+
+    const run = async (command: string, args: Record<string, unknown>) =>
+      (await pluginManager.executeCommand(
+        'plugin-message-actions',
+        command,
+        mockInvokerCtx,
+        args
+      )) as {
+        count: number;
+        ids: number[];
+        found?: boolean;
+        messageId?: number;
+        channelId?: number;
+      };
+
+    const sendToRestricted = async () => {
+      const { messageId } = await run('send-message', {
+        channelId: RESTRICTED_CHANNEL_ID,
+        content: 'restricted'
+      });
+
+      return messageId!;
+    };
+
+    const ban = async (userId: number) => {
+      await tdb.update(users).set({ banned: true }).where(eq(users.id, userId));
+    };
+
+    beforeEach(async () => {
+      await pluginManager.load('plugin-message-actions');
+    });
+
+    test('should list a channel the user can see', async () => {
+      const result = await run('list-messages', { channelId: 1, userId: 2 });
+
+      expect(result.count).toBeGreaterThan(0);
+    });
+
+    test('should list nothing from a channel hidden from the user', async () => {
+      await sendToRestricted();
+
+      const asMember = await run('list-messages', {
+        channelId: RESTRICTED_CHANNEL_ID,
+        userId: 2
+      });
+      const asOwner = await run('list-messages', {
+        channelId: RESTRICTED_CHANNEL_ID,
+        userId: 1
+      });
+      const asPlugin = await run('list-messages', {
+        channelId: RESTRICTED_CHANNEL_ID
+      });
+
+      expect(asMember.count).toBe(0);
+      expect(asOwner.count).toBe(1);
+      expect(asPlugin.count).toBe(1);
+    });
+
+    test("should list nothing from the plugin's direct message with someone else", async () => {
+      const { channelId } = await run('send-dm', {
+        userId: 2,
+        content: 'just for user 2'
+      });
+
+      const asRecipient = await run('list-messages', { channelId, userId: 2 });
+      const asOther = await run('list-messages', { channelId, userId: 3 });
+
+      expect(asRecipient.count).toBe(1);
+      expect(asOther.count).toBe(0);
+    });
+
+    test('should list nothing for a banned or unknown user', async () => {
+      await ban(2);
+
+      const banned = await run('list-messages', { channelId: 1, userId: 2 });
+      const unknown = await run('list-messages', {
+        channelId: 1,
+        userId: 999999
+      });
+
+      expect(banned.count).toBe(0);
+      expect(unknown.count).toBe(0);
+    });
+
+    test('should refuse a cursor from a channel hidden from the user', async () => {
+      const hidden = await sendToRestricted();
+
+      await expect(
+        run('list-messages', { channelId: 1, before: hidden, userId: 2 })
+      ).rejects.toThrow('Message not found');
+    });
+
+    test('should get a message only when the user can see it', async () => {
+      const hidden = await sendToRestricted();
+
+      expect(
+        (await run('get-message', { messageId: hidden, userId: 2 })).found
+      ).toBe(false);
+      expect(
+        (await run('get-message', { messageId: hidden, userId: 1 })).found
+      ).toBe(true);
+      expect((await run('get-message', { messageId: hidden })).found).toBe(
+        true
+      );
+      expect(
+        (await run('get-message', { messageId: 1, userId: 2 })).found
+      ).toBe(true);
+    });
+
+    test('should list only the channels the user can see', async () => {
+      const asMember = await run('list-channels', { userId: 2 });
+      const asOwner = await run('list-channels', { userId: 1 });
+      const asPlugin = await run('list-channels', {});
+
+      expect(asMember.ids).toContain(1);
+      expect(asMember.ids).not.toContain(RESTRICTED_CHANNEL_ID);
+      expect(asMember.ids).not.toContain(PRIVATE_VOICE_CHANNEL_ID);
+      expect(asOwner.ids).toContain(RESTRICTED_CHANNEL_ID);
+      expect(asOwner.ids).toContain(PRIVATE_VOICE_CHANNEL_ID);
+      expect(asPlugin.ids).toEqual(asOwner.ids);
+    });
+
+    test('should list no channels for a banned or unknown user', async () => {
+      await ban(2);
+
+      expect((await run('list-channels', { userId: 2 })).ids).toEqual([]);
+      expect((await run('list-channels', { userId: 999999 })).ids).toEqual([]);
+    });
+
+    test('should get a channel only when the user can see it', async () => {
+      const read = async (channelId: number, userId?: number) =>
+        (await run('get-channel', { channelId, userId })).found;
+
+      expect(await read(RESTRICTED_CHANNEL_ID, 2)).toBe(false);
+      expect(await read(RESTRICTED_CHANNEL_ID, 1)).toBe(true);
+      expect(await read(RESTRICTED_CHANNEL_ID)).toBe(true);
+      expect(await read(1, 2)).toBe(true);
+      expect(await read(1, 999999)).toBe(false);
+    });
+  });
+
+  describe('listing filters', () => {
+    const PLUGIN_ID = 'plugin-message-actions';
+    const SEEDED_WITH_FILE = 1;
+    const RESTRICTED_CHANNEL_ID = 5;
+
+    const list = async (args: Record<string, unknown>) =>
+      (
+        (await pluginManager.executeCommand(
+          PLUGIN_ID,
+          'list-messages',
+          mockInvokerCtx,
+          { channelId: 1, ...args }
+        )) as { ids: number[] }
+      ).ids;
+
+    const sendAsPlugin = async (channelId = 1) => {
+      const { messageId } = (await pluginManager.executeCommand(
+        PLUGIN_ID,
+        'send-message',
+        mockInvokerCtx,
+        { channelId, content: '<p>from the plugin</p>' }
+      )) as { messageId: number };
+
+      return messageId;
+    };
+
+    const sendAsUser = async (userId: number, channelId = 1) => {
+      const { caller } = await initTest(userId);
+
+      return sendMessage(caller, {
+        channelId,
+        content: '<p>from a user</p>',
+        files: []
+      });
+    };
+
+    beforeEach(async () => {
+      await pluginManager.load(PLUGIN_ID);
+    });
+
+    test('should list only what one user wrote', async () => {
+      const first = await sendAsUser(3);
+      await sendAsUser(1);
+      const second = await sendAsUser(3);
+
+      expect(await list({ authorId: 3 })).toEqual([second, first]);
+    });
+
+    test('should list only what one plugin sent', async () => {
+      await sendAsUser(1);
+      const own = await sendAsPlugin();
+
+      expect(await list({ pluginAuthorId: PLUGIN_ID })).toEqual([own]);
+      expect(await list({ pluginAuthorId: 'plugin-b' })).toEqual([]);
+    });
+
+    test('should list pinned and unpinned messages apart', async () => {
+      const { caller } = await initTest(1);
+      const pinned = await sendAsUser(1);
+      const unpinned = await sendAsUser(1);
+
+      await caller.messages.setPinned({ messageId: pinned, pinned: true });
+
+      expect(await list({ pinned: true })).toEqual([pinned]);
+      expect(await list({ pinned: false })).toContain(unpinned);
+      expect(await list({ pinned: false })).not.toContain(pinned);
+    });
+
+    test('should list messages with and without attachments apart', async () => {
+      const plain = await sendAsUser(1);
+
+      expect(await list({ hasFiles: true })).toEqual([SEEDED_WITH_FILE]);
+      expect(await list({ hasFiles: false })).toContain(plain);
+      expect(await list({ hasFiles: false })).not.toContain(SEEDED_WITH_FILE);
+    });
+
+    test('should combine filters', async () => {
+      const { caller } = await initTest(1);
+      const mine = await sendAsUser(3);
+      const pinnedOther = await sendAsUser(1);
+      const pinnedMine = await sendAsUser(3);
+
+      await caller.messages.setPinned({ messageId: pinnedOther, pinned: true });
+      await caller.messages.setPinned({ messageId: pinnedMine, pinned: true });
+
+      expect(await list({ authorId: 3, pinned: true })).toEqual([pinnedMine]);
+      expect(await list({ authorId: 3, pinned: false })).toEqual([mine]);
+    });
+
+    test('should page forward from a message, oldest first', async () => {
+      const start = await sendAsUser(1);
+      const first = await sendAsUser(1);
+      const second = await sendAsUser(1);
+      const third = await sendAsUser(1);
+
+      const page1 = await list({ after: start, limit: 2 });
+      const page2 = await list({ after: page1.at(-1), limit: 2 });
+
+      expect(page1).toEqual([first, second]);
+      expect(page2).toEqual([third]);
+    });
+
+    test('should refuse paging both ways at once', async () => {
+      await expect(list({ before: 3, after: 1 })).rejects.toThrow(
+        'Page with before or after, not both.'
+      );
+    });
+
+    test('should refuse paging forward from a message hidden from the user', async () => {
+      const hidden = await sendAsUser(1, RESTRICTED_CHANNEL_ID);
+
+      await expect(list({ after: hidden, userId: 2 })).rejects.toThrow(
+        'Message not found'
+      );
+      await expect(list({ after: 999999 })).rejects.toThrow(
+        'Message not found'
+      );
+    });
+
+    test('should refuse a cursor from another channel', async () => {
+      const elsewhere = await sendAsUser(1, RESTRICTED_CHANNEL_ID);
+
+      await expect(list({ after: elsewhere })).rejects.toThrow(
+        'Message not found'
+      );
+      await expect(list({ before: elsewhere })).rejects.toThrow(
+        'Message not found'
+      );
+    });
+
+    test('should still narrow filtered reads to what the user can see', async () => {
+      await sendAsUser(1, RESTRICTED_CHANNEL_ID);
+
+      expect(
+        await list({ channelId: RESTRICTED_CHANNEL_ID, authorId: 1, userId: 2 })
+      ).toEqual([]);
+      expect(
+        await list({ channelId: RESTRICTED_CHANNEL_ID, authorId: 1, userId: 1 })
+      ).toHaveLength(1);
+    });
+  });
+
+  describe('cancellation', () => {
+    const start = (command: string) =>
+      pluginManager.executeCommand(
+        'plugin-message-actions',
+        command,
+        mockInvokerCtx,
+        {}
+      );
+
+    beforeEach(async () => {
+      await pluginManager.load('plugin-message-actions');
+    });
+
+    test("should abort the plugin's signal when it unloads", async () => {
+      const running = start('wait-for-unload');
+
+      await Bun.sleep(0);
+      await pluginManager.unload('plugin-message-actions');
+
+      expect(await running).toBe("Plugin 'plugin-message-actions' unloaded.");
+    });
+
+    test('should abort a running command when its plugin unloads', async () => {
+      const running = start('wait-for-abort');
+
+      await Bun.sleep(0);
+      await pluginManager.unload('plugin-message-actions');
+
+      expect(await running).toBe(true);
+    });
+
+    test('should give a reloaded plugin a fresh signal', async () => {
+      await pluginManager.unload('plugin-message-actions');
+      await pluginManager.load('plugin-message-actions');
+
+      const running = start('wait-for-unload');
+      const settled = await Promise.race([
+        running.then(() => 'settled'),
+        Bun.sleep(20).then(() => 'pending')
+      ]);
+
+      expect(settled).toBe('pending');
+
+      await pluginManager.unload('plugin-message-actions');
+      await running;
+    });
+  });
+
+  describe('threads', () => {
+    const RESTRICTED_CHANNEL_ID = 5;
+    const DM_CHANNEL_ID = 3;
+
+    type TThreadsResult = {
+      ids: number[];
+      replyCounts: number[];
+      threads: { message: { id: number }; lastReplyAt: number }[];
+      thread: {
+        message: { id: number; replyCount?: number };
+        lastReplyAt: number;
+        participantIds: number[];
+        followerIds: number[];
+      } | null;
+    };
+
+    const run = async (command: string, args: Record<string, unknown>) =>
+      (await pluginManager.executeCommand(
+        'plugin-message-actions',
+        command,
+        mockInvokerCtx,
+        args
+      )) as TThreadsResult;
+
+    // a parent from user 1 with one reply from user 1 and one from user 3
+    const createThread = async (channelId = 1) => {
+      const { caller: caller1 } = await initTest(1);
+      const { caller: caller3 } = await initTest(3);
+
+      const parentId = await sendMessage(caller1, {
+        channelId,
+        content: '<p>Parent</p>',
+        files: []
+      });
+
+      await sendMessage(caller1, {
+        channelId,
+        content: '<p>Reply</p>',
+        files: [],
+        parentMessageId: parentId
+      });
+
+      if (channelId === 1) {
+        await sendMessage(caller3, {
+          channelId,
+          content: '<p>Reply</p>',
+          files: [],
+          parentMessageId: parentId
+        });
+      }
+
+      return parentId;
+    };
+
+    const replyTo = async (parentMessageId: number) => {
+      const { caller } = await initTest(1);
+
+      await sendMessage(caller, {
+        channelId: 1,
+        content: '<p>Bump</p>',
+        files: [],
+        parentMessageId
+      });
+    };
+
+    const getFollowerIds = async (parentMessageId: number) => {
+      const rows = await tdb
+        .select({ userId: threadFollowers.userId })
+        .from(threadFollowers)
+        .where(eq(threadFollowers.parentMessageId, parentMessageId));
+
+      return rows.map(({ userId }) => userId).sort();
+    };
+
+    beforeEach(async () => {
+      await pluginManager.load('plugin-message-actions');
+    });
+
+    test('should list threads by their latest reply, newest first', async () => {
+      const first = await createThread();
+      const second = await createThread();
+
+      await replyTo(first);
+
+      const result = await run('list-threads', { channelId: 1 });
+
+      expect(result.ids).toEqual([first, second]);
+      expect(result.replyCounts).toEqual([3, 2]);
+    });
+
+    test('should leave out messages nobody replied to', async () => {
+      const result = await run('list-threads', { channelId: 1 });
+
+      expect(result.ids).toEqual([]);
+    });
+
+    test('should page threads with a cursor', async () => {
+      const first = await createThread();
+      const second = await createThread();
+      const third = await createThread();
+
+      const page1 = await run('list-threads', { channelId: 1, limit: 2 });
+      const page2 = await run('list-threads', {
+        channelId: 1,
+        limit: 2,
+        before: JSON.stringify(page1.threads.at(-1))
+      });
+
+      expect(page1.ids).toEqual([third, second]);
+      expect(page2.ids).toEqual([first]);
+    });
+
+    test('should not repeat threads when the cursor thread gets a reply between pages', async () => {
+      const first = await createThread();
+      const second = await createThread();
+      const third = await createThread();
+
+      const page1 = await run('list-threads', { channelId: 1, limit: 2 });
+
+      await replyTo(second);
+
+      const page2 = await run('list-threads', {
+        channelId: 1,
+        limit: 2,
+        before: JSON.stringify(page1.threads.at(-1))
+      });
+
+      expect(page1.ids).toEqual([third, second]);
+      expect(page2.ids).toEqual([first]);
+    });
+
+    test('should list a restricted channel for the plugin and the owner only', async () => {
+      const parentId = await createThread(RESTRICTED_CHANNEL_ID);
+
+      const asPlugin = await run('list-threads', {
+        channelId: RESTRICTED_CHANNEL_ID
+      });
+      const asOwner = await run('list-threads', {
+        channelId: RESTRICTED_CHANNEL_ID,
+        userId: 1
+      });
+      const asMember = await run('list-threads', {
+        channelId: RESTRICTED_CHANNEL_ID,
+        userId: 2
+      });
+
+      expect(asPlugin.ids).toEqual([parentId]);
+      expect(asOwner.ids).toEqual([parentId]);
+      expect(asMember.ids).toEqual([]);
+    });
+
+    test('should list nothing from a DM the plugin is not part of', async () => {
+      const result = await run('list-threads', { channelId: DM_CHANNEL_ID });
+
+      expect(result.ids).toEqual([]);
+    });
+
+    test('should get a thread with its participants and followers', async () => {
+      const parentId = await createThread();
+
+      const { thread } = await run('get-thread', { parentMessageId: parentId });
+
+      expect(thread?.message.id).toBe(parentId);
+      expect(thread?.message.replyCount).toBe(2);
+      expect(thread?.lastReplyAt).toBeGreaterThan(0);
+      expect([...thread!.participantIds].sort()).toEqual([1, 3]);
+      expect([...thread!.followerIds].sort()).toEqual([1, 3]);
+    });
+
+    test('should not get a message without replies, a reply or a missing message', async () => {
+      const parentId = await createThread();
+      const [reply] = await tdb
+        .select({ id: messages.id })
+        .from(messages)
+        .where(eq(messages.parentMessageId, parentId));
+
+      const [lonely, asReply, missing] = await Promise.all([
+        run('get-thread', { parentMessageId: 1 }),
+        run('get-thread', { parentMessageId: reply!.id }),
+        run('get-thread', { parentMessageId: 999999 })
+      ]);
+
+      expect(lonely.thread).toBeNull();
+      expect(asReply.thread).toBeNull();
+      expect(missing.thread).toBeNull();
+    });
+
+    test('should not get a thread hidden from the user', async () => {
+      const parentId = await createThread(RESTRICTED_CHANNEL_ID);
+
+      const asMember = await run('get-thread', {
+        parentMessageId: parentId,
+        userId: 2
+      });
+      const asOwner = await run('get-thread', {
+        parentMessageId: parentId,
+        userId: 1
+      });
+
+      expect(asMember.thread).toBeNull();
+      expect(asOwner.thread?.message.id).toBe(parentId);
+    });
+
+    test('should follow and unfollow a thread for a user', async () => {
+      const parentId = await createThread();
+      const emitSpy = spyOn(eventBus, 'emit');
+      const publishSpy = spyOn(pubsub, 'publishFor');
+
+      await run('follow-thread', {
+        parentMessageId: parentId,
+        userId: 2,
+        follow: true
+      });
+
+      expect(await getFollowerIds(parentId)).toEqual([1, 2, 3]);
+      expect(emitSpy).toHaveBeenCalledWith('thread:followed', {
+        parentMessageId: parentId,
+        channelId: 1,
+        userId: 2
+      });
+      expect(publishSpy).toHaveBeenCalledWith(
+        2,
+        ServerEvents.THREAD_FOLLOW_UPDATE,
+        expect.objectContaining({ parentMessageId: parentId })
+      );
+
+      await run('follow-thread', {
+        parentMessageId: parentId,
+        userId: 2,
+        follow: false
+      });
+
+      expect(await getFollowerIds(parentId)).toEqual([1, 3]);
+      expect(emitSpy).toHaveBeenCalledWith('thread:unfollowed', {
+        parentMessageId: parentId,
+        channelId: 1,
+        userId: 2
+      });
+    });
+
+    test('should not fire again when the follow state does not change', async () => {
+      const parentId = await createThread();
+      const emitSpy = spyOn(eventBus, 'emit');
+
+      await run('follow-thread', {
+        parentMessageId: parentId,
+        userId: 1,
+        follow: true
+      });
+      await run('follow-thread', {
+        parentMessageId: parentId,
+        userId: 2,
+        follow: false
+      });
+
+      const fired = emitSpy.mock.calls.filter(([event]) =>
+        String(event).startsWith('thread:')
+      );
+
+      expect(fired).toEqual([]);
+      expect(await getFollowerIds(parentId)).toEqual([1, 3]);
+    });
+
+    test('should refuse to follow a reply', async () => {
+      const parentId = await createThread();
+      const [reply] = await tdb
+        .select({ id: messages.id })
+        .from(messages)
+        .where(eq(messages.parentMessageId, parentId));
+
+      await expect(
+        run('follow-thread', {
+          parentMessageId: reply!.id,
+          userId: 2,
+          follow: true
+        })
+      ).rejects.toThrow('Only a thread parent can be followed.');
+    });
+
+    test('should refuse to follow a thread hidden from the user or missing', async () => {
+      const parentId = await createThread(RESTRICTED_CHANNEL_ID);
+
+      await expect(
+        run('follow-thread', {
+          parentMessageId: parentId,
+          userId: 2,
+          follow: true
+        })
+      ).rejects.toThrow('Thread not found');
+      await expect(
+        run('follow-thread', {
+          parentMessageId: 999999,
+          userId: 2,
+          follow: true
+        })
+      ).rejects.toThrow('Thread not found');
+      expect(await getFollowerIds(parentId)).toEqual([1]);
+    });
+
+    test('should fire thread:created on the first reply only', async () => {
+      const { caller } = await initTest(1);
+      const parentId = await sendMessage(caller, {
+        channelId: 1,
+        content: '<p>Parent</p>',
+        files: []
+      });
+      const emitSpy = spyOn(eventBus, 'emit');
+
+      await replyTo(parentId);
+      await replyTo(parentId);
+
+      const created = emitSpy.mock.calls.filter(
+        ([event]) => event === 'thread:created'
+      );
+
+      expect(created).toHaveLength(1);
+      expect(created[0]![1]).toEqual({
+        parentMessageId: parentId,
+        channelId: 1,
+        replyId: expect.any(Number),
+        userId: 1,
+        pluginId: null
+      });
+    });
+
+    test('should fire thread:created and thread:followed for a plugin reply', async () => {
+      const { caller } = await initTest(3);
+      const parentId = await sendMessage(caller, {
+        channelId: 1,
+        content: '<p>Parent</p>',
+        files: []
+      });
+      const emitSpy = spyOn(eventBus, 'emit');
+
+      await run('send-message', {
+        channelId: 1,
+        content: '<p>Plugin reply</p>',
+        parentMessageId: parentId
+      });
+
+      expect(emitSpy).toHaveBeenCalledWith('thread:created', {
+        parentMessageId: parentId,
+        channelId: 1,
+        replyId: expect.any(Number),
+        userId: null,
+        pluginId: 'plugin-message-actions'
+      });
+      expect(emitSpy).toHaveBeenCalledWith('thread:followed', {
+        parentMessageId: parentId,
+        channelId: 1,
+        userId: 3
+      });
+    });
+
+    test('should fire thread:followed when a user is followed by replying', async () => {
+      const { caller: caller1 } = await initTest(1);
+      const { caller: caller2 } = await initTest(2);
+      const parentId = await sendMessage(caller1, {
+        channelId: 1,
+        content: '<p>Parent</p>',
+        files: []
+      });
+      const emitSpy = spyOn(eventBus, 'emit');
+
+      await sendMessage(caller2, {
+        channelId: 1,
+        content: '<p>Reply</p>',
+        files: [],
+        parentMessageId: parentId
+      });
+
+      const followedIds = emitSpy.mock.calls
+        .filter(([event]) => event === 'thread:followed')
+        .map(([, payload]) => (payload as { userId: number }).userId)
+        .sort();
+
+      expect(followedIds).toEqual([1, 2]);
+    });
+  });
+
+  describe('searching messages', () => {
+    const send = async (channelId: number, content: string) => {
+      const { messageId } = (await pluginManager.executeCommand(
+        'plugin-message-actions',
+        'send-message',
+        mockInvokerCtx,
+        { channelId, content }
+      )) as { messageId: number };
+
+      return messageId;
+    };
+
+    const search = async (args: Record<string, unknown>) =>
+      (await pluginManager.executeCommand(
+        'plugin-message-actions',
+        'search-messages',
+        mockInvokerCtx,
+        args
+      )) as { ids: number[]; createdAt: number[] };
+
+    beforeEach(async () => {
+      await pluginManager.load('plugin-message-actions');
+    });
+
+    const searchPage = async (before?: number) =>
+      (await pluginManager.executeCommand(
+        'plugin-message-actions',
+        'search-page',
+        mockInvokerCtx,
+        {
+          query: 'paged needle',
+          before
+        }
+      )) as {
+        messages: { id: number }[];
+        truncated: boolean;
+        nextBefore?: number;
+      };
+
+    test('reports the continuation cursor and stops at the last search page', async () => {
+      const older = await send(1, 'paged needle');
+      const newer = await send(1, 'paged needle');
+      const first = await searchPage();
+      const last = await searchPage(first.nextBefore);
+
+      expect(first.truncated).toBe(true);
+      expect(first.nextBefore).toBe(newer);
+      expect(last.messages.map(({ id }) => id)).toEqual([older]);
+      expect(last.truncated).toBe(false);
+      expect(last.nextBefore).toBeUndefined();
+    });
+
+    test('continues past a scan containing only matches in markup', async () => {
+      const older = await send(1, 'paged needle');
+      const rows = Array.from({ length: 4100 }, () => ({
+        channelId: 1,
+        content: '<a href="https://example.com/paged/needle">link</a>',
+        createdAt: Date.now() + 1000
+      }));
+
+      await tdb.insert(messages).values(rows);
+
+      const first = await searchPage();
+
+      expect(first.messages).toEqual([]);
+      expect(first.truncated).toBe(true);
+      expect(first.nextBefore).toBeDefined();
+
+      const last = await searchPage(first.nextBefore);
+
+      expect(last.messages.map(({ id }) => id)).toEqual([older]);
+      expect(last.truncated).toBe(false);
+    });
+
+    test('should find messages by their text, ignoring case, newest first', async () => {
+      const older = await send(1, 'The Quarterly Report is late');
+      const newer = await send(1, 'quarterly report attached');
+
+      await send(1, 'nothing to see');
+      await tdb
+        .update(messages)
+        .set({ createdAt: 1000 })
+        .where(eq(messages.id, older));
+
+      const result = await search({ query: 'QUARTERLY report' });
+
+      expect(result.ids).toEqual([newer, older]);
+    });
+
+    // the stored content is html, a match must be in what people read
+    test('should not match the markup around the text', async () => {
+      await send(1, '<p><strong>bold</strong> words</p>');
+
+      const result = await search({ query: 'strong' });
+
+      expect(result.ids).toEqual([]);
+    });
+
+    test('should search private channels too', async () => {
+      const messageId = await send(5, 'restricted roadmap');
+
+      const result = await search({ query: 'roadmap' });
+
+      expect(result.ids).toEqual([messageId]);
+    });
+
+    test('should narrow the search to one channel', async () => {
+      await send(1, 'release notes in general');
+      const restricted = await send(5, 'release notes in restricted');
+
+      const result = await search({ query: 'release notes', channelId: 5 });
+
+      expect(result.ids).toEqual([restricted]);
+    });
+
+    test('should only search the channels a given user can read', async () => {
+      const visible = await send(1, 'scoped match in general');
+
+      await send(5, 'scoped match in restricted');
+
+      const result = await search({ query: 'scoped match', userId: 2 });
+
+      expect(result.ids).toEqual([visible]);
+    });
+
+    test('should find nothing in a channel hidden from the given user', async () => {
+      await send(5, 'hidden from user two');
+
+      const result = await search({
+        query: 'hidden from',
+        channelId: 5,
+        userId: 2
+      });
+
+      expect(result.ids).toEqual([]);
+    });
+
+    test('should find nothing for a banned user', async () => {
+      await send(1, 'banned reader');
+      await tdb.update(users).set({ banned: true }).where(eq(users.id, 2));
+
+      const result = await search({ query: 'banned reader', userId: 2 });
+
+      expect(result.ids).toEqual([]);
+    });
+
+    test('should find nothing for a user that does not exist', async () => {
+      await send(1, 'nobody can read this');
+
+      const result = await search({ query: 'nobody can', userId: 999999 });
+
+      expect(result.ids).toEqual([]);
+    });
+
+    test('should page backwards with before', async () => {
+      const older = await send(1, 'paged match one');
+      const newer = await send(1, 'paged match two');
+
+      await tdb
+        .update(messages)
+        .set({ createdAt: 1000 })
+        .where(eq(messages.id, older));
+
+      const firstPage = await search({ query: 'paged match', limit: 1 });
+      const secondPage = await search({
+        query: 'paged match',
+        limit: 1,
+        before: firstPage.ids[0]
+      });
+
+      expect(firstPage.ids).toEqual([newer]);
+      expect(secondPage.ids).toEqual([older]);
+    });
+
+    test('should page past matches sharing a createdAt', async () => {
+      const first = await send(1, 'tied match one');
+      const second = await send(1, 'tied match two');
+
+      await tdb
+        .update(messages)
+        .set({ createdAt: 5000 })
+        .where(inArray(messages.id, [first, second]));
+
+      const firstPage = await search({ query: 'tied match', limit: 1 });
+      const secondPage = await search({
+        query: 'tied match',
+        limit: 1,
+        before: firstPage.ids[0]
+      });
+
+      expect([...firstPage.ids, ...secondPage.ids]).toEqual([second, first]);
+    });
+
+    // formatting inside a word splits it in the stored html
+    test('should find a word that formatting splits in two', async () => {
+      const messageId = await send(
+        1,
+        '<p>hel<strong>lo</strong> wo<em>rl</em>d</p>'
+      );
+
+      const result = await search({ query: 'hello world' });
+
+      expect(result.ids).toEqual([messageId]);
+    });
+
+    // the cap is enforced by the server, not trusted from the plugin
+    test('should clamp an absurd limit', async () => {
+      for (let i = 0; i < 30; i++) {
+        await send(1, `bulk match ${i}`);
+      }
+
+      const result = await search({ query: 'bulk match', limit: 100000 });
+
+      expect(result.ids).toHaveLength(25);
+    });
+
+    test('should refuse a query that is too short or too long', async () => {
+      await expect(search({ query: ' a ' })).rejects.toThrow(
+        'A search needs between 2 and 24 characters.'
+      );
+      await expect(search({ query: 'x'.repeat(25) })).rejects.toThrow(
+        'A search needs between 2 and 24 characters.'
+      );
+    });
+
+    test('should work while search is turned off for users', async () => {
+      await tdb.update(settings).set({ enableSearch: false });
+
+      const messageId = await send(1, 'still searchable');
+
+      const result = await search({ query: 'still searchable' });
+
+      expect(result.ids).toEqual([messageId]);
     });
   });
 
@@ -1571,7 +2763,7 @@ export { onLoad, onUnload };
     test('should fire when a message is pinned and unpinned', async () => {
       const { caller } = await initTest();
 
-      await caller.messages.togglePin({ messageId: 1 });
+      await caller.messages.setPinned({ messageId: 1, pinned: true });
 
       expect(await lastEvent('message:pinned')).toEqual({
         messageId: 1,
@@ -1579,7 +2771,7 @@ export { onLoad, onUnload };
         userId: 1
       });
 
-      await caller.messages.togglePin({ messageId: 1 });
+      await caller.messages.setPinned({ messageId: 1, pinned: false });
 
       expect(await lastEvent('message:unpinned')).toBeDefined();
     });
@@ -1668,6 +2860,70 @@ export { onLoad, onUnload };
         channelId,
         name: 'renamed'
       });
+    });
+
+    // null tells a cleared override apart from one that denies everything
+    test('should fire when channel overrides are saved and cleared', async () => {
+      const { caller } = await initTest();
+
+      await caller.channels.updatePermissions({
+        channelId: 1,
+        roleId: 3,
+        permissions: [
+          ChannelPermission.SEND_MESSAGES,
+          ChannelPermission.VIEW_CHANNEL
+        ]
+      });
+
+      const saved = (await lastEvent('channel:permissions_updated')) as {
+        channelId: number;
+        target: unknown;
+        permissions: ChannelPermission[];
+      };
+
+      expect(saved.channelId).toBe(1);
+      expect(saved.target).toEqual({ roleId: 3 });
+      expect(saved.permissions.sort()).toEqual(
+        [ChannelPermission.SEND_MESSAGES, ChannelPermission.VIEW_CHANNEL].sort()
+      );
+
+      await caller.channels.deletePermissions({ channelId: 1, roleId: 3 });
+
+      expect(await lastEvent('channel:permissions_updated')).toEqual({
+        channelId: 1,
+        target: { roleId: 3 },
+        permissions: null
+      });
+    });
+
+    test('should fire when a plugin saves channel overrides', async () => {
+      await pluginManager.load('plugin-b');
+      await pluginManager.executeCommand(
+        'plugin-b',
+        'set-channel-permissions',
+        mockInvokerCtx,
+        { channelId: 1, userId: 2, permissions: '[]' }
+      );
+
+      expect(await lastEvent('channel:permissions_updated')).toEqual({
+        channelId: 1,
+        target: { userId: 2 },
+        permissions: []
+      });
+    });
+
+    test('should not fire when a channel override is refused', async () => {
+      const { caller } = await initTest();
+
+      await expect(
+        caller.channels.updatePermissions({
+          channelId: 1,
+          roleId: 9999,
+          permissions: []
+        })
+      ).rejects.toThrow('Role not found');
+
+      expect(await lastEvent('channel:permissions_updated')).toBeNull();
     });
 
     test('should fire through the whole category lifecycle', async () => {
@@ -1823,6 +3079,40 @@ export { onLoad, onUnload };
 
       await fs.unlink(savedPath);
     });
+
+    test('should keep a file a plugin sends in its own dm from other plugins', async () => {
+      await Promise.all([
+        pluginManager.load('plugin-before-file-save'),
+        pluginManager.load('plugin-message-actions')
+      ]);
+
+      const { messageId } = await sendPluginDirectMessage(
+        'plugin-message-actions',
+        2,
+        'a private file',
+        {
+          files: [
+            {
+              name: 'private.txt',
+              data: new TextEncoder().encode('private content')
+            }
+          ]
+        }
+      );
+
+      const saved = await tdb
+        .select({ name: files.name })
+        .from(messageFiles)
+        .innerJoin(files, eq(files.id, messageFiles.fileId))
+        .where(eq(messageFiles.messageId, messageId))
+        .get();
+
+      const savedPath = path.join(PUBLIC_PATH, saved!.name);
+
+      expect(await fs.readFile(savedPath, 'utf-8')).toBe('private content');
+
+      await fs.unlink(savedPath);
+    });
   });
 
   describe('messages actions', () => {
@@ -1912,7 +3202,8 @@ export { onLoad, onUnload };
       expect(file).toBeUndefined();
       expect(emitSpy).toHaveBeenCalledWith('message:deleted', {
         channelId: 1,
-        messageId: 1
+        messageId: 1,
+        parentMessageId: null
       });
     });
 
@@ -1942,6 +3233,214 @@ export { onLoad, onUnload };
         .get();
 
       expect(message).toBeDefined();
+    });
+
+    const sendAs = async (args: Record<string, unknown>) => {
+      const { messageId } = (await pluginManager.executeCommand(
+        'plugin-message-actions',
+        'send-message',
+        mockInvokerCtx,
+        args
+      )) as { messageId: number };
+
+      return messageId;
+    };
+
+    const deleteMany = (messageIds: number[]) =>
+      pluginManager.executeCommand(
+        'plugin-message-actions',
+        'delete-messages',
+        mockInvokerCtx,
+        { messageIds: JSON.stringify(messageIds) }
+      );
+
+    const remainingIds = async (ids: number[]) =>
+      (
+        await tdb
+          .select({ id: messages.id })
+          .from(messages)
+          .where(inArray(messages.id, ids))
+          .orderBy(messages.id)
+      ).map(({ id }) => id);
+
+    test('should delete many messages across channels with their files', async () => {
+      await pluginManager.load('plugin-message-actions');
+
+      // sends publish without being awaited, so wait for them before counting
+      const publishMessageSpy = spyOn(publishers, 'publishMessage');
+
+      const second = await sendAs({ channelId: 1, content: 'spam one' });
+      const third = await sendAs({ channelId: 5, content: 'spam two' });
+      const kept = await sendAs({ channelId: 1, content: 'not spam' });
+
+      await Promise.all(
+        publishMessageSpy.mock.results.map(({ value }) => value)
+      );
+
+      const deletedEvents: number[] = [];
+      const unsubscribe = eventBus.register(
+        'observer',
+        'message:deleted',
+        ({ messageId }) => {
+          deletedEvents.push(messageId);
+        }
+      );
+      const visibilitySpy = spyOn(channelQueries, 'getServerChannelIds');
+      const publishSpy = spyOn(pubsub, 'publishFor');
+      const audienceSpy = spyOn(
+        channelQueries,
+        'getAffectedOnlineUserIdsForChannel'
+      );
+
+      await deleteMany([1, second, third, second]);
+
+      const file = await tdb
+        .select({ id: files.id })
+        .from(files)
+        .where(eq(files.id, 1))
+        .get();
+
+      expect(await remainingIds([1, second, third, kept])).toEqual([kept]);
+      expect(file).toBeUndefined();
+
+      unsubscribe();
+
+      expect(visibilitySpy).toHaveBeenCalledTimes(1);
+      const deletePushes = publishSpy.mock.calls.filter(
+        ([, event]) => event === ServerEvents.MESSAGE_DELETE
+      );
+
+      expect(deletedEvents).toHaveLength(3);
+      expect(deletePushes).toHaveLength(3);
+      expect(audienceSpy).toHaveBeenCalledTimes(2);
+    });
+
+    test('emits each reply once when a thread and one of its replies are deleted together', async () => {
+      await pluginManager.load('plugin-message-actions');
+
+      const parent = await sendAs({ channelId: 1, content: 'thread' });
+      const first = await sendAs({
+        channelId: 1,
+        content: 'first',
+        parentMessageId: parent
+      });
+      const second = await sendAs({
+        channelId: 1,
+        content: 'second',
+        parentMessageId: parent
+      });
+      const received: number[] = [];
+      const unsubscribe = eventBus.register(
+        'observer',
+        'message:deleted',
+        ({ messageId }) => {
+          received.push(messageId);
+        }
+      );
+
+      await tdb
+        .update(messages)
+        .set({ parentMessageId: parent })
+        .where(eq(messages.id, 1));
+
+      await deleteMany([parent, first]);
+      unsubscribe();
+
+      const file = await tdb
+        .select({ id: files.id })
+        .from(files)
+        .where(eq(files.id, 1))
+        .get();
+
+      expect(file).toBeUndefined();
+
+      expect(received).toHaveLength(4);
+      expect(new Set(received)).toEqual(new Set([parent, first, second, 1]));
+    });
+
+    test('should tell which thread each deleted message was a reply in', async () => {
+      await pluginManager.load('plugin-message-actions');
+
+      const parent = await sendAs({ channelId: 1, content: 'thread' });
+      const reply = await sendAs({
+        channelId: 1,
+        content: 'reply',
+        parentMessageId: parent
+      });
+      const received: { messageId: number; parentMessageId: number | null }[] =
+        [];
+      const unsubscribe = eventBus.register(
+        'observer',
+        'message:deleted',
+        ({ messageId, parentMessageId }) => {
+          received.push({ messageId, parentMessageId });
+        }
+      );
+
+      await deleteMany([parent]);
+      unsubscribe();
+
+      expect(received).toContainEqual({
+        messageId: parent,
+        parentMessageId: null
+      });
+      expect(received).toContainEqual({
+        messageId: reply,
+        parentMessageId: parent
+      });
+    });
+
+    test('should update the reply count once for replies deleted together', async () => {
+      await pluginManager.load('plugin-message-actions');
+
+      const parent = await sendAs({ channelId: 1, content: 'thread' });
+      const replies = [
+        await sendAs({ channelId: 1, content: 'r1', parentMessageId: parent }),
+        await sendAs({ channelId: 1, content: 'r2', parentMessageId: parent }),
+        await sendAs({ channelId: 1, content: 'r3', parentMessageId: parent })
+      ];
+
+      const publishSpy = spyOn(pubsub, 'publishFor');
+
+      await deleteMany(replies.slice(0, 2));
+
+      const countPushes = publishSpy.mock.calls.filter(
+        ([, event]) => event === ServerEvents.THREAD_REPLY_COUNT_UPDATE
+      );
+
+      expect(await remainingIds([parent, ...replies])).toEqual([
+        parent,
+        replies[2]!
+      ]);
+      expect(countPushes).toHaveLength(1);
+      expect(countPushes[0]![2]).toMatchObject({
+        messageId: parent,
+        replyCount: 1
+      });
+    });
+
+    test('should delete nothing when one id is out of reach', async () => {
+      await pluginManager.load('plugin-message-actions');
+
+      const own = await sendAs({ channelId: 1, content: 'would go' });
+
+      await expect(deleteMany([own, 2])).rejects.toThrow('Message not found');
+      await expect(deleteMany([own, 999999])).rejects.toThrow(
+        'Message not found'
+      );
+
+      expect(await remainingIds([own, 2])).toEqual([2, own]);
+    });
+
+    test('should refuse an empty list or more than 100 ids', async () => {
+      await pluginManager.load('plugin-message-actions');
+
+      await expect(deleteMany([])).rejects.toThrow(
+        'You can only delete up to 100 messages at a time.'
+      );
+      await expect(
+        deleteMany(Array.from({ length: 101 }, (_, index) => index + 1))
+      ).rejects.toThrow('You can only delete up to 100 messages at a time.');
     });
 
     test('should let plugin send inline replies', async () => {

@@ -1,5 +1,6 @@
 import { disconnectFromServer } from '@/features/server/actions';
 import { useReconnectState } from '@/features/server/hooks';
+import { TestId } from '@sharkord/shared';
 import { Button } from '@sharkord/ui';
 import { Loader2, WifiOff } from 'lucide-react';
 import { memo, useCallback } from 'react';
@@ -22,6 +23,7 @@ const ReconnectingOverlay = memo(() => {
       role="alertdialog"
       aria-modal="true"
       aria-live="polite"
+      data-testid={TestId.RECONNECTING_OVERLAY}
       className="fixed inset-0 z-40 flex items-center justify-center bg-background/40 px-4 backdrop-blur-sm"
     >
       <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-lg border border-border bg-background/95 p-6 text-center shadow-lg">

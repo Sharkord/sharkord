@@ -1,7 +1,11 @@
 import type { TJoinedRole } from '@sharkord/shared';
 import { and, eq } from 'drizzle-orm';
 import { db } from '../db';
-import { publishChannelListChange, publishUser } from '../db/publishers';
+import {
+  publishChannelListChange,
+  publishServerAlertsChange,
+  publishUser
+} from '../db/publishers';
 import { getChannelsForUser } from '../db/queries/channels';
 import { userRoles } from '../db/schema';
 import { eventBus } from '../plugins/event-bus';
@@ -31,6 +35,7 @@ const assignRole = async (userId: number, role: TJoinedRole) => {
   });
 
   publishUser(userId, 'update');
+  publishServerAlertsChange();
 
   eventBus.emit('role:assigned', { userId, roleId });
 
@@ -61,6 +66,7 @@ const removeRole = async (userId: number, role: TJoinedRole) => {
     .where(and(eq(userRoles.userId, userId), eq(userRoles.roleId, roleId)));
 
   publishUser(userId, 'update');
+  publishServerAlertsChange();
 
   eventBus.emit('role:removed', { userId, roleId });
 

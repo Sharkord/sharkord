@@ -1,3 +1,4 @@
+import { getInitialCommandValues } from '@/components/command-arg-control/helpers';
 import type { TCommandInfo } from '@sharkord/shared';
 import { Extension } from '@tiptap/core';
 import { PluginKey } from '@tiptap/pm/state';
@@ -60,7 +61,9 @@ export const SlashCommands = Extension.create<SlashCommandsOptions>({
                 pluginId: props.pluginId,
                 commandName: props.name,
                 args: JSON.stringify(props.args ?? []),
-                values: '{}'
+                values: JSON.stringify(
+                  getInitialCommandValues(props.args ?? [])
+                )
               }
             })
             .insertContent(' ')

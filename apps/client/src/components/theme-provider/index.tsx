@@ -3,27 +3,19 @@ import {
   LocalStorageKey,
   setLocalStorageItem
 } from '@/helpers/storage';
-import { createContext, useEffect, useState } from 'react';
-
-type Theme = 'dark' | 'light' | 'system';
+import { useMediaQuery } from '@sharkord/ui';
+import { useEffect, useState } from 'react';
+import {
+  ThemeProviderContext,
+  type TTheme,
+  type TThemeProviderState
+} from './context';
 
 type ThemeProviderProps = {
   children: React.ReactNode;
-  defaultTheme?: Theme;
+  defaultTheme?: TTheme;
   storageKey?: LocalStorageKey;
 };
-
-type ThemeProviderState = {
-  theme: Theme;
-  setTheme: (theme: Theme) => void;
-};
-
-const initialState: ThemeProviderState = {
-  theme: 'system',
-  setTheme: () => null
-};
-
-const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 
 function ThemeProvider({
   children,
@@ -31,31 +23,26 @@ function ThemeProvider({
   storageKey = LocalStorageKey.VITE_UI_THEME,
   ...props
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(
-    () => (getLocalStorageItem(storageKey) as Theme) || defaultTheme
+  const [theme, setTheme] = useState<TTheme>(
+    () => (getLocalStorageItem(storageKey) as TTheme) || defaultTheme
   );
+
+  const prefersDark = useMediaQuery('(prefers-color-scheme: dark)');
+  const systemTheme = prefersDark ? 'dark' : 'light';
+  const resolvedTheme = theme === 'system' ? systemTheme : theme;
 
   useEffect(() => {
     const root = window.document.documentElement;
 
     root.classList.remove('light', 'dark');
 
-    if (theme === 'system') {
-      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
-        .matches
-        ? 'dark'
-        : 'light';
+    root.classList.add(resolvedTheme);
+  }, [resolvedTheme]);
 
-      root.classList.add(systemTheme);
-      return;
-    }
-
-    root.classList.add(theme);
-  }, [theme]);
-
-  const value = {
+  const value: TThemeProviderState = {
+    resolvedTheme,
     theme,
-    setTheme: (theme: Theme) => {
+    setTheme: (theme: TTheme) => {
       setLocalStorageItem(storageKey, theme);
       setTheme(theme);
     }

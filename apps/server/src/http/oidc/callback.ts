@@ -1,12 +1,11 @@
 import { getErrorMessage, OidcError } from '@sharkord/shared';
 import type http from 'http';
-import jwt from 'jsonwebtoken';
 import * as client from 'openid-client';
-import { getServerToken } from '../../db/queries/server';
 import type { getWsInfo } from '../../helpers/get-ws-info';
 import { OidcCallbackError } from '../../helpers/oidc/error';
 import { oidcManager } from '../../helpers/oidc/manager';
 import { resolveOidcUser, type TOidcClaims } from '../../helpers/oidc/user';
+import { signUserToken } from '../../helpers/sign-user-token';
 import { logger } from '../../logger';
 import {
   clearStateCookie,
@@ -112,13 +111,7 @@ const completeOidcCallback = async (
     );
   }
 
-  // tokenVersion has to travel with the token, otherwise a kick or a password change no
-  // longer invalidates the session and anyone already bumped can never sign in again
-  const token = jwt.sign(
-    { userId: user.id, tokenVersion: user.tokenVersion },
-    await getServerToken(),
-    { expiresIn: '604800s' } // 7 days, matching the password login
-  );
+  const token = await signUserToken(user.id, user.tokenVersion);
 
   return {
     handoffCode: oidcManager.createHandoff(token, stateParam),

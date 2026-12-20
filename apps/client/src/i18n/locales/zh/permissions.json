@@ -1,7 +1,15 @@
 {
   "noPermissions": "无权限",
+  "searchPlaceholder": "搜索权限...",
+  "noSearchResults": "没有与搜索匹配的权限",
+  "groups": {
+    "messages": "消息",
+    "voice": "语音和视频",
+    "members": "成员",
+    "plugins": "插件",
+    "administration": "管理"
+  },
   "headers": {
-    "server": "权限",
     "channel": "频道权限"
   },
   "server": {
@@ -20,7 +28,9 @@
     "MANAGE_ROLES": "管理角色",
     "MANAGE_EMOJIS": "管理表情",
     "MANAGE_SETTINGS": "管理服务器设置",
+    "MANAGE_RATE_LIMITS": "管理请求限制",
     "MANAGE_USERS": "管理用户",
+    "RESET_USER_PASSWORDS": "重置用户密码",
     "MOVE_MEMBERS": "移动成员",
     "MANAGE_MESSAGES": "管理消息",
     "MANAGE_STORAGE": "管理存储",
@@ -48,14 +58,16 @@
     "MANAGE_ROLES": "授予创建、更新和删除角色的权限。",
     "MANAGE_EMOJIS": "授予创建、更新和删除表情的权限。",
     "MANAGE_SETTINGS": "授予管理服务器设置的权限。",
+    "MANAGE_RATE_LIMITS": "授予查看和更改服务器请求限制的权限。",
     "MANAGE_USERS": "授予管理用户的权限。",
+    "RESET_USER_PASSWORDS": "授予为无法登录的用户生成密码重置码的权限。仅适用于权限不超过你的用户，永远不适用于所有者。需要“管理用户”权限才能进入审核视图。",
     "MOVE_MEMBERS": "授予在语音频道之间移动成员的权限。",
     "MANAGE_MESSAGES": "授予通过编辑或删除来管理所有用户消息的权限。",
     "MANAGE_STORAGE": "授予管理存储（如启用或禁用上传）的权限。",
     "MANAGE_INVITES": "授予创建、编辑和删除服务器邀请的权限。",
     "MANAGE_UPDATES": "授予执行更新的权限。",
     "MANAGE_PLUGINS": "授予管理插件的权限。",
-    "MANAGE_PLUGIN_PERMISSIONS": "允许选择哪些角色可以使用插件的各个命令和操作。拥有此权限的人可以将这些能力授予自己。",
+    "MANAGE_PLUGIN_PERMISSIONS": "允许选择哪些角色可以获得插件权限、使用界面组件和接收通知。拥有此权限的用户也可以为自己授予访问权限。",
     "USE_PLUGINS": "授予使用插件的权限，例如执行插件命令或查看插件添加的 UI 元素。",
     "VIEW_USER_SENSITIVE_DATA": "授予查看用户敏感数据（如身份标识、IP 地址和位置）的权限。",
     "VIEW_METRICS": "授予查看服务器指标（如 CPU、内存和语音使用情况）的权限。"
