@@ -6,7 +6,10 @@ import { getVoiceControlsBridge } from '@/components/voice-provider/controls-bri
 import { useHotkeysEnabled } from '@/features/app/hooks';
 import { useCurrentVoiceChannelId } from '@/features/server/channels/hooks';
 import { useOwnVoiceState } from '@/features/server/voice/hooks';
-import { MICROPHONE_GATE_DEFAULT_THRESHOLD_DB } from '@/helpers/audio-gate';
+import {
+  AUDIO_BITRATES_KBPS,
+  MICROPHONE_GATE_DEFAULT_THRESHOLD_DB
+} from '@/helpers/audio-gate';
 import {
   getNoiseGateWorkletAvailabilitySnapshot,
   subscribeNoiseGateWorkletAvailability
@@ -95,7 +98,8 @@ const Devices = memo(() => {
     noiseSuppression: values.noiseSuppression,
     noiseGateEnabled: !!values.noiseGateEnabled,
     noiseGateThresholdDb:
-      values.noiseGateThresholdDb ?? MICROPHONE_GATE_DEFAULT_THRESHOLD_DB
+      values.noiseGateThresholdDb ?? MICROPHONE_GATE_DEFAULT_THRESHOLD_DB,
+    stereoInput: !!values.stereoInput
   });
   const {
     testVideoRef,
@@ -219,7 +223,24 @@ const Devices = memo(() => {
     };
   }, []);
 
+  const handleStereoInputChange = useCallback(
+    (checked: boolean) => onChange('stereoInput', checked),
+    [onChange]
+  );
+
+  const handleMicrophoneBitrateChange = useCallback(
+    (value: string) => onChange('microphoneBitrate', Number(value)),
+    [onChange]
+  );
+
   const hasMicrophones = inputDevices.length > 0;
+
+  const isStereoCollapsed =
+    !!values.stereoInput &&
+    (!!values.echoCancellation ||
+      !!values.autoGainControl ||
+      values.noiseSuppression !== NoiseSuppression.NONE);
+
   const hasDefaultPlaybackOption = playbackDevices.some(
     (device) => device?.deviceId === DEFAULT_NAME
   );
@@ -364,7 +385,49 @@ const Devices = memo(() => {
                 }
               />
             </Group>
+
+            <Group label={t('stereoInputLabel')}>
+              <Switch
+                checked={!!values.stereoInput}
+                onCheckedChange={handleStereoInputChange}
+              />
+            </Group>
           </div>
+
+          {values.stereoInput && (
+            <p className="text-xs text-muted-foreground">
+              {t('stereoInputSingleMicHint')}
+            </p>
+          )}
+
+          {isStereoCollapsed && (
+            <p className="text-xs text-muted-foreground">
+              {t('stereoInputCollapsedHint')}
+            </p>
+          )}
+
+          <Group
+            label={t('microphoneBitrateLabel')}
+            description={t('microphoneBitrateDesc')}
+          >
+            <Select
+              value={String(values.microphoneBitrate)}
+              onValueChange={handleMicrophoneBitrateChange}
+            >
+              <SelectTrigger className="w-full max-w-92">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {AUDIO_BITRATES_KBPS.map((bitrate) => (
+                    <SelectItem key={bitrate} value={String(bitrate)}>
+                      {bitrate} kbps
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </Group>
 
           {!isNoiseGateAvailable && (
             <p className="text-xs text-muted-foreground">

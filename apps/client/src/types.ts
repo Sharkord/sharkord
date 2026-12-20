@@ -83,6 +83,8 @@ export type TDeviceSettings = {
   autoGainControl: boolean;
   noiseGateEnabled: boolean;
   noiseGateThresholdDb: number;
+  stereoInput: boolean;
+  microphoneBitrate: number;
   shareSystemAudio: boolean;
   restrictOwnAudio: boolean;
   suppressLocalAudioPlayback: boolean;
@@ -92,6 +94,7 @@ export type TDeviceSettings = {
   screenFramerate: number;
   screenCodec: VideoCodec;
   screenBitrate: number;
+  screenAudioBitrate: number;
   screenCursor: ScreenCursor;
   screenContentHint: ScreenContentHint;
   screenDegradationPreference: ScreenDegradationPreference;
