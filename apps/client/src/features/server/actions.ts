@@ -14,13 +14,18 @@ import {
 import { TRPCClientError } from '@trpc/client';
 import { throttle } from 'lodash-es';
 import { toast } from 'sonner';
+import {
+  selectedDmChannelIdSelector,
+  voiceChatSidebarDataSelector
+} from '../app/selectors';
 import { appSliceActions } from '../app/slice';
 import { openDialog } from '../dialogs/actions';
 import { store } from '../store';
 import {
   channelReadStateByIdSelector,
   currentVoiceChannelIdSelector,
-  isChannelTextVisibleByIdSelector
+  isChannelTextVisibleByIdSelector,
+  selectedChannelIdSelector
 } from './channels/selectors';
 import { startFileTokenRefresh, stopFileTokenRefresh } from './files/actions';
 import {
@@ -314,6 +319,23 @@ export const markChannelAsRead = async (
       );
     }
   }
+};
+
+export const markOnScreenChannelsAsRead = () => {
+  const state = store.getState();
+  const selectedChannelId = selectedChannelIdSelector(state);
+  const selectedDmChannelId = selectedDmChannelIdSelector(state);
+  const { channelId: voiceChatChannelId } = voiceChatSidebarDataSelector(state);
+
+  [selectedChannelId, selectedDmChannelId, voiceChatChannelId].forEach(
+    (channelId) => {
+      if (!channelId) return;
+
+      if (isChannelTextVisibleByIdSelector(state, channelId)) {
+        markChannelAsRead(channelId);
+      }
+    }
+  );
 };
 
 const MARK_AS_READ_THROTTLE_MS = 2_000;

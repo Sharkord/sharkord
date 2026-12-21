@@ -61,9 +61,9 @@ export type TPluginStoreState = {
   speakingUserIds: number[];
   /** unread messages per visible channel, including DMs. */
   unreadCounts: Record<number, number>;
-  /** total unread messages across visible channels and DMs. */
+  /** total unread messages across visible, unmuted channels and DMs. */
   totalUnreadCount: number;
-  /** visible channels with unread mentions in loaded messages, including unread DMs. */
+  /** visible, unmuted channels with unread mentions in loaded messages, including unread DMs. */
   unreadMentionChannelIds: number[];
   /** other users typing in the selected channel or DM. */
   typingUserIds: number[];

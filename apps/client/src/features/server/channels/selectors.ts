@@ -96,6 +96,10 @@ export const isChannelTextVisibleByIdSelector = (
   state: IRootState,
   channelId: number
 ) => {
+  if (document.hidden) {
+    return false;
+  }
+
   const channel = channelByIdSelector(state, channelId);
 
   if (!channel) {
