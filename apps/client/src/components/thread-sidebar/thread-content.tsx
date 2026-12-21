@@ -25,6 +25,23 @@ const ThreadContent = memo(
       }
     }, [unreadCount, parentMessageId]);
 
+    useEffect(() => {
+      const handleVisibilityChange = () => {
+        if (document.hidden) return;
+
+        markThreadAsRead(parentMessageId);
+      };
+
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+
+      return () => {
+        document.removeEventListener(
+          'visibilitychange',
+          handleVisibilityChange
+        );
+      };
+    }, [parentMessageId]);
+
     const renderHeader = useCallback(
       () => (
         <>

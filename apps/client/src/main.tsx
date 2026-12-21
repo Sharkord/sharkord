@@ -14,6 +14,7 @@ import { HotkeySourceController } from './components/hotkey-source-controller/in
 import { KeyboardController } from './components/keyboard-controller/index.tsx';
 import { NotificationsController } from './components/notifications-controller';
 import { PluginsController } from './components/plugins-controller/index.tsx';
+import { ReadStateController } from './components/read-state-controller';
 import { AutoLoginController } from './components/routing/auto-login-controller.tsx';
 import { Routing } from './components/routing/index.tsx';
 import { ServerScreensProvider } from './components/server-screens/index.tsx';
@@ -49,6 +50,7 @@ createRoot(document.getElementById('root')!).render(
           <HotkeySourceController />
           <DesktopController />
           <NotificationsController />
+          <ReadStateController />
           <DevicesProvider>
             <VolumeControlProvider>
               <PluginsController />

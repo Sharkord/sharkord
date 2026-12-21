@@ -23,6 +23,7 @@ import {
   hotkeysEnabledSelector,
   isAutoConnectingSelector,
   loadingPluginsSelector,
+  mutedChannelIdsSelector,
   pluginUiSelector,
   selectedDmChannelIdSelector,
   selectedThreadSelector,
@@ -322,8 +323,14 @@ export const visibleChannelByIdSelector = createCachedSelector(
   (channels, channelId) => channels.find((channel) => channel.id === channelId)
 )((_, channelId: number) => channelId);
 
+const unmutedVisibleChannelsSelector = createSelector(
+  [visibleChannelsSelector, mutedChannelIdsSelector],
+  (channels, mutedChannelIds) =>
+    channels.filter((channel) => !mutedChannelIds.includes(channel.id))
+);
+
 export const totalUnreadCountSelector = createSelector(
-  [visibleChannelsSelector, channelsReadStatesSelector],
+  [unmutedVisibleChannelsSelector, channelsReadStatesSelector],
   (channels, readStates) =>
     channels.reduce(
       (total, channel) => total + (readStates[channel.id] ?? 0),
@@ -366,7 +373,7 @@ export const desktopConnectionStateSelector = createSelector(
 
 const unreadMentionChannelIdsSelector = createSelector(
   [
-    visibleChannelsSelector,
+    unmutedVisibleChannelsSelector,
     channelsReadStatesSelector,
     messagesMapSelector,
     ownUserIdSelector,

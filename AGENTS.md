@@ -495,3 +495,4 @@ detect leftover usage of a removed API.
   promise nobody awaits) as deliberate instead of leaving it visible. If the promise genuinely
   cannot be awaited, either handle its failure with a `.catch()` or say why in a comment.
 - Do NOT comment on everything. Comments are for context and explain possible edge cases, not for restating what the code does.
+- Do NOT leave your own reasoning comments in the code.
