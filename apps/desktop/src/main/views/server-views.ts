@@ -628,6 +628,10 @@ const createServerViews = (
       openExternal(server, url);
     });
 
+    view.webContents.on('will-prevent-unload', (event) => {
+      event.preventDefault();
+    });
+
     view.setBackgroundColor(VIEW_BACKGROUND);
     win.contentView.addChildView(view);
     win.contentView.addChildView(shellView);
