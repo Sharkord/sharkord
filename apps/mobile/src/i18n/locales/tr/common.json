@@ -1,0 +1,53 @@
+{
+  "welcomeTitle": "Sharkord'a Hoş Geldiniz",
+  "addServerTitle": "Sunucu ekle",
+  "addServerDescription": "Bağlanmak istediğiniz sunucunun adresini girin.",
+  "connect": "Bağlan",
+  "connecting": "Bağlanıyor...",
+  "cancel": "İptal",
+  "errors": {
+    "invalidUrl": "Bu geçerli bir sunucu adresi değil.",
+    "unreachable": "Bu adreste bir Sharkord sunucusuna ulaşılamadı.",
+    "duplicate": "Bu sunucuyu zaten eklediniz."
+  },
+  "removeDialog": {
+    "title": "Sunucuyu kaldır",
+    "message": "{{name}} kaldırılsın mı? Bu cihazda bu sunucudaki oturumunuz kapatılacak.",
+    "confirm": "Kaldır",
+    "cancel": "İptal"
+  },
+  "mediaDialog": {
+    "title": "{{name}} sunucusunun mikrofonunuzu ve kameranızı kullanmasına izin verilsin mi?",
+    "message": "{{name}}, örneğin bir sesli kanala katılmak için mikrofonunuzu ve kameranızı kullanmak istiyor. İzin verdiğinizde bu sunucu için bir daha sorulmayacak.",
+    "allow": "İzin Ver",
+    "deny": "Reddet"
+  },
+  "externalLinkDialog": {
+    "title": "Harici bir uygulama açılsın mı?",
+    "open": "Aç",
+    "cancel": "İptal"
+  },
+  "loadError": {
+    "title": "{{name}} yüklenemedi",
+    "retry": "Tekrar dene"
+  },
+  "unencryptedDialog": {
+    "title": "Bu bağlantı şifrelenmemiş",
+    "message": "Ağdaki herkes, parolanız dahil {{url}} adresine gönderdiklerinizi okuyabilir. Ses, https olmadan çalışmaz.",
+    "confirm": "Devam et"
+  },
+  "callDialog": {
+    "title": "{{name}} sunucusundaki aramadan ayrılınsın mı?",
+    "message": "Az önce {{newName}} sunucusunda bir aramaya katıldınız. Aynı anda yalnızca bir aramada olabilirsiniz.",
+    "leave": "{{name}} aramasından ayrıl",
+    "keep": "{{name}} aramasında kal"
+  },
+  "voiceCall": "Sesli arama",
+  "inCall": "Aramada",
+  "shareVoiceLog": "Ses günlüğünü paylaş",
+  "voiceLogEmpty": "Ses günlüğü boş.",
+  "allowBattery": "Sınırsız pil kullanımına izin ver",
+  "somethingWentWrong": "Bir şeyler ters gitti",
+  "backToServers": "Sunuculara dön",
+  "hideServerList": "Sunucu listesini gizle"
+}

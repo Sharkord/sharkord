@@ -1,0 +1,19 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "verbatimModuleSyntax": true,
+    "types": ["bun"],
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": [
+    "index.ts",
+    "src",
+    "modules",
+    "../server/src/declarations.d.ts"
+  ]
+}

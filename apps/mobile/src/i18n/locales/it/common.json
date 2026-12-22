@@ -1,0 +1,53 @@
+{
+  "welcomeTitle": "Benvenuto in Sharkord",
+  "addServerTitle": "Aggiungi un server",
+  "addServerDescription": "Inserisci l'indirizzo del server a cui vuoi connetterti.",
+  "connect": "Connetti",
+  "connecting": "Connessione...",
+  "cancel": "Annulla",
+  "errors": {
+    "invalidUrl": "Questo non è un indirizzo di server valido.",
+    "unreachable": "Impossibile raggiungere un server Sharkord a questo indirizzo.",
+    "duplicate": "Hai già aggiunto questo server."
+  },
+  "removeDialog": {
+    "title": "Rimuovi server",
+    "message": "Rimuovere {{name}}? Verrai disconnesso da questo server su questo dispositivo.",
+    "confirm": "Rimuovi",
+    "cancel": "Annulla"
+  },
+  "mediaDialog": {
+    "title": "Consentire a {{name}} di usare microfono e fotocamera?",
+    "message": "{{name}} vuole usare il tuo microfono e la tua fotocamera, per esempio per entrare in un canale vocale. Una volta consentito, non te lo chiederemo più per questo server.",
+    "allow": "Consenti",
+    "deny": "Nega"
+  },
+  "externalLinkDialog": {
+    "title": "Aprire un'applicazione esterna?",
+    "open": "Apri",
+    "cancel": "Annulla"
+  },
+  "loadError": {
+    "title": "Impossibile caricare {{name}}",
+    "retry": "Riprova"
+  },
+  "unencryptedDialog": {
+    "title": "Questa connessione non è cifrata",
+    "message": "Chiunque sulla rete può leggere ciò che invii a {{url}}, inclusa la tua password. La voce non funziona senza https.",
+    "confirm": "Continua"
+  },
+  "callDialog": {
+    "title": "Uscire dalla chiamata su {{name}}?",
+    "message": "Sei appena entrato in una chiamata su {{newName}}. Puoi partecipare a una sola chiamata alla volta.",
+    "leave": "Esci da {{name}}",
+    "keep": "Resta nella chiamata su {{name}}"
+  },
+  "voiceCall": "Chiamata vocale",
+  "inCall": "In chiamata",
+  "shareVoiceLog": "Condividi registro vocale",
+  "voiceLogEmpty": "Il registro vocale è vuoto.",
+  "allowBattery": "Consenti uso illimitato della batteria",
+  "somethingWentWrong": "Qualcosa è andato storto",
+  "backToServers": "Torna ai server",
+  "hideServerList": "Nascondi l'elenco dei server"
+}

@@ -1,3 +1,4 @@
+import { fetchServer, normalizeServerUrl, type TFetch } from '@sharkord/shared';
 import { isMismatchStatus } from '../../shared/is-mismatch-status';
 import type {
   TAddServerError,
@@ -7,8 +8,6 @@ import type {
   TSettingsTab
 } from '../../shared/types';
 import type { TServerViews } from '../views/server-views';
-import { fetchServer, type TFetch } from './fetch-server';
-import { normalizeServerUrl } from './normalize-server-url';
 import { readStore, writeStore } from './server-store';
 
 const isSameServer = (first: TServer, second: TServer) =>

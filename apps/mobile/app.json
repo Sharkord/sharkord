@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "Sharkord",
+    "slug": "sharkord",
+    "version": "0.1.0",
+    "platforms": ["android"],
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#0a0a0a",
+    "android": {
+      "package": "com.sharkord.app",
+      "versionCode": 1,
+      "allowBackup": false,
+      "predictiveBackGestureEnabled": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0a0a0a"
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.CAMERA"
+      ],
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"]
+    },
+    "plugins": [
+      "./plugins/with-dark-theme.js",
+      "expo-localization",
+      "expo-sqlite",
+      ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.sharkord'
+version = '0.1.0'
+
+android {
+  namespace "com.sharkord.nativeshell"
+}
+
+dependencies {
+  implementation 'com.facebook.react:react-android'
+  implementation project(':react-native-webview')
+}

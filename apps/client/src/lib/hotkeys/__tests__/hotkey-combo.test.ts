@@ -2,7 +2,7 @@ import {
   comboFromKeyboardEvent,
   formatCombo,
   isReservedCombo
-} from '@sharkord/ui/src/lib/hotkey';
+} from '@sharkord/ui';
 import { describe, expect, it } from 'bun:test';
 
 const NO_MODIFIERS = {

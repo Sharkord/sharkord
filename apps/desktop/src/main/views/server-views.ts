@@ -1,4 +1,5 @@
 import {
+  classifyLink,
   DESKTOP_CONNECTION_STATES,
   DESKTOP_MISMATCHES,
   type TDesktopConnectionState,
@@ -32,7 +33,6 @@ import {
   stopSystemAudio
 } from '../screen-share/system-audio';
 import { checkForUpdatesIfStale } from '../updater/auto-updater';
-import { classifyLink } from './classify-link';
 
 type TPageState = 'loading' | 'loaded' | 'error';
 

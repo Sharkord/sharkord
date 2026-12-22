@@ -1,7 +1,11 @@
 import { setIsAutoConnecting } from '@/features/app/actions';
 import { useIsAppLoading, useIsPluginsLoading } from '@/features/app/hooks';
 import { connect } from '@/features/server/actions';
-import { useDisconnectInfo, useIsConnected } from '@/features/server/hooks';
+import {
+  useDisconnectInfo,
+  useIsConnected,
+  useIsReconnecting
+} from '@/features/server/hooks';
 import {
   getLocalStorageItem,
   getLocalStorageItemBool,
@@ -16,6 +20,7 @@ const AutoLoginController = memo(() => {
   const isConnected = useIsConnected();
   const isAppLoading = useIsAppLoading();
   const isPluginsLoading = useIsPluginsLoading();
+  const isReconnecting = useIsReconnecting();
   const disconnectInfo = useDisconnectInfo();
   const autoLoginAttempted = useRef(false);
 
@@ -24,10 +29,12 @@ const AutoLoginController = memo(() => {
       isAppLoading ||
       isPluginsLoading ||
       isConnected ||
+      isReconnecting ||
       disconnectInfo ||
       autoLoginAttempted.current
     ) {
-      // ignore if the app is not done loading, if we're already connected or in the process of connecting
+      // ignore if the app is not done loading, if we're already connected or in the process of connecting.
+      // a reconnect has its own retries, and failing next to it would drop the saved token
       return;
     }
 
@@ -59,7 +66,13 @@ const AutoLoginController = memo(() => {
         autoLoginAttempted.current = false;
         setIsAutoConnecting(false);
       });
-  }, [isAppLoading, isPluginsLoading, isConnected, disconnectInfo]);
+  }, [
+    isAppLoading,
+    isPluginsLoading,
+    isConnected,
+    isReconnecting,
+    disconnectInfo
+  ]);
 
   return null;
 });

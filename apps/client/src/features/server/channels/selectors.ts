@@ -3,6 +3,7 @@ import {
   voiceChatSidebarDataSelector
 } from '@/features/app/selectors';
 import type { IRootState } from '@/features/store';
+import { isPageHidden } from '@/helpers/page-visibility';
 import { createSelector } from '@reduxjs/toolkit';
 import { ChannelType, type TChannel } from '@sharkord/shared';
 import { createCachedSelector } from 're-reselect';
@@ -96,7 +97,7 @@ export const isChannelTextVisibleByIdSelector = (
   state: IRootState,
   channelId: number
 ) => {
-  if (document.hidden) {
+  if (isPageHidden()) {
     return false;
   }
 

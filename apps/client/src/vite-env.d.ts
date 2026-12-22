@@ -14,6 +14,9 @@ declare global {
     // only set when the client runs inside the desktop app
     sharkordDesktop?: import('@sharkord/shared').TDesktopEntry;
 
+    // only set when the client runs inside the mobile app's webview
+    ReactNativeWebView?: { postMessage: (message: string) => void };
+
     // plugin store exposed for plugins to use imperatively
     __SHARKORD_STORE__: import('@sharkord/shared').TPluginStore;
 

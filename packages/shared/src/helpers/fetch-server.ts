@@ -1,6 +1,11 @@
-import type { TServer } from '../../shared/types';
+export type TSavedServer = {
+  id: string;
+  name: string;
+  url: string;
+  iconUrl: string | null;
+};
 
-type TServerInfo = {
+type TFetchedServerInfo = {
   serverId: string;
   name: string;
   logo: { name: string; _accessToken?: string } | null;
@@ -8,9 +13,9 @@ type TServerInfo = {
 
 const FETCH_TIMEOUT_MS = 5_000;
 
-type TFetch = (url: string, init?: RequestInit) => Promise<Response>;
+export type TFetch = (url: string, init?: RequestInit) => Promise<Response>;
 
-const getIconUrl = (origin: string, logo: TServerInfo['logo']) => {
+const getIconUrl = (origin: string, logo: TFetchedServerInfo['logo']) => {
   if (!logo) {
     return null;
   }
@@ -25,12 +30,10 @@ const getIconUrl = (origin: string, logo: TServerInfo['logo']) => {
   return `${url}?accessToken=${encodeURIComponent(logo._accessToken)}`;
 };
 
-// the app passes electron's net.fetch, which goes through chromium like the server views
-// do, so a system proxy and the os certificate store apply here too
-const fetchServer = async (
+export const fetchServer = async (
   origin: string,
   fetchUrl: TFetch
-): Promise<TServer | null> => {
+): Promise<TSavedServer | null> => {
   try {
     const response = await fetchUrl(`${origin}/info`, {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
@@ -40,7 +43,7 @@ const fetchServer = async (
       return null;
     }
 
-    const info: Partial<TServerInfo> = await response.json();
+    const info = (await response.json()) as Partial<TFetchedServerInfo>;
 
     if (typeof info.serverId !== 'string' || typeof info.name !== 'string') {
       return null;
@@ -56,6 +59,3 @@ const fetchServer = async (
     return null;
   }
 };
-
-export { fetchServer };
-export type { TFetch };

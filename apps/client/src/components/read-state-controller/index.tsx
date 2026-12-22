@@ -1,20 +1,18 @@
 import { markOnScreenChannelsAsRead } from '@/features/server/actions';
+import {
+  isPageHidden,
+  onPageVisibilityChange
+} from '@/helpers/page-visibility';
 import { memo, useEffect } from 'react';
 
 const handleVisibilityChange = () => {
-  if (document.hidden) return;
+  if (isPageHidden()) return;
 
   markOnScreenChannelsAsRead();
 };
 
 const ReadStateController = memo(() => {
-  useEffect(() => {
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, []);
+  useEffect(() => onPageVisibilityChange(handleVisibilityChange), []);
 
   return null;
 });

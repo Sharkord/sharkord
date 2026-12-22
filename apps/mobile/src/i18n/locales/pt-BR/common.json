@@ -1,0 +1,53 @@
+{
+  "welcomeTitle": "Bem-vindo ao Sharkord",
+  "addServerTitle": "Adicionar um servidor",
+  "addServerDescription": "Digite o endereço do servidor ao qual você quer se conectar.",
+  "connect": "Conectar",
+  "connecting": "Conectando...",
+  "cancel": "Cancelar",
+  "errors": {
+    "invalidUrl": "Este não é um endereço de servidor válido.",
+    "unreachable": "Não foi possível encontrar um servidor Sharkord nesse endereço.",
+    "duplicate": "Você já adicionou este servidor."
+  },
+  "removeDialog": {
+    "title": "Remover servidor",
+    "message": "Remover {{name}}? Você será desconectado deste servidor neste dispositivo.",
+    "confirm": "Remover",
+    "cancel": "Cancelar"
+  },
+  "mediaDialog": {
+    "title": "Permitir que {{name}} use seu microfone e sua câmera?",
+    "message": "{{name}} quer usar seu microfone e sua câmera, por exemplo para entrar em um canal de voz. Depois que você permitir, não será perguntado de novo para este servidor.",
+    "allow": "Permitir",
+    "deny": "Negar"
+  },
+  "externalLinkDialog": {
+    "title": "Abrir um aplicativo externo?",
+    "open": "Abrir",
+    "cancel": "Cancelar"
+  },
+  "loadError": {
+    "title": "Não foi possível carregar {{name}}",
+    "retry": "Tentar novamente"
+  },
+  "unencryptedDialog": {
+    "title": "Esta conexão não é criptografada",
+    "message": "Qualquer pessoa na rede pode ler o que você envia para {{url}}, incluindo sua senha. A voz não funciona sem https.",
+    "confirm": "Continuar"
+  },
+  "callDialog": {
+    "title": "Sair da chamada em {{name}}?",
+    "message": "Você acabou de entrar em uma chamada em {{newName}}. Só é possível estar em uma chamada por vez.",
+    "leave": "Sair de {{name}}",
+    "keep": "Continuar na chamada em {{name}}"
+  },
+  "voiceCall": "Chamada de voz",
+  "inCall": "Em chamada",
+  "shareVoiceLog": "Compartilhar registro de voz",
+  "voiceLogEmpty": "O registro de voz está vazio.",
+  "allowBattery": "Permitir uso ilimitado da bateria",
+  "somethingWentWrong": "Algo deu errado",
+  "backToServers": "Voltar aos servidores",
+  "hideServerList": "Ocultar a lista de servidores"
+}

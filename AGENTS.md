@@ -17,6 +17,7 @@ each app to run.
 | --------------------- | ------------------------------------------------------------------------------ |
 | `apps/server`         | Bun + tRPC + Drizzle (SQLite) + mediasoup (voice SFU)                          |
 | `apps/client`         | React + Vite + Redux Toolkit + Tailwind                                        |
+| `apps/mobile`         | Expo Android shell, loads each server's client in a WebView                     |
 | `packages/shared`     | Types, enums, helpers shared by client and server. Cross-cutting types go here |
 | `packages/ui`         | Presentational components only, no app logic                                   |
 | `packages/plugin-sdk` | Public API surface for plugins                                                 |

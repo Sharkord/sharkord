@@ -265,6 +265,8 @@ const Connect = memo(() => {
                       {...r('identity')}
                       error={identityError}
                       autoComplete="username"
+                      autoCapitalize="none"
+                      autoCorrect="off"
                       data-testid={TestId.CONNECT_IDENTITY_INPUT}
                     />
                   </Group>

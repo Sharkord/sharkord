@@ -29,6 +29,10 @@
       "project": ["src/**/*.{ts,tsx}"],
       "ignoreDependencies": ["tailwindcss"]
     },
+    "apps/mobile": {
+      "entry": ["src/**/__tests__/**/*.test.ts"],
+      "project": ["src/**/*.{ts,tsx}", "modules/**/*.ts"]
+    },
     "packages/shared": {
       "entry": ["src/**/*.ts"],
       "project": ["src/**/*.ts"]

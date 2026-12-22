@@ -4,6 +4,7 @@ export * from './events';
 export * from './extensions';
 export * from './helpers';
 export * from './logs';
+export * from './mobile';
 export * from './notifications';
 export * from './plugins';
 export * from './rate-limiters';

@@ -1,0 +1,45 @@
+{
+  "name": "@sharkord/mobile",
+  "private": true,
+  "version": "0.1.0",
+  "main": "index.ts",
+  "scripts": {
+    "dev": "expo start",
+    "prebuild": "expo prebuild --platform android --clean",
+    "run:android": "bun exec 'expo run:android --variant release --no-bundler && $ANDROID_HOME/platform-tools/adb reverse tcp:4991 tcp:4991 && $ANDROID_HOME/platform-tools/adb reverse tcp:5173 tcp:5173'",
+    "build:apk": "bun exec 'cd android && ./gradlew assembleRelease'",
+    "test": "bun test",
+    "lint": "eslint . --ext ts,tsx",
+    "lint:fix": "eslint . --ext ts,tsx --report-unused-disable-directives --fix",
+    "check-types": "tsc --noEmit",
+    "format": "prettier --write \"**/*.ts*\" --ignore-path .gitignore",
+    "format:check": "prettier --check \"**/*.ts*\" --ignore-path .gitignore",
+    "magic": "bun --bun run lint:fix && bun --bun run format && bun --bun run check-types"
+  },
+  "dependencies": {
+    "@sharkord/shared": "workspace:*",
+    "expo": "~58.1.4",
+    "expo-build-properties": "~58.0.12",
+    "expo-localization": "~58.0.5",
+    "expo-sqlite": "~58.0.19",
+    "expo-status-bar": "~58.0.6",
+    "i18next": "^27.0.1",
+    "react": "19.3.0",
+    "react-i18next": "^18.0.1",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-webview": "14.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/bun": "1.4.4",
+    "@types/react": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-unused-imports": "^4.4.1",
+    "globals": "^16.5.0",
+    "typescript": "~5.8.3",
+    "typescript-eslint": "^8.72.1"
+  }
+}

@@ -1,16 +1,12 @@
 import type {
   TDesktopConnectionState,
   TDesktopMismatch,
-  TDesktopUnreadState
+  TDesktopUnreadState,
+  TSavedServer
 } from '@sharkord/shared';
 import type { TDesktopSettings } from './desktop-settings';
 
-type TServer = {
-  id: string;
-  name: string;
-  url: string;
-  iconUrl: string | null;
-};
+type TServer = TSavedServer;
 
 type TAllowedLinkScheme = {
   serverId: string;

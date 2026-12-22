@@ -1,4 +1,4 @@
-type TLinkKind = 'web' | 'app' | 'blocked';
+export type TLinkKind = 'web' | 'app' | 'blocked';
 
 const WEB_PROTOCOLS = new Set(['http:', 'https:']);
 
@@ -15,7 +15,7 @@ const BLOCKED_PROTOCOLS = new Set([
   'view-source:'
 ]);
 
-const classifyLink = (url: string): TLinkKind => {
+export const classifyLink = (url: string): TLinkKind => {
   let protocol: string;
 
   try {
@@ -34,5 +34,3 @@ const classifyLink = (url: string): TLinkKind => {
 
   return 'app';
 };
-
-export { classifyLink };

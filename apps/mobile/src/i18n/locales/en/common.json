@@ -1,0 +1,53 @@
+{
+  "welcomeTitle": "Welcome to Sharkord",
+  "addServerTitle": "Add a server",
+  "addServerDescription": "Enter the address of the server you want to connect to.",
+  "connect": "Connect",
+  "connecting": "Connecting...",
+  "cancel": "Cancel",
+  "errors": {
+    "invalidUrl": "That is not a valid server address.",
+    "unreachable": "Could not reach a Sharkord server at that address.",
+    "duplicate": "You already added this server."
+  },
+  "removeDialog": {
+    "title": "Remove server",
+    "message": "Remove {{name}}? You will be signed out of this server on this device.",
+    "confirm": "Remove",
+    "cancel": "Cancel"
+  },
+  "mediaDialog": {
+    "title": "Allow {{name}} to use your microphone and camera?",
+    "message": "{{name}} wants to use your microphone and camera, for example to join a voice channel. Once you allow it, you will not be asked again for this server.",
+    "allow": "Allow",
+    "deny": "Deny"
+  },
+  "externalLinkDialog": {
+    "title": "Open an external application?",
+    "open": "Open",
+    "cancel": "Cancel"
+  },
+  "loadError": {
+    "title": "Could not load {{name}}",
+    "retry": "Try again"
+  },
+  "unencryptedDialog": {
+    "title": "This connection is not encrypted",
+    "message": "Anyone on the network can read what you send to {{url}}, including your password. Voice does not work without https.",
+    "confirm": "Continue"
+  },
+  "callDialog": {
+    "title": "Leave the call on {{name}}?",
+    "message": "You just joined a call on {{newName}}. You can only be in one call at a time.",
+    "leave": "Leave {{name}}",
+    "keep": "Keep the call on {{name}}"
+  },
+  "voiceCall": "Voice call",
+  "inCall": "In a call",
+  "shareVoiceLog": "Share voice log",
+  "voiceLogEmpty": "The voice log is empty.",
+  "allowBattery": "Allow unlimited battery use",
+  "somethingWentWrong": "Something went wrong",
+  "backToServers": "Back to servers",
+  "hideServerList": "Hide the server list"
+}

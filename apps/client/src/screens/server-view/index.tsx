@@ -22,7 +22,9 @@ import {
   useIsNothingOpen,
   usePublicServerSettings
 } from '@/features/server/hooks';
+import { setThreadsOpen } from '@/features/server/threads/actions';
 import { useThreadsOpen } from '@/features/server/threads/hooks';
+import { isMobileApp } from '@/helpers/mobile-app';
 import {
   getLocalStorageItemBool,
   LocalStorageKey,
@@ -35,6 +37,7 @@ import { MEDIA_QUERY, useMediaQuery } from '@sharkord/ui';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ContentWrapper } from './content-wrapper';
 import { PreventBrowser } from './prevent-browser';
+import { useMobileServerList } from './use-mobile-server-list';
 import { usePluginSidebarState } from './use-plugin-sidebar-state';
 
 const ServerView = memo(() => {
@@ -59,6 +62,7 @@ const ServerView = memo(() => {
     isNothingOpen &&
     (dmsOpen || threadsOpen || (startOnChannelList && !isHomeOpen));
   const activePluginPage = useActivePluginPage();
+  const isInMobileApp = isMobileApp();
 
   // whatever is picked in a drawer (a channel, a plugin page, or a dm from a member's card) replaces the
   // content behind it, so the drawers have to get out of the way for it to be seen
@@ -102,6 +106,16 @@ const ServerView = memo(() => {
   const handleCloseMobileMenu = useCallback(() => {
     setIsMobileMenuOpen(false);
   }, []);
+
+  const handleCloseChannelList = useCallback(() => {
+    setIsMobileMenuOpen(false);
+
+    if (!isChannelListHome) return;
+
+    setDmsOpen(false);
+    setThreadsOpen(false);
+    setIsHomeOpen(true);
+  }, [isChannelListHome]);
 
   const handleCloseMobileUsers = useCallback(() => {
     setIsMobileUsersOpen(false);
@@ -151,6 +165,12 @@ const ServerView = memo(() => {
     rightSidebarOpen: mainContent.isMembersOpen
   });
 
+  useMobileServerList({
+    isChannelListOpen: isMobileMenuOpen || isChannelListHome,
+    onOpenChannelList: handleOpenChannelList,
+    onCloseChannelList: handleCloseChannelList
+  });
+
   const swipeHandlers = useSwipeGestures({
     onSwipeRight: handleSwipeRight,
     onSwipeLeft: handleSwipeLeft
@@ -194,7 +214,11 @@ const ServerView = memo(() => {
             onOpenHome={handleOpenHome}
             className={cn(
               'md:relative md:flex fixed inset-0 left-0 h-full max-w-[85vw] md:max-w-none z-40 md:z-0 transition-transform duration-300 ease-in-out max-md:pt-[env(safe-area-inset-top)] max-md:pl-[env(safe-area-inset-left)]',
+              isInMobileApp && 'max-md:max-w-[calc(100vw-112px)]',
               isChannelListHome && 'max-w-none max-md:w-full!',
+              isInMobileApp &&
+                isChannelListHome &&
+                'max-md:max-w-none max-md:w-[calc(100%-72px)]!',
               isMobileMenuOpen || isChannelListHome
                 ? 'translate-x-0'
                 : '-translate-x-full md:translate-x-0'

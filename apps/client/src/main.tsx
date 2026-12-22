@@ -12,6 +12,7 @@ import { DialogsProvider } from './components/dialogs/index.tsx';
 import { GlobalErrorBoundary } from './components/error-boundary/global-error-boundary.tsx';
 import { HotkeySourceController } from './components/hotkey-source-controller/index.tsx';
 import { KeyboardController } from './components/keyboard-controller/index.tsx';
+import { MobileController } from './components/mobile-controller';
 import { NotificationsController } from './components/notifications-controller';
 import { PluginsController } from './components/plugins-controller/index.tsx';
 import { ReadStateController } from './components/read-state-controller';
@@ -49,6 +50,7 @@ createRoot(document.getElementById('root')!).render(
           <KeyboardController />
           <HotkeySourceController />
           <DesktopController />
+          <MobileController />
           <NotificationsController />
           <ReadStateController />
           <DevicesProvider>

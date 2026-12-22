@@ -1,0 +1,53 @@
+{
+  "welcomeTitle": "Te damos la bienvenida a Sharkord",
+  "addServerTitle": "Añadir un servidor",
+  "addServerDescription": "Introduce la dirección del servidor al que quieres conectarte.",
+  "connect": "Conectar",
+  "connecting": "Conectando...",
+  "cancel": "Cancelar",
+  "errors": {
+    "invalidUrl": "Esta no es una dirección de servidor válida.",
+    "unreachable": "No se pudo encontrar un servidor Sharkord en esa dirección.",
+    "duplicate": "Ya has añadido este servidor."
+  },
+  "removeDialog": {
+    "title": "Quitar servidor",
+    "message": "¿Quitar {{name}}? Se cerrará tu sesión en este servidor en este dispositivo.",
+    "confirm": "Quitar",
+    "cancel": "Cancelar"
+  },
+  "mediaDialog": {
+    "title": "¿Permitir que {{name}} use tu micrófono y tu cámara?",
+    "message": "{{name}} quiere usar tu micrófono y tu cámara, por ejemplo para unirte a un canal de voz. Una vez que lo permitas, no se te volverá a preguntar para este servidor.",
+    "allow": "Permitir",
+    "deny": "Denegar"
+  },
+  "externalLinkDialog": {
+    "title": "¿Abrir una aplicación externa?",
+    "open": "Abrir",
+    "cancel": "Cancelar"
+  },
+  "loadError": {
+    "title": "No se pudo cargar {{name}}",
+    "retry": "Reintentar"
+  },
+  "unencryptedDialog": {
+    "title": "Esta conexión no está cifrada",
+    "message": "Cualquiera en la red puede leer lo que envías a {{url}}, incluida tu contraseña. La voz no funciona sin https.",
+    "confirm": "Continuar"
+  },
+  "callDialog": {
+    "title": "¿Salir de la llamada en {{name}}?",
+    "message": "Acabas de unirte a una llamada en {{newName}}. Solo puedes estar en una llamada a la vez.",
+    "leave": "Salir de {{name}}",
+    "keep": "Seguir en la llamada de {{name}}"
+  },
+  "voiceCall": "Llamada de voz",
+  "inCall": "En una llamada",
+  "shareVoiceLog": "Compartir registro de voz",
+  "voiceLogEmpty": "El registro de voz está vacío.",
+  "allowBattery": "Permitir uso ilimitado de la batería",
+  "somethingWentWrong": "Algo ha salido mal",
+  "backToServers": "Volver a los servidores",
+  "hideServerList": "Ocultar la lista de servidores"
+}

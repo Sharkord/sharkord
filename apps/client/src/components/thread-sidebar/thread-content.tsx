@@ -1,5 +1,9 @@
 import { markThreadAsRead } from '@/features/server/threads/actions';
 import { useThreadReadState } from '@/features/server/threads/hooks';
+import {
+  isPageHidden,
+  onPageVisibilityChange
+} from '@/helpers/page-visibility';
 import { TestId } from '@sharkord/shared';
 import { MessageSquareText } from 'lucide-react';
 import { memo, useCallback, useEffect } from 'react';
@@ -20,26 +24,19 @@ const ThreadContent = memo(
     const { unreadCount } = useThreadReadState(parentMessageId);
 
     useEffect(() => {
-      if (unreadCount > 0 && !document.hidden) {
+      if (unreadCount > 0 && !isPageHidden()) {
         markThreadAsRead(parentMessageId);
       }
     }, [unreadCount, parentMessageId]);
 
     useEffect(() => {
       const handleVisibilityChange = () => {
-        if (document.hidden) return;
+        if (isPageHidden()) return;
 
         markThreadAsRead(parentMessageId);
       };
 
-      document.addEventListener('visibilitychange', handleVisibilityChange);
-
-      return () => {
-        document.removeEventListener(
-          'visibilitychange',
-          handleVisibilityChange
-        );
-      };
+      return onPageVisibilityChange(handleVisibilityChange);
     }, [parentMessageId]);
 
     const renderHeader = useCallback(

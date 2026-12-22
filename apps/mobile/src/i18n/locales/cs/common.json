@@ -1,0 +1,53 @@
+{
+  "welcomeTitle": "Vítejte v Sharkordu",
+  "addServerTitle": "Přidat server",
+  "addServerDescription": "Zadejte adresu serveru, ke kterému se chcete připojit.",
+  "connect": "Připojit",
+  "connecting": "Připojování...",
+  "cancel": "Zrušit",
+  "errors": {
+    "invalidUrl": "Toto není platná adresa serveru.",
+    "unreachable": "Na této adrese se nepodařilo najít server Sharkord.",
+    "duplicate": "Tento server jste již přidali."
+  },
+  "removeDialog": {
+    "title": "Odebrat server",
+    "message": "Odebrat {{name}}? Na tomto zařízení budete z tohoto serveru odhlášeni.",
+    "confirm": "Odebrat",
+    "cancel": "Zrušit"
+  },
+  "mediaDialog": {
+    "title": "Povolit serveru {{name}} používat mikrofon a kameru?",
+    "message": "{{name}} chce používat váš mikrofon a kameru, například pro připojení do hlasového kanálu. Jakmile to povolíte, u tohoto serveru se už znovu ptát nebudeme.",
+    "allow": "Povolit",
+    "deny": "Zamítnout"
+  },
+  "externalLinkDialog": {
+    "title": "Otevřít externí aplikaci?",
+    "open": "Otevřít",
+    "cancel": "Zrušit"
+  },
+  "loadError": {
+    "title": "Server {{name}} se nepodařilo načíst",
+    "retry": "Zkusit znovu"
+  },
+  "unencryptedDialog": {
+    "title": "Toto připojení není šifrované",
+    "message": "Kdokoli v síti může číst, co odesíláte na {{url}}, včetně vašeho hesla. Hlas bez https nefunguje.",
+    "confirm": "Pokračovat"
+  },
+  "callDialog": {
+    "title": "Opustit hovor na serveru {{name}}?",
+    "message": "Právě jste se připojili k hovoru na serveru {{newName}}. Současně můžete být jen v jednom hovoru.",
+    "leave": "Opustit {{name}}",
+    "keep": "Zůstat v hovoru na {{name}}"
+  },
+  "voiceCall": "Hlasový hovor",
+  "inCall": "V hovoru",
+  "shareVoiceLog": "Sdílet záznam hovoru",
+  "voiceLogEmpty": "Záznam hovoru je prázdný.",
+  "allowBattery": "Povolit neomezené využití baterie",
+  "somethingWentWrong": "Něco se pokazilo",
+  "backToServers": "Zpět na servery",
+  "hideServerList": "Skrýt seznam serverů"
+}

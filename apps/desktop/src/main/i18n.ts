@@ -1,7 +1,7 @@
+import { detectLanguage } from '@sharkord/shared';
 import { app } from 'electron';
 import i18next from 'i18next';
 import resourcesToBackend from 'i18next-resources-to-backend';
-import { detectLanguage } from '../shared/detect-language';
 
 const i18n = i18next.createInstance();
 

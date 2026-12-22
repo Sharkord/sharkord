@@ -1,0 +1,9 @@
+/android
+/ios
+/.expo
+/node_modules
+/modules/*/android/build
+/modules/*/android/.cxx
+expo-env.d.ts
+*.apk
+.env.local

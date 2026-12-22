@@ -2,7 +2,7 @@ import {
   DEFAULT_LOCALE,
   SUPPORTED_LOCALES,
   type TLocale
-} from '@sharkord/shared';
+} from '../statics/supported-locales';
 
 const getLanguage = (locale: string) => {
   const [language] = locale.toLowerCase().split('-');
@@ -10,7 +10,7 @@ const getLanguage = (locale: string) => {
   return language;
 };
 
-const detectLanguage = (candidates: readonly string[]): TLocale => {
+export const detectLanguage = (candidates: readonly string[]): TLocale => {
   for (const candidate of candidates) {
     const exact = SUPPORTED_LOCALES.find(
       (locale) => locale.toLowerCase() === candidate.toLowerCase()
@@ -33,5 +33,3 @@ const detectLanguage = (candidates: readonly string[]): TLocale => {
 
   return DEFAULT_LOCALE;
 };
-
-export { detectLanguage };

@@ -1,0 +1,80 @@
+diff --git a/android/src/main/java/com/reactnativecommunity/webview/RNCWebChromeClient.java b/android/src/main/java/com/reactnativecommunity/webview/RNCWebChromeClient.java
+index 1b5c4c9..2931f39 100644
+--- a/android/src/main/java/com/reactnativecommunity/webview/RNCWebChromeClient.java
++++ b/android/src/main/java/com/reactnativecommunity/webview/RNCWebChromeClient.java
+@@ -141,6 +141,31 @@ public class RNCWebChromeClient extends WebChromeClient implements LifecycleEven
+ 
+     @Override
+     public void onPermissionRequest(final PermissionRequest request) {
++        java.util.List<String> resources = java.util.Arrays.asList(request.getResources());
++        boolean audio = resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE);
++        boolean video = resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE);
++        RNCWebView.MediaGate gate = RNCWebView.mediaGate;
++
++        if (!audio && !video) {
++            grantPermissionRequest(request);
++            return;
++        }
++
++        if (gate == null) {
++            request.deny();
++            return;
++        }
++
++        gate.onRequest(
++            request.getOrigin().toString(),
++            audio,
++            video,
++            () -> mWebView.post(() -> grantPermissionRequest(request)),
++            () -> mWebView.post(request::deny)
++        );
++    }
++
++    private void grantPermissionRequest(final PermissionRequest request) {
+ 
+         grantedPermissions = new ArrayList<>();
+ 
+diff --git a/android/src/main/java/com/reactnativecommunity/webview/RNCWebView.java b/android/src/main/java/com/reactnativecommunity/webview/RNCWebView.java
+index 80c6803..5351c5a 100644
+--- a/android/src/main/java/com/reactnativecommunity/webview/RNCWebView.java
++++ b/android/src/main/java/com/reactnativecommunity/webview/RNCWebView.java
+@@ -107,6 +107,23 @@ public class RNCWebView extends WebView implements LifecycleEventListener {
+         this.nestedScrollEnabled = nestedScrollEnabled;
+     }
+ 
++    // set by the app while a call is running. chromium slows a page down once its window is
++    // hidden, which freezes the call until the server drops it
++    public static volatile boolean keepVisible = false;
++
++    // decides which pages get the microphone and the camera, the stock behavior grants them to
++    // every page as soon as the app itself has the android permission
++    public interface MediaGate {
++        void onRequest(String origin, boolean audio, boolean video, Runnable allow, Runnable deny);
++    }
++
++    public static volatile MediaGate mediaGate = null;
++
++    @Override
++    protected void onWindowVisibilityChanged(int visibility) {
++        super.onWindowVisibilityChanged(keepVisible ? VISIBLE : visibility);
++    }
++
+     @Override
+     public void onHostResume() {
+         // do nothing
+diff --git a/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java b/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java
+index 209b855..05bbc14 100644
+--- a/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java
++++ b/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java
+@@ -134,6 +134,11 @@ public class RNCWebViewClient extends WebViewClient {
+ 
+     @Override
+     public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
++        // embeds navigate on their own, only the page itself is the app's business
++        if (!request.isForMainFrame()) {
++            return false;
++        }
++
+         final String url = request.getUrl().toString();
+         return this.shouldOverrideUrlLoading(view, url);
+     }

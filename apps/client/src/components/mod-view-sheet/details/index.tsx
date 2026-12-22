@@ -1,6 +1,6 @@
 import { Protect } from '@/components/protect';
 import { useDateLocale } from '@/hooks/use-date-locale';
-import { Permission } from '@sharkord/shared/src/statics/permissions';
+import { Permission } from '@sharkord/shared';
 import { Card, CardContent, CardHeader, CardTitle } from '@sharkord/ui';
 import { format, formatDistanceToNow } from 'date-fns';
 import {

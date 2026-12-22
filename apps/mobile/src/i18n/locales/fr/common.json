@@ -1,0 +1,53 @@
+{
+  "welcomeTitle": "Bienvenue sur Sharkord",
+  "addServerTitle": "Ajouter un serveur",
+  "addServerDescription": "Saisissez l'adresse du serveur auquel vous souhaitez vous connecter.",
+  "connect": "Se connecter",
+  "connecting": "Connexion...",
+  "cancel": "Annuler",
+  "errors": {
+    "invalidUrl": "Ce n'est pas une adresse de serveur valide.",
+    "unreachable": "Impossible de joindre un serveur Sharkord à cette adresse.",
+    "duplicate": "Vous avez déjà ajouté ce serveur."
+  },
+  "removeDialog": {
+    "title": "Retirer le serveur",
+    "message": "Retirer {{name}} ? Vous serez déconnecté de ce serveur sur cet appareil.",
+    "confirm": "Retirer",
+    "cancel": "Annuler"
+  },
+  "mediaDialog": {
+    "title": "Autoriser {{name}} à utiliser votre micro et votre caméra ?",
+    "message": "{{name}} veut utiliser votre micro et votre caméra, par exemple pour rejoindre un salon vocal. Une fois autorisé, la question ne vous sera plus posée pour ce serveur.",
+    "allow": "Autoriser",
+    "deny": "Refuser"
+  },
+  "externalLinkDialog": {
+    "title": "Ouvrir une application externe ?",
+    "open": "Ouvrir",
+    "cancel": "Annuler"
+  },
+  "loadError": {
+    "title": "Impossible de charger {{name}}",
+    "retry": "Réessayer"
+  },
+  "unencryptedDialog": {
+    "title": "Cette connexion n'est pas chiffrée",
+    "message": "Toute personne sur le réseau peut lire ce que vous envoyez à {{url}}, y compris votre mot de passe. La voix ne fonctionne pas sans https.",
+    "confirm": "Continuer"
+  },
+  "callDialog": {
+    "title": "Quitter l'appel sur {{name}} ?",
+    "message": "Vous venez de rejoindre un appel sur {{newName}}. Vous ne pouvez être que dans un seul appel à la fois.",
+    "leave": "Quitter {{name}}",
+    "keep": "Rester dans l'appel sur {{name}}"
+  },
+  "voiceCall": "Appel vocal",
+  "inCall": "En appel",
+  "shareVoiceLog": "Partager le journal vocal",
+  "voiceLogEmpty": "Le journal vocal est vide.",
+  "allowBattery": "Autoriser l'utilisation illimitée de la batterie",
+  "somethingWentWrong": "Une erreur s'est produite",
+  "backToServers": "Retour aux serveurs",
+  "hideServerList": "Masquer la liste des serveurs"
+}

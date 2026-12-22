@@ -1,4 +1,5 @@
 import { getServerUrl } from '@/helpers/get-file-url';
+import { isMobileApp } from '@/helpers/mobile-app';
 import { Button } from '@sharkord/ui';
 import { Copy, Download } from 'lucide-react';
 import { memo, useCallback } from 'react';
@@ -17,6 +18,8 @@ const RecoveryCode = memo(({ code, downloadable }: TRecoveryCodeProps) => {
     navigator.clipboard.writeText(code);
     toast.success(t('recoveryCodeCopied'));
   }, [code, t]);
+
+  const canDownload = downloadable && !isMobileApp();
 
   const onDownload = useCallback(() => {
     const blob = new Blob([`${getServerUrl()}\n${code}\n`], {
@@ -43,7 +46,7 @@ const RecoveryCode = memo(({ code, downloadable }: TRecoveryCodeProps) => {
           <Copy className="h-4 w-4" />
           {t('copy')}
         </Button>
-        {downloadable && (
+        {canDownload && (
           <Button
             variant="outline"
             size="sm"

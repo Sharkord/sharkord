@@ -99,7 +99,12 @@ const ForgotPassword = memo(
           </span>
         </div>
         <Group label={t('identityLabel')}>
-          <Input {...r('identity')} autoComplete="username" />
+          <Input
+            {...r('identity')}
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+          />
         </Group>
         <Group label={t('recoveryCodeLabel')}>
           <Input
