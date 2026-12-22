@@ -5,7 +5,7 @@ import {
 } from '@/helpers/storage';
 import type { TLocale } from '@sharkord/shared';
 import type { Locale } from 'date-fns';
-import { cs, enUS, es, fr, it, ptBR, ru, tr, zhCN } from 'date-fns/locale';
+import { cs, enUS, es, fr, it, ja, ptBR, ru, tr, zhCN } from 'date-fns/locale';
 import i18n from 'i18next';
 import resourcesToBackend from 'i18next-resources-to-backend';
 import { initReactI18next } from 'react-i18next';
@@ -19,7 +19,8 @@ export const SUPPORTED_LANGUAGES = [
   { code: 'ru', label: 'Русский', dateLocale: ru },
   { code: 'zh', label: '中文', dateLocale: zhCN },
   { code: 'pt-BR', label: 'Português (Brasil)', dateLocale: ptBR },
-  { code: 'tr', label: 'Türkçe', dateLocale: tr }
+  { code: 'tr', label: 'Türkçe', dateLocale: tr },
+  { code: 'ja', label: '日本語', dateLocale: ja }
 ] satisfies Array<{ code: TLocale; label: string; dateLocale: Locale }>;
 
 export type SupportedLanguage = TLocale;
