@@ -36,6 +36,7 @@ const APP = {
   hotkeysEnabled: false,
   threadSidebarOpen: false,
   voiceChatSidebarOpen: false,
+  mutedChannelIds: [],
   pluginUi: {
     language: 'en',
     theme: 'dark',
