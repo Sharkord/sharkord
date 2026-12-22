@@ -78,6 +78,8 @@ const publishMessage = async (
 
   pubsub.publishFor(affectedUserIds, targetEvent, message);
 
+  if (type !== 'create') return;
+
   // thread replies should not increment the channel's unread count
   if (message.parentMessageId) return;
 
