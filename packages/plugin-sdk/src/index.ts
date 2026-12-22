@@ -43,6 +43,9 @@ import type {
   TPluginSlotRequirements,
   TPluginStore,
   TPluginStoreState,
+  TPluginStreamComponent,
+  TPluginStreamComponentProps,
+  TPluginStreamComponentsMap,
   TPluginTab,
   TPluginTabs,
   TPublicServerSettings,
@@ -174,11 +177,21 @@ export type TCreateStreamOptions = {
    * it with the normal volume control
    */
   ownerUserId?: number;
-  producers: {
+  /** leave out for a stream without media, such as one that only renders `component` */
+  producers?: {
     audio?: Producer;
     video?: Producer;
   };
   videoLayers?: TStreamQualityLayer[];
+  /**
+   * A component from your client bundle's `streamComponents` that fills the
+   * stream's card, over the video when there is one. Use it alone for a board,
+   * a game or an embedded player, or with producers for an overlay or an audio
+   * visualizer. Each viewer's client renders it on its own. The host's buttons
+   * stay on top, in the top right corner. Every client that can see the channel
+   * receives the props, so they are not a place for secrets.
+   */
+  component?: TPluginStreamComponent;
 };
 
 /**
@@ -197,6 +210,8 @@ export type TExternalStreamHandle = {
       video?: Producer;
     };
     videoLayers?: TStreamQualityLayer[];
+    /** replaces the whole component, and null removes it */
+    component?: TPluginStreamComponent | null;
   }) => void;
 };
 
@@ -1482,6 +1497,9 @@ export type {
   TPluginSlotRequirements,
   TPluginStore,
   TPluginStoreState,
+  TPluginStreamComponent,
+  TPluginStreamComponentProps,
+  TPluginStreamComponentsMap,
   TPluginTab,
   TPluginTabs,
   TSharkordState

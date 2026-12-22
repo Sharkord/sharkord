@@ -3,13 +3,15 @@ import {
   useVolumeControl,
   type TVolumeKey
 } from '@/components/voice-provider/volume-control-context';
+import { useCan } from '@/features/server/hooks';
+import { usePluginStreamComponent } from '@/features/server/plugins/hooks';
 import {
   useShowUserBannersInVoice,
   useVoice
 } from '@/features/server/voice/hooks';
 import { useIsHovered } from '@/hooks/use-is-hovered';
 import { cn } from '@/lib/utils';
-import { StreamKind, type TExternalStream } from '@sharkord/shared';
+import { Permission, StreamKind, type TExternalStream } from '@sharkord/shared';
 import { Avatar, AvatarFallback, AvatarImage, IconButton } from '@sharkord/ui';
 import { Headphones, Router, Video, ZoomIn, ZoomOut } from 'lucide-react';
 import { memo, useCallback, type RefObject } from 'react';
@@ -33,6 +35,7 @@ import { PauseButton } from './pause-button';
 import { PausedStreamOverlay } from './paused-stream-overlay';
 import { PictureInPictureButton } from './picture-in-picture-button';
 import { PinButton } from './pin-button';
+import { PluginStreamContent } from './plugin-stream-content';
 import { QualityButton } from './quality-button';
 import { getStreamQualityMetadataLabel } from './quality-options';
 import { StreamInfo } from './stream-info';
@@ -49,6 +52,7 @@ type TExternalStreamControlsProps = {
   showPinControls: boolean;
   hasVideo: boolean;
   hasAudio: boolean;
+  canFullscreen: boolean;
   showQualityControl: boolean;
   volumeKey: TVolumeKey;
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -68,6 +72,7 @@ const ExternalStreamControls = memo(
     showPinControls,
     hasVideo,
     hasAudio,
+    canFullscreen,
     showQualityControl,
     volumeKey,
     videoRef,
@@ -118,7 +123,7 @@ const ExternalStreamControls = memo(
               className={cardControlClass()}
             />
           )}
-          {hasVideo && (
+          {canFullscreen && (
             <FullscreenButton
               isFullscreen={isFullscreen}
               handleToggleFullscreen={handleToggleFullscreen}
@@ -151,6 +156,7 @@ const ExternalStreamControls = memo(
 );
 
 type TExternalStreamCardProps = {
+  channelId: number;
   streamId: number;
   stream: TExternalStream;
   isPinned?: boolean;
@@ -164,6 +170,7 @@ type TExternalStreamCardProps = {
 
 const ExternalStreamCard = memo(
   ({
+    channelId,
     streamId,
     stream,
     isPinned = false,
@@ -247,6 +254,16 @@ const ExternalStreamCard = memo(
     const hasVideo = stream.tracks?.video && hasExternalVideoStream;
     const hasAudio = stream.tracks?.audio && hasExternalAudioStream;
 
+    const can = useCan();
+
+    const StreamComponent = usePluginStreamComponent(
+      stream.pluginId,
+      stream.component?.name ?? ''
+    );
+
+    const showStreamComponent =
+      !!stream.component && !!StreamComponent && can(Permission.USE_PLUGINS);
+
     useStreamVisibility(
       externalVideoRef,
       streamId,
@@ -321,6 +338,7 @@ const ExternalStreamCard = memo(
           showPinControls={showPinControls}
           hasVideo={!!hasVideo}
           hasAudio={!!hasAudio}
+          canFullscreen={!!hasVideo || showStreamComponent}
           showQualityControl={!!hasVideo && isSimulcastExternalVideoConsumer}
           volumeKey={volumeKey}
           videoRef={externalVideoRef}
@@ -328,7 +346,7 @@ const ExternalStreamCard = memo(
           isCompact={isCompact}
         />
 
-        {hasVideo ? (
+        {hasVideo && (
           <video
             ref={externalVideoRef}
             autoPlay
@@ -340,7 +358,19 @@ const ExternalStreamCard = memo(
               transition: isDragging ? 'none' : 'transform 0.1s ease-out'
             }}
           />
-        ) : (
+        )}
+
+        {showStreamComponent && StreamComponent && stream.component && (
+          <PluginStreamContent
+            Component={StreamComponent}
+            pluginId={stream.pluginId}
+            channelId={channelId}
+            streamId={streamId}
+            component={stream.component}
+          />
+        )}
+
+        {!hasVideo && !showStreamComponent && (
           <div className="flex flex-col items-center justify-center gap-4 p-8">
             <div className="relative">
               {stream.avatarUrl ? (
@@ -372,54 +402,56 @@ const ExternalStreamCard = memo(
           />
         )}
 
-        <div
-          className={cn(
-            'absolute bottom-0 left-0 right-0 z-10',
-            density.inset,
-            'hidden group-hover/external-stream-card:flex pointer-coarse:flex'
-          )}
-        >
-          <div className={cardBadgeClass(isCompact)}>
-            {stream.avatarUrl ? (
-              <img
-                src={stream.avatarUrl}
-                alt={stream.title || 'External Stream'}
-                className="size-4 shrink-0 rounded-full"
-              />
-            ) : (
-              <Router className="size-3 text-purple-400 shrink-0" />
+        {(hasVideo || !showStreamComponent) && (
+          <div
+            className={cn(
+              'absolute bottom-0 left-0 right-0 z-10',
+              density.inset,
+              'hidden group-hover/external-stream-card:flex pointer-coarse:flex'
             )}
-            {hasVideo && <Video className="size-3 text-blue-400 shrink-0" />}
-            {hasAudio && (
-              <Headphones
-                className={cn(
-                  'size-3 shrink-0',
-                  isMuted ? 'text-red-400' : 'text-green-400'
-                )}
-              />
-            )}
-            <p className={cn('leading-none truncate', density.label)}>
-              {stream.title || 'External Stream'}
-              {hasVideo && isHovered && (
-                <StreamInfo
-                  videoRef={externalVideoRef}
-                  mimeType={mimeType}
-                  qualityLabel={qualityLabel}
+          >
+            <div className={cardBadgeClass(isCompact)}>
+              {stream.avatarUrl ? (
+                <img
+                  src={stream.avatarUrl}
+                  alt={stream.title || 'External Stream'}
+                  className="size-4 shrink-0 rounded-full"
+                />
+              ) : (
+                <Router className="size-3 text-purple-400 shrink-0" />
+              )}
+              {hasVideo && <Video className="size-3 text-blue-400 shrink-0" />}
+              {hasAudio && (
+                <Headphones
+                  className={cn(
+                    'size-3 shrink-0',
+                    isMuted ? 'text-red-400' : 'text-green-400'
+                  )}
                 />
               )}
-              {stream.pluginId && (
-                <span className="text-muted-foreground text-xs ml-2 leading-none">
-                  via {stream.pluginId}
-                </span>
-              )}
-              {isZoomEnabled && zoom > 1 && (
-                <span className="text-white/70 text-xs ml-2 leading-none">
-                  {Math.round(zoom * 100)}%
-                </span>
-              )}
-            </p>
+              <p className={cn('leading-none truncate', density.label)}>
+                {stream.title || 'External Stream'}
+                {hasVideo && isHovered && (
+                  <StreamInfo
+                    videoRef={externalVideoRef}
+                    mimeType={mimeType}
+                    qualityLabel={qualityLabel}
+                  />
+                )}
+                {stream.pluginId && (
+                  <span className="text-muted-foreground text-xs ml-2 leading-none">
+                    via {stream.pluginId}
+                  </span>
+                )}
+                {isZoomEnabled && zoom > 1 && (
+                  <span className="text-white/70 text-xs ml-2 leading-none">
+                    {Math.round(zoom * 100)}%
+                  </span>
+                )}
+              </p>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     );
   }

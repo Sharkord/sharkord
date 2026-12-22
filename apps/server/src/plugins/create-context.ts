@@ -157,6 +157,7 @@ const createStream = (
   options: TCreateStreamOptions
 ): TExternalStreamHandle => {
   const channel = getPluginVoiceRuntime(options.channelId);
+  const producers = options.producers ?? {};
 
   const streamId = channel.createExternalStream({
     title: options.title,
@@ -165,8 +166,9 @@ const createStream = (
     avatarUrl: options.avatarUrl,
     bannerUrl: options.bannerUrl,
     ownerUserId: options.ownerUserId,
-    producers: options.producers,
-    videoLayers: options.videoLayers
+    producers,
+    videoLayers: options.videoLayers,
+    component: options.component
   });
 
   const stream = channel.getState().externalStreams[streamId]!;
@@ -178,8 +180,8 @@ const createStream = (
   });
 
   for (const [kind, producer] of [
-    [StreamKind.EXTERNAL_AUDIO, options.producers.audio],
-    [StreamKind.EXTERNAL_VIDEO, options.producers.video]
+    [StreamKind.EXTERNAL_AUDIO, producers.audio],
+    [StreamKind.EXTERNAL_VIDEO, producers.video]
   ] as const) {
     if (!producer) continue;
 
@@ -193,7 +195,7 @@ const createStream = (
   const label = `'${options.title}' (key: ${options.key}, id: ${streamId})`;
 
   scopedLogger.debug(
-    `Created external stream ${label} with tracks: audio=${!!options.producers.audio}, video=${!!options.producers.video}`
+    `Created external stream ${label} with tracks: audio=${!!producers.audio}, video=${!!producers.video}`
   );
 
   return {

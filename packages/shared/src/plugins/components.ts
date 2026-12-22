@@ -339,6 +339,41 @@ export type TPluginMessageComponentsByPlugin = {
   [pluginId: string]: TPluginMessageComponentsMap;
 };
 
+/**
+ * What a plugin stream renders in its card, set with `voice.createStream`.
+ * `name` is a key of the plugin's `streamComponents` export.
+ */
+export type TPluginStreamComponent = {
+  name: string;
+  props?: Record<string, unknown>;
+};
+
+/** What a stream component receives: its stream, and the latest props the server set. */
+export type TPluginStreamComponentProps = {
+  channelId: number;
+  streamId: number;
+  props: Record<string, unknown>;
+};
+
+/**
+ * What a plugin's `client/index.js` exports as `streamComponents`, keyed by
+ * the `name` its streams use. The component fills the stream's card on the
+ * voice stage, so it is pinned, resized and made fullscreen like any other.
+ *
+ * ```tsx
+ * export const streamComponents: TPluginStreamComponentsMap = {
+ *   whiteboard: ({ channelId, props }) => <Whiteboard channelId={channelId} {...props} />
+ * };
+ * ```
+ */
+export type TPluginStreamComponentsMap = {
+  [name: string]: TPluginReactComponent<TPluginStreamComponentProps>;
+};
+
+export type TPluginStreamComponentsByPlugin = {
+  [pluginId: string]: TPluginStreamComponentsMap;
+};
+
 /** One tab in the plugin's own view, beside Settings, Commands and Logs. */
 export type TPluginTab = {
   /** unique within the plugin, and not one of the reserved built-in ids */
@@ -579,14 +614,16 @@ export const parsePluginPages = (value: unknown): TPluginPage[] =>
     icon: parsePageIcon(page.icon)
   }));
 
-export const parseMessageComponentsExport = (
+export const parseNamedComponentsExport = <
+  T extends TPluginMessageComponentsMap | TPluginStreamComponentsMap
+>(
   value: unknown
-): TPluginMessageComponentsMap => {
-  if (!value || typeof value !== 'object') return {};
+): T => {
+  if (!value || typeof value !== 'object') return {} as T;
 
   return Object.fromEntries(
     Object.entries(value).filter(([, component]) =>
       isRenderableComponent(component)
     )
-  );
+  ) as T;
 };

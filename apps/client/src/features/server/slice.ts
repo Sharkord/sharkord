@@ -23,6 +23,7 @@ import type {
   TPluginMessageComponentsByPlugin,
   TPluginMetadata,
   TPluginPagesMap,
+  TPluginStreamComponentsByPlugin,
   TPluginTab,
   TPluginTabsMap,
   TPublicServerSettings,
@@ -103,6 +104,7 @@ export interface IServerState {
   alwaysShowVoiceControls: boolean;
   pluginComponents: TPluginComponentsMap;
   pluginMessageComponents: TPluginMessageComponentsByPlugin;
+  pluginStreamComponents: TPluginStreamComponentsByPlugin;
   pluginTabs: TPluginTabsMap;
   pluginPages: TPluginPagesMap;
   pluginCapabilityAccess: TPluginCapabilityAccessRule[];
@@ -168,6 +170,7 @@ const initialState: IServerState = {
   ),
   pluginComponents: {},
   pluginMessageComponents: {},
+  pluginStreamComponents: {},
   pluginTabs: {},
   pluginPages: {},
   pluginCapabilityAccess: [],
@@ -988,6 +991,7 @@ export const serverSlice = createSlice({
         delete state.pluginComponents[pluginId];
         delete state.pluginPages[pluginId];
         delete state.pluginMessageComponents[pluginId];
+        delete state.pluginStreamComponents[pluginId];
         delete state.pluginTabs[pluginId];
       }
 
@@ -1025,6 +1029,12 @@ export const serverSlice = createSlice({
       action: PayloadAction<TPluginMessageComponentsByPlugin>
     ) => {
       state.pluginMessageComponents = action.payload;
+    },
+    setPluginStreamComponents: (
+      state,
+      action: PayloadAction<TPluginStreamComponentsByPlugin>
+    ) => {
+      state.pluginStreamComponents = action.payload;
     },
     setActivePluginPage: (
       state,

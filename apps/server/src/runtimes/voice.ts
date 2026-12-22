@@ -4,6 +4,7 @@ import {
   StreamKind,
   type TChannelState,
   type TExternalStreamsMap,
+  type TPluginStreamComponent,
   type TRemoteProducerIds,
   type TStreamQualityLayer,
   type TTransportParams,
@@ -920,6 +921,7 @@ class VoiceRuntime {
       video?: Producer;
     };
     videoLayers?: TStreamQualityLayer[];
+    component?: TPluginStreamComponent;
   }) => {
     const streamId = this.externalCounter++;
 
@@ -930,7 +932,8 @@ class VoiceRuntime {
       avatarUrl,
       bannerUrl,
       ownerUserId,
-      producers
+      producers,
+      component
     } = options;
 
     const validatedVideoLayers = this.validateProducerQualityLayers(
@@ -981,7 +984,8 @@ class VoiceRuntime {
       tracks: {
         audio: !!producers.audio,
         video: !!producers.video
-      }
+      },
+      component
     };
 
     return streamId;
@@ -1072,6 +1076,7 @@ class VoiceRuntime {
         video?: Producer;
       };
       videoLayers?: TStreamQualityLayer[];
+      component?: TPluginStreamComponent | null;
     }
   ) => {
     const internal = this.externalStreamsInternal[streamId];
@@ -1095,6 +1100,10 @@ class VoiceRuntime {
     if (options.bannerUrl !== undefined) {
       internal.bannerUrl = options.bannerUrl;
       publicStream.bannerUrl = options.bannerUrl;
+    }
+
+    if (options.component !== undefined) {
+      publicStream.component = options.component ?? undefined;
     }
 
     if (options.producers) {

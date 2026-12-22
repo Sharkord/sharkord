@@ -5,7 +5,7 @@ import { getPluginBundleUrl } from '@/helpers/get-plugin-bundle-url';
 import { i18n } from '@/i18n';
 import { notify } from '@/lib/notifications';
 import {
-  parseMessageComponentsExport,
+  parseNamedComponentsExport,
   parsePluginPages,
   parsePluginSlots,
   parsePluginTabs,
@@ -15,9 +15,12 @@ import {
   type TPluginComponentsMap,
   type TPluginEphemeralResponse,
   type TPluginMessageComponentsByPlugin,
+  type TPluginMessageComponentsMap,
   type TPluginMetadata,
   type TPluginNotification,
   type TPluginPagesMap,
+  type TPluginStreamComponentsByPlugin,
+  type TPluginStreamComponentsMap,
   type TPluginTabsMap
 } from '@sharkord/shared';
 import { toast } from 'sonner';
@@ -114,6 +117,7 @@ export const processPluginComponents = async (pluginIds: string[]) => {
   const componentsMap: TPluginComponentsMap = {};
   const tabsMap: TPluginTabsMap = {};
   const messageComponentsMap: TPluginMessageComponentsByPlugin = {};
+  const streamComponentsMap: TPluginStreamComponentsByPlugin = {};
   const pagesMap: TPluginPagesMap = {};
 
   const loadPlugin = async (pluginId: string) => {
@@ -135,9 +139,15 @@ export const processPluginComponents = async (pluginIds: string[]) => {
 
     tabsMap[pluginId] = parsePluginTabsAndWarn(pluginId, mod?.tabs);
 
-    messageComponentsMap[pluginId] = parseMessageComponentsExport(
-      mod?.messageComponents
-    );
+    messageComponentsMap[pluginId] =
+      parseNamedComponentsExport<TPluginMessageComponentsMap>(
+        mod?.messageComponents
+      );
+
+    streamComponentsMap[pluginId] =
+      parseNamedComponentsExport<TPluginStreamComponentsMap>(
+        mod?.streamComponents
+      );
 
     pagesMap[pluginId] = parsePluginPagesAndWarn(pluginId, mod?.pages);
 
@@ -169,6 +179,9 @@ export const processPluginComponents = async (pluginIds: string[]) => {
   store.dispatch(serverSliceActions.setPluginPages(pagesMap));
   store.dispatch(
     serverSliceActions.setPluginMessageComponents(messageComponentsMap)
+  );
+  store.dispatch(
+    serverSliceActions.setPluginStreamComponents(streamComponentsMap)
   );
   store.dispatch(serverSliceActions.setPluginComponents(componentsMap));
 };

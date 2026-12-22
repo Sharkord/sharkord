@@ -1,4 +1,5 @@
 import type { IceCandidate, IceParameters } from 'mediasoup/types';
+import type { TPluginStreamComponent } from './plugins/components';
 import type { StreamKind, TExternalStreamTracks } from './types';
 
 export type { ConsumerType } from 'mediasoup/types';
@@ -24,6 +25,7 @@ export type TExternalStream = {
   bannerUrl?: string;
   ownerUserId?: number;
   tracks: TExternalStreamTracks;
+  component?: TPluginStreamComponent;
 };
 
 export type TVoiceChannelState = {

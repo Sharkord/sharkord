@@ -91,6 +91,7 @@ const VoiceChannel = memo(({ channelId }: TChannelProps) => {
         cards.push(
           <ExternalStreamCard
             key={externalStreamCardId}
+            channelId={channelId}
             streamId={stream.streamId}
             stream={stream}
             isPinned={isPinned(externalStreamCardId)}

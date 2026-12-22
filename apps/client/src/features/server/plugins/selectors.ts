@@ -24,6 +24,16 @@ export const pluginMessageComponentSelector = createCachedSelector(
   (messageComponents, pluginId, name) => messageComponents[pluginId]?.[name]
 )((_state, pluginId, name) => `${pluginId}:${name}`);
 
+export const pluginStreamComponentsSelector = (state: IRootState) =>
+  state.server.pluginStreamComponents;
+
+export const pluginStreamComponentSelector = createCachedSelector(
+  pluginStreamComponentsSelector,
+  (_: IRootState, pluginId: string) => pluginId,
+  (_: IRootState, _pluginId: string, name: string) => name,
+  (streamComponents, pluginId, name) => streamComponents[pluginId]?.[name]
+)((_state, pluginId, name) => `${pluginId}:${name}`);
+
 export const pluginsMetadataSelector = (state: IRootState) =>
   state.server.pluginsMetadata;
 
