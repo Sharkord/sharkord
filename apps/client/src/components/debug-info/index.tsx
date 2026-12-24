@@ -1,6 +1,14 @@
 import { getDesktopApi } from '@/helpers/desktop-api';
+import {
+  getMobileAppBridgeVersion,
+  isMobileAppConnected
+} from '@/helpers/mobile-app';
 import { useStrictEffect } from '@/hooks/use-strict-effect';
-import { DESKTOP_BRIDGE_VERSION, getDesktopMismatch } from '@sharkord/shared';
+import {
+  DESKTOP_BRIDGE_VERSION,
+  getDesktopMismatch,
+  MOBILE_BRIDGE_VERSION
+} from '@sharkord/shared';
 import { memo } from 'react';
 
 const getDesktopStatus = () => {
@@ -17,6 +25,20 @@ const getDesktopStatus = () => {
   const mismatch = getDesktopMismatch(entry.version, DESKTOP_BRIDGE_VERSION);
 
   return `not connected (${mismatch ?? 'refused'}), desktop features unavailable (app bridge v${entry.version}, client bridge v${DESKTOP_BRIDGE_VERSION})`;
+};
+
+const getMobileStatus = () => {
+  const appVersion = getMobileAppBridgeVersion();
+
+  if (appVersion === undefined) {
+    return 'not running in the mobile app';
+  }
+
+  if (isMobileAppConnected()) {
+    return `connected, mobile features available (bridge v${MOBILE_BRIDGE_VERSION})`;
+  }
+
+  return `not connected, mobile features unavailable (app bridge v${appVersion}, client bridge v${MOBILE_BRIDGE_VERSION})`;
 };
 
 const DebugInfo = memo(() => {
@@ -39,6 +61,11 @@ const DebugInfo = memo(() => {
       '%cDesktop app: %s',
       'font-size: 16px; font-weight: bold;',
       getDesktopStatus()
+    );
+    console.log(
+      '%cMobile app: %s',
+      'font-size: 16px; font-weight: bold;',
+      getMobileStatus()
     );
     console.log(
       '%cThis is a open source project, feel free to contribute: https://github.com/Sharkord/sharkord',

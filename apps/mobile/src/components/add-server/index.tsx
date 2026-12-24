@@ -1,18 +1,11 @@
 import type { TAddServerError } from '@/hooks/use-servers';
 import { colors } from '@/theme';
-import { memo, useCallback } from 'react';
+import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Alert,
-  KeyboardAvoidingView,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  View
-} from 'react-native';
-import { SharkordNative } from '../../../modules/sharkord-native';
-import { Button } from '../button';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import logo from '../../../assets/logo-large.png';
+import { Card } from '../card';
+import { Screen } from '../screen';
 import { AddServerForm } from './add-server-form';
 
 type TAddServerProps = {
@@ -25,77 +18,44 @@ export const AddServer = memo(
   ({ hasServers, onAdd, onClose }: TAddServerProps) => {
     const { t } = useTranslation();
 
-    const handleShareLog = useCallback(async () => {
-      try {
-        const log = SharkordNative.readVoiceLog();
-
-        if (!log) {
-          Alert.alert(t('voiceLogEmpty'));
-
-          return;
-        }
-
-        await Share.share({ message: log });
-      } catch (error) {
-        console.error(error);
-        Alert.alert(t('somethingWentWrong'));
-      }
-    }, [t]);
-
-    const handleAllowBattery = useCallback(() => {
-      try {
-        SharkordNative.requestUnrestrictedBattery();
-      } catch (error) {
-        console.error(error);
-        Alert.alert(t('somethingWentWrong'));
-      }
-    }, [t]);
-
     return (
-      <KeyboardAvoidingView style={styles.screen} behavior="padding">
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-        >
-          {!hasServers && (
-            <Text style={styles.title} accessibilityRole="header">
-              {t('welcomeTitle')}
+      <Screen
+        isCentered
+        title={t('addServerTitle')}
+        onClose={hasServers ? onClose : undefined}
+      >
+        <Card>
+          <View style={styles.intro}>
+            <Image source={logo} style={styles.logo} />
+            {!hasServers && (
+              <Text style={styles.title} accessibilityRole="header">
+                {t('welcomeTitle')}
+              </Text>
+            )}
+            <Text style={styles.description} textBreakStrategy="balanced">
+              {t('addServerDescription')}
             </Text>
-          )}
-          <AddServerForm onAdd={onAdd} />
-          {hasServers && (
-            <View style={styles.footer}>
-              <Button
-                isSecondary
-                label={t('backToServers')}
-                onPress={onClose}
-              />
-              <Button
-                isSecondary
-                label={t('allowBattery')}
-                onPress={handleAllowBattery}
-              />
-              <Button
-                isSecondary
-                label={t('shareVoiceLog')}
-                onPress={handleShareLog}
-              />
-            </View>
-          )}
-        </ScrollView>
-      </KeyboardAvoidingView>
+          </View>
+          <AddServerForm shouldFocus={hasServers} onAdd={onAdd} />
+        </Card>
+      </Screen>
     );
   }
 );
 
 const styles = StyleSheet.create({
-  screen: { ...StyleSheet.absoluteFill, backgroundColor: colors.background },
-  content: { padding: 16, gap: 12 },
+  intro: { alignItems: 'center', gap: 8 },
+  logo: { width: 96, height: 96, marginBottom: 8 },
   title: {
     color: colors.foreground,
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: '700',
-    paddingVertical: 8
+    textAlign: 'center'
   },
-  footer: { gap: 12, paddingTop: 24 }
+  description: {
+    color: colors.muted,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center'
+  }
 });

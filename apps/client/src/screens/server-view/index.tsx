@@ -8,11 +8,17 @@ import { ThreadSidebar } from '@/components/thread-sidebar';
 import { VoiceChatSidebar } from '@/components/voice-chat-sidebar';
 import { VoiceProvider } from '@/components/voice-provider';
 import {
+  closeThreadSidebar,
+  closeVoiceChatSidebar
+} from '@/features/app/actions';
+import {
   useSelectedDmChannelId,
   useSelectedThread,
   useStartOnChannelList,
-  useThreadSidebar
+  useThreadSidebar,
+  useVoiceChatSidebar
 } from '@/features/app/hooks';
+import { useServerScreenInfo } from '@/features/server-screens/hooks';
 import { setDmsOpen } from '@/features/server/actions';
 import { setSelectedChannelId } from '@/features/server/channels/actions';
 import { useSelectedChannelId } from '@/features/server/channels/hooks';
@@ -24,7 +30,7 @@ import {
 } from '@/features/server/hooks';
 import { setThreadsOpen } from '@/features/server/threads/actions';
 import { useThreadsOpen } from '@/features/server/threads/hooks';
-import { isMobileApp } from '@/helpers/mobile-app';
+import { isMobileAppConnected } from '@/helpers/mobile-app';
 import {
   getLocalStorageItemBool,
   LocalStorageKey,
@@ -52,9 +58,11 @@ const ServerView = memo(() => {
   const publicSettings = usePublicServerSettings();
   const previousServerChannelIdRef = useRef<number | undefined>(undefined);
   const { isOpen: isThreadSidebarOpen } = useThreadSidebar();
+  const { isOpen: isVoiceChatSidebarOpen } = useVoiceChatSidebar();
   const selectedChannelId = useSelectedChannelId();
   const selectedThread = useSelectedThread();
   const isLargeScreen = useMediaQuery(MEDIA_QUERY.lg);
+  const hasFixedChannelList = useMediaQuery(MEDIA_QUERY.md);
   const startOnChannelList = useStartOnChannelList();
   const isNothingOpen = useIsNothingOpen();
   const threadsOpen = useThreadsOpen();
@@ -62,11 +70,12 @@ const ServerView = memo(() => {
     isNothingOpen &&
     (dmsOpen || threadsOpen || (startOnChannelList && !isHomeOpen));
   const activePluginPage = useActivePluginPage();
-  const isInMobileApp = isMobileApp();
+  const { openServerScreen } = useServerScreenInfo();
+  const hasMobileServerList = isMobileAppConnected();
 
-  // whatever is picked in a drawer (a channel, a plugin page, or a dm from a member's card) replaces the
-  // content behind it, so the drawers have to get out of the way for it to be seen
-  const navigationKey = `${selectedChannelId}:${selectedDmChannelId}:${selectedThread?.parentMessageId}:${activePluginPage?.pluginId}:${activePluginPage?.pageId}:${JSON.stringify(activePluginPage?.params)}`;
+  // whatever is picked in a drawer (a channel, a plugin page, the settings, or a dm from a member's card)
+  // replaces the content behind it, so the drawers have to get out of the way for it to be seen
+  const navigationKey = `${selectedChannelId}:${selectedDmChannelId}:${selectedThread?.parentMessageId}:${activePluginPage?.pluginId}:${activePluginPage?.pageId}:${JSON.stringify(activePluginPage?.params)}:${openServerScreen}`;
   const [prevNavigationKey, setPrevNavigationKey] = useState(navigationKey);
 
   if (navigationKey !== prevNavigationKey) {
@@ -121,6 +130,44 @@ const ServerView = memo(() => {
     setIsMobileUsersOpen(false);
   }, []);
 
+  const isChannelListOpen = isMobileMenuOpen || isChannelListHome;
+
+  const handleBack = useCallback(() => {
+    if (isMobileUsersOpen) {
+      setIsMobileUsersOpen(false);
+
+      return true;
+    }
+
+    if (isChannelListOpen) return false;
+
+    if (!isLargeScreen && isThreadSidebarOpen) {
+      closeThreadSidebar();
+
+      return true;
+    }
+
+    if (!isLargeScreen && isVoiceChatSidebarOpen) {
+      closeVoiceChatSidebar();
+
+      return true;
+    }
+
+    if (hasFixedChannelList) return false;
+
+    handleOpenChannelList();
+
+    return true;
+  }, [
+    handleOpenChannelList,
+    hasFixedChannelList,
+    isChannelListOpen,
+    isLargeScreen,
+    isMobileUsersOpen,
+    isThreadSidebarOpen,
+    isVoiceChatSidebarOpen
+  ]);
+
   const handleSwipeRight = useCallback(() => {
     if (isMobileMenuOpen || isMobileUsersOpen) {
       setIsMobileMenuOpen(false);
@@ -166,9 +213,10 @@ const ServerView = memo(() => {
   });
 
   useMobileServerList({
-    isChannelListOpen: isMobileMenuOpen || isChannelListHome,
+    isChannelListOpen,
     onOpenChannelList: handleOpenChannelList,
-    onCloseChannelList: handleCloseChannelList
+    onCloseChannelList: handleCloseChannelList,
+    onBack: handleBack
   });
 
   const swipeHandlers = useSwipeGestures({
@@ -214,9 +262,9 @@ const ServerView = memo(() => {
             onOpenHome={handleOpenHome}
             className={cn(
               'md:relative md:flex fixed inset-0 left-0 h-full max-w-[85vw] md:max-w-none z-40 md:z-0 transition-transform duration-300 ease-in-out max-md:pt-[env(safe-area-inset-top)] max-md:pl-[env(safe-area-inset-left)]',
-              isInMobileApp && 'max-md:max-w-[calc(100vw-112px)]',
+              hasMobileServerList && 'max-md:max-w-[calc(100vw-112px)]',
               isChannelListHome && 'max-w-none max-md:w-full!',
-              isInMobileApp &&
+              hasMobileServerList &&
                 isChannelListHome &&
                 'max-md:max-w-none max-md:w-[calc(100%-72px)]!',
               isMobileMenuOpen || isChannelListHome

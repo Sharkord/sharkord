@@ -5,7 +5,8 @@ import { z } from 'zod';
 const STORAGE_KEY = 'servers';
 
 export type TMobileServer = TSavedServer & {
-  isMediaAllowed: boolean;
+  isMicrophoneAllowed: boolean;
+  isCameraAllowed: boolean;
 };
 
 export type TServerStore = {
@@ -20,7 +21,8 @@ const storeSchema: z.ZodType<TServerStore> = z.object({
       name: z.string(),
       url: z.string(),
       iconUrl: z.string().nullable(),
-      isMediaAllowed: z.boolean()
+      isMicrophoneAllowed: z.boolean().default(false),
+      isCameraAllowed: z.boolean().default(false)
     })
   ),
   selectedId: z.string().nullable()

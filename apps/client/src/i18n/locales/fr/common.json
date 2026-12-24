@@ -173,5 +173,8 @@
   "pickerUnknown": "Inconnu",
   "copy": "Copier",
   "download": "Télécharger",
-  "recoveryCodeCopied": "Code copié dans le presse-papiers"
+  "recoveryCodeCopied": "Code copié dans le presse-papiers",
+  "copyText": "Copier le texte",
+  "failedCopyMessage": "Échec de la copie du message",
+  "messageActions": "Actions du message"
 }

@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "expo start",
     "prebuild": "expo prebuild --platform android --clean",
-    "run:android": "bun exec 'expo run:android --variant release --no-bundler && $ANDROID_HOME/platform-tools/adb reverse tcp:4991 tcp:4991 && $ANDROID_HOME/platform-tools/adb reverse tcp:5173 tcp:5173'",
-    "build:apk": "bun exec 'cd android && ./gradlew assembleRelease'",
+    "clean:bundle": "rm -rf android/app/build/generated/assets/react",
+    "run:android": "bun run clean:bundle && bun exec 'expo run:android --variant release --no-bundler && $ANDROID_HOME/platform-tools/adb reverse tcp:4991 tcp:4991 && $ANDROID_HOME/platform-tools/adb reverse tcp:5173 tcp:5173'",
+    "build:apk": "bun run clean:bundle && bun exec 'cd android && ./gradlew assembleRelease'",
     "test": "bun test",
     "lint": "eslint . --ext ts,tsx",
     "lint:fix": "eslint . --ext ts,tsx --report-unused-disable-directives --fix",

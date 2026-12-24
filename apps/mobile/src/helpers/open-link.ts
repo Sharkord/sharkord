@@ -1,17 +1,17 @@
+import { showDialog, showError } from '@/helpers/dialog';
 import { i18n } from '@/i18n';
 import { classifyLink } from '@sharkord/shared';
-import { Alert, Linking } from 'react-native';
+import { Linking } from 'react-native';
 
 const open = async (url: string) => {
   try {
     await Linking.openURL(url);
   } catch (error) {
-    console.error(error);
-    Alert.alert(i18n.t('somethingWentWrong'));
+    showError(error);
   }
 };
 
-export const openLink = (url: string) => {
+export const openLink = async (url: string) => {
   const kind = classifyLink(url);
 
   if (kind === 'blocked') return;
@@ -22,8 +22,14 @@ export const openLink = (url: string) => {
     return;
   }
 
-  Alert.alert(i18n.t('externalLinkDialog.title'), url, [
-    { text: i18n.t('externalLinkDialog.cancel'), style: 'cancel' },
-    { text: i18n.t('externalLinkDialog.open'), onPress: () => open(url) }
-  ]);
+  const isConfirmed = await showDialog({
+    title: i18n.t('externalLinkDialog.title'),
+    message: url,
+    confirmLabel: i18n.t('externalLinkDialog.open'),
+    cancelLabel: i18n.t('externalLinkDialog.cancel')
+  });
+
+  if (!isConfirmed) return;
+
+  open(url);
 };

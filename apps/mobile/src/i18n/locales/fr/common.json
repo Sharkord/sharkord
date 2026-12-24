@@ -17,8 +17,14 @@
     "cancel": "Annuler"
   },
   "mediaDialog": {
-    "title": "Autoriser {{name}} à utiliser votre micro et votre caméra ?",
-    "message": "{{name}} veut utiliser votre micro et votre caméra, par exemple pour rejoindre un salon vocal. Une fois autorisé, la question ne vous sera plus posée pour ce serveur.",
+    "microphone": {
+      "title": "Autoriser {{name}} à utiliser votre micro ?",
+      "message": "{{name}} veut utiliser votre micro, par exemple pour rejoindre un salon vocal. Une fois autorisé, la question ne vous sera plus posée pour ce serveur."
+    },
+    "camera": {
+      "title": "Autoriser {{name}} à utiliser votre caméra ?",
+      "message": "{{name}} veut utiliser votre caméra, par exemple pour un appel vidéo. Une fois autorisé, la question ne vous sera plus posée pour ce serveur."
+    },
     "allow": "Autoriser",
     "deny": "Refuser"
   },
@@ -44,10 +50,32 @@
   },
   "voiceCall": "Appel vocal",
   "inCall": "En appel",
-  "shareVoiceLog": "Partager le journal vocal",
-  "voiceLogEmpty": "Le journal vocal est vide.",
-  "allowBattery": "Autoriser l'utilisation illimitée de la batterie",
   "somethingWentWrong": "Une erreur s'est produite",
   "backToServers": "Retour aux serveurs",
-  "hideServerList": "Masquer la liste des serveurs"
+  "hideServerList": "Masquer la liste des serveurs",
+  "mismatch": {
+    "server-outdated": "Ce serveur utilise une version plus ancienne de Sharkord. Les fonctions mobiles, comme les appels en arrière-plan, sont désactivées jusqu'à sa mise à jour.",
+    "app-outdated": "Ce serveur nécessite une application Sharkord plus récente. Les fonctions mobiles, comme les appels en arrière-plan, sont désactivées jusqu'à votre mise à jour."
+  },
+  "serverAddress": "Adresse du serveur",
+  "settings": {
+    "title": "Paramètres mobiles",
+    "calls": "Appels en arrière-plan",
+    "battery": "Utilisation illimitée de la batterie",
+    "batteryDescription": "Pour économiser la batterie, Android peut couper un appel lorsque le téléphone est verrouillé. Autorisez l'utilisation illimitée si vos appels sont interrompus.",
+    "batteryAllowed": "Autorisé",
+    "allowBattery": "Autoriser",
+    "troubleshooting": "Dépannage",
+    "voiceLog": "Journal vocal",
+    "voiceLogDescription": "Un historique des appels récents sur cet appareil. Partagez-le lorsque vous signalez un problème vocal.",
+    "shareVoiceLog": "Partager le journal vocal",
+    "voiceLogEmpty": "Le journal vocal est vide."
+  },
+  "ok": "OK",
+  "serverStatus": {
+    "connecting": "Connexion...",
+    "signed-out": "Déconnecté du compte",
+    "disconnected": "Déconnecté",
+    "error": "Impossible de charger"
+  }
 }

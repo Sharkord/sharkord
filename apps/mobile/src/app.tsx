@@ -1,6 +1,10 @@
 import { AddServer } from '@/components/add-server';
+import { Dialog } from '@/components/dialog';
 import { ServerRail } from '@/components/server-rail';
+import type { TServerStatus } from '@/components/server-rail/server-button';
 import { ServerView } from '@/components/server-view';
+import { Settings } from '@/components/settings';
+import { showError } from '@/helpers/dialog';
 import type { TMobileServer } from '@/helpers/server-store';
 import { dispatchToServer } from '@/helpers/server-webviews';
 import { useIsAppHidden } from '@/hooks/use-is-app-hidden';
@@ -10,15 +14,15 @@ import { useServers } from '@/hooks/use-servers';
 import { useVoiceCalls } from '@/hooks/use-voice-calls';
 import { colors } from '@/theme';
 import {
+  getDesktopMismatch,
+  MOBILE_BRIDGE_VERSION,
   MOBILE_SERVER_LIST_WIDTH,
   MobileAppEvent,
   type TDesktopUnreadState
 } from '@sharkord/shared';
 import { StatusBar } from 'expo-status-bar';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import {
-  Alert,
   Animated,
   BackHandler,
   StyleSheet,
@@ -33,18 +37,19 @@ const WIDE_SCREEN_WIDTH = 768;
 type TRailState = {
   isVisible: boolean;
   isControlledByPage: boolean;
+  isCovered: boolean;
 };
 
 const DEFAULT_RAIL_STATE: TRailState = {
   isVisible: true,
-  isControlledByPage: false
+  isControlledByPage: false,
+  isCovered: false
 };
 
 const isBesideRail = ({ isVisible, isControlledByPage }: TRailState) =>
   isVisible && !isControlledByPage;
 
 export const App = memo(() => {
-  const { t } = useTranslation();
   const {
     servers,
     selectedId,
@@ -57,15 +62,19 @@ export const App = memo(() => {
   const { callServerIds, setInCall } = useVoiceCalls(servers);
   const isAppHidden = useIsAppHidden();
   const { width } = useWindowDimensions();
-  const [isAdding, setIsAdding] = useState(false);
+  const [openScreen, setOpenScreen] = useState<'add' | 'settings' | null>(null);
   const [unread, setUnread] = useState<Record<string, TDesktopUnreadState>>({});
   const [railStates, setRailStates] = useState<Record<string, TRailState>>({});
+  const [statuses, setStatuses] = useState<
+    Record<string, TServerStatus | undefined>
+  >({});
   const justPickedIdRef = useRef<string | null>(null);
 
   useMediaRequests(servers, allowMedia);
 
   const isWide = width >= WIDE_SCREEN_WIDTH;
-  const isAddVisible = isAdding || selectedId === null;
+  const isAddVisible = openScreen === 'add' || selectedId === null;
+  const isCovered = isAddVisible || openScreen !== null;
   const getRailState = (serverId: string) =>
     railStates[serverId] ?? DEFAULT_RAIL_STATE;
 
@@ -96,6 +105,10 @@ export const App = memo(() => {
     setRailStates((current) => {
       const state = current[serverId] ?? DEFAULT_RAIL_STATE;
 
+      if (state.isCovered) {
+        return current;
+      }
+
       return { ...current, [serverId]: { ...state, isVisible } };
     });
   }, []);
@@ -116,8 +129,14 @@ export const App = memo(() => {
           return false;
         }
 
-        if (isAdding) {
-          setIsAdding(false);
+        if (openScreen !== null) {
+          setOpenScreen(null);
+
+          return true;
+        }
+
+        if (isControlledByPage) {
+          dispatchToServer(selectedId, MobileAppEvent.BACK, undefined);
 
           return true;
         }
@@ -133,7 +152,13 @@ export const App = memo(() => {
     );
 
     return () => subscription.remove();
-  }, [isAdding, isRailVisible, openChannelList, selectedId]);
+  }, [
+    isControlledByPage,
+    isRailVisible,
+    openChannelList,
+    openScreen,
+    selectedId
+  ]);
 
   const handleSelect = useCallback(
     (id: string) => {
@@ -165,9 +190,19 @@ export const App = memo(() => {
   }, [isControlledByPage, selectedId, setRailVisible]);
 
   const handleServerListChange = useCallback(
-    (serverId: string, isVisible: boolean | null) => {
+    (serverId: string, isVisible: boolean | null, isCovered: boolean) => {
       if (isVisible === null) {
         setRailState(serverId, DEFAULT_RAIL_STATE);
+
+        return;
+      }
+
+      if (isCovered) {
+        setRailState(serverId, {
+          isVisible,
+          isControlledByPage: true,
+          isCovered
+        });
 
         return;
       }
@@ -179,31 +214,69 @@ export const App = memo(() => {
       }
 
       if (isJustPicked && !isVisible) {
-        setRailState(serverId, { isVisible: true, isControlledByPage: true });
+        setRailState(serverId, {
+          isVisible: true,
+          isControlledByPage: true,
+          isCovered
+        });
         openChannelList(serverId);
 
         return;
       }
 
-      setRailState(serverId, { isVisible, isControlledByPage: true });
+      setRailState(serverId, {
+        isVisible,
+        isControlledByPage: true,
+        isCovered
+      });
     },
     [openChannelList, setRailState]
+  );
+
+  const handleConnect = useCallback(
+    (serverId: string, clientVersion: number) => {
+      const mismatch = getDesktopMismatch(MOBILE_BRIDGE_VERSION, clientVersion);
+
+      setStatuses((current) => ({ ...current, [serverId]: mismatch }));
+    },
+    []
+  );
+
+  const handleConnectionChange = useCallback(
+    (serverId: string, status: TServerStatus) => {
+      setStatuses((current) => ({ ...current, [serverId]: status }));
+    },
+    []
+  );
+
+  const handleLeaveApp = useCallback(
+    (serverId: string) => {
+      if (serverId !== selectedId) return;
+
+      BackHandler.exitApp();
+    },
+    [selectedId]
   );
 
   const handleReset = useCallback(
     (serverId: string) => {
       setInCall(serverId, false);
+      setStatuses((current) => ({ ...current, [serverId]: undefined }));
       setRailState(serverId, DEFAULT_RAIL_STATE);
     },
     [setInCall, setRailState]
   );
 
   const handleOpenAdd = useCallback(() => {
-    setIsAdding(true);
+    setOpenScreen('add');
   }, []);
 
-  const handleCloseAdd = useCallback(() => {
-    setIsAdding(false);
+  const handleOpenSettings = useCallback(() => {
+    setOpenScreen('settings');
+  }, []);
+
+  const handleCloseScreen = useCallback(() => {
+    setOpenScreen(null);
   }, []);
 
   const handleAdd = useCallback(
@@ -211,7 +284,7 @@ export const App = memo(() => {
       const error = await addServer(url);
 
       if (!error) {
-        setIsAdding(false);
+        setOpenScreen(null);
       }
 
       return error;
@@ -224,11 +297,10 @@ export const App = memo(() => {
       try {
         await removeServer(server);
       } catch (error) {
-        console.error(error);
-        Alert.alert(t('somethingWentWrong'));
+        showError(error);
       }
     },
-    [removeServer, t]
+    [removeServer]
   );
 
   const handleUnreadChange = useCallback(
@@ -255,10 +327,12 @@ export const App = memo(() => {
               selectedId={selectedId}
               callServerIds={callServerIds}
               unread={loadedUnread}
-              isVisible={isRailVisible && !isAddVisible}
+              statuses={statuses}
+              isVisible={isRailVisible && !isCovered}
               onSelect={handleSelect}
               onRemove={handleRemove}
               onAdd={handleOpenAdd}
+              onOpenSettings={handleOpenSettings}
               onHide={isWide ? undefined : handleHideRail}
             />
             <View style={styles.pages}>
@@ -266,14 +340,17 @@ export const App = memo(() => {
                 <ServerView
                   key={server.id}
                   server={server}
-                  isVisible={!isAddVisible && server.id === selectedId}
+                  isVisible={!isCovered && server.id === selectedId}
                   isAppHidden={isAppHidden}
                   isBesideRail={
                     !isWide && isBesideRail(getRailState(server.id))
                   }
+                  onConnect={handleConnect}
                   onInCallChange={setInCall}
                   onUnreadChange={handleUnreadChange}
                   onServerListChange={handleServerListChange}
+                  onConnectionChange={handleConnectionChange}
+                  onLeaveApp={handleLeaveApp}
                   onReset={handleReset}
                 />
               ))}
@@ -283,10 +360,14 @@ export const App = memo(() => {
             <AddServer
               hasServers={servers.length > 0}
               onAdd={handleAdd}
-              onClose={handleCloseAdd}
+              onClose={handleCloseScreen}
             />
           )}
+          {openScreen === 'settings' && !isAddVisible && (
+            <Settings onClose={handleCloseScreen} />
+          )}
         </View>
+        <Dialog />
       </SafeAreaView>
     </SafeAreaProvider>
   );

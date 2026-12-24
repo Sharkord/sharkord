@@ -80,6 +80,16 @@ then add one of these in the app:
 
 Voice works on both without https, because browsers trust `localhost`.
 
+## Building an APK
+
+```bash
+bun build:apk
+```
+
+Use this instead of calling `gradlew` yourself. Gradle does not notice changes
+in `packages/shared` or in the translations, so the script clears the old bundle
+first.
+
 ## Troubleshooting
 
 - **`spawn emulator ENOENT`**: `ANDROID_HOME` is not set. Check that

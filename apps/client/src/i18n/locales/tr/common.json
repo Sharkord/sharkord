@@ -173,5 +173,8 @@
   "pickerUnknown": "Bilinmiyor",
   "copy": "Kopyala",
   "download": "İndir",
-  "recoveryCodeCopied": "Kod panoya kopyalandı"
+  "recoveryCodeCopied": "Kod panoya kopyalandı",
+  "copyText": "Metni kopyala",
+  "failedCopyMessage": "Mesaj kopyalanamadı",
+  "messageActions": "Mesaj işlemleri"
 }

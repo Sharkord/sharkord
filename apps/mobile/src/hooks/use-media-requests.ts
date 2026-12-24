@@ -1,6 +1,7 @@
-import { ask } from '@/helpers/ask';
+import { showDialog } from '@/helpers/dialog';
 import { getOrigin } from '@/helpers/navigation';
 import type { TMobileServer } from '@/helpers/server-store';
+import type { TMediaKind } from '@/hooks/use-servers';
 import { i18n } from '@/i18n';
 import { useEventListener } from 'expo';
 import { useCallback } from 'react';
@@ -12,12 +13,12 @@ import {
 
 const { PERMISSIONS, RESULTS } = PermissionsAndroid;
 
-const askServerAccess = (name: string) =>
-  ask({
-    title: i18n.t('mediaDialog.title', { name }),
-    message: i18n.t('mediaDialog.message', { name }),
-    no: i18n.t('mediaDialog.deny'),
-    yes: i18n.t('mediaDialog.allow')
+const askServerAccess = (name: string, kind: TMediaKind) =>
+  showDialog({
+    title: i18n.t(`mediaDialog.${kind}.title`, { name }),
+    message: i18n.t(`mediaDialog.${kind}.message`, { name }),
+    confirmLabel: i18n.t('mediaDialog.allow'),
+    cancelLabel: i18n.t('mediaDialog.deny')
   });
 
 const ensurePermission = async (permission: Permission) => {
@@ -32,7 +33,7 @@ const ensurePermission = async (permission: Permission) => {
 
 export const useMediaRequests = (
   servers: TMobileServer[],
-  allowMedia: (serverId: string) => void
+  allowMedia: (serverId: string, kind: TMediaKind) => void
 ) => {
   const isAllowed = useCallback(
     async ({ origin, audio, video }: TMediaRequest) => {
@@ -43,12 +44,22 @@ export const useMediaRequests = (
         return false;
       }
 
-      if (!server.isMediaAllowed) {
-        if (!(await askServerAccess(server.name))) {
+      const { id, name, isMicrophoneAllowed, isCameraAllowed } = server;
+
+      if (audio && !isMicrophoneAllowed) {
+        if (!(await askServerAccess(name, 'microphone'))) {
           return false;
         }
 
-        allowMedia(server.id);
+        allowMedia(id, 'microphone');
+      }
+
+      if (video && !isCameraAllowed) {
+        if (!(await askServerAccess(name, 'camera'))) {
+          return false;
+        }
+
+        allowMedia(id, 'camera');
       }
 
       if (audio && !(await ensurePermission(PERMISSIONS.RECORD_AUDIO))) {
@@ -68,7 +79,8 @@ export const useMediaRequests = (
     async (request: TMediaRequest) => {
       let isGranted = false;
       const isFirstRequest = !servers.some(
-        ({ isMediaAllowed }) => isMediaAllowed
+        ({ isMicrophoneAllowed, isCameraAllowed }) =>
+          isMicrophoneAllowed || isCameraAllowed
       );
 
       try {

@@ -17,8 +17,14 @@
     "cancel": "Annulla"
   },
   "mediaDialog": {
-    "title": "Consentire a {{name}} di usare microfono e fotocamera?",
-    "message": "{{name}} vuole usare il tuo microfono e la tua fotocamera, per esempio per entrare in un canale vocale. Una volta consentito, non te lo chiederemo più per questo server.",
+    "microphone": {
+      "title": "Consentire a {{name}} di usare il microfono?",
+      "message": "{{name}} vuole usare il tuo microfono, per esempio per entrare in un canale vocale. Una volta consentito, non te lo chiederemo più per questo server."
+    },
+    "camera": {
+      "title": "Consentire a {{name}} di usare la fotocamera?",
+      "message": "{{name}} vuole usare la tua fotocamera, per esempio per una videochiamata. Una volta consentito, non te lo chiederemo più per questo server."
+    },
     "allow": "Consenti",
     "deny": "Nega"
   },
@@ -44,10 +50,32 @@
   },
   "voiceCall": "Chiamata vocale",
   "inCall": "In chiamata",
-  "shareVoiceLog": "Condividi registro vocale",
-  "voiceLogEmpty": "Il registro vocale è vuoto.",
-  "allowBattery": "Consenti uso illimitato della batteria",
   "somethingWentWrong": "Qualcosa è andato storto",
   "backToServers": "Torna ai server",
-  "hideServerList": "Nascondi l'elenco dei server"
+  "hideServerList": "Nascondi l'elenco dei server",
+  "mismatch": {
+    "server-outdated": "Questo server usa una versione precedente di Sharkord. Le funzioni mobili, come le chiamate in background, sono disattivate finché non viene aggiornato.",
+    "app-outdated": "Questo server richiede un'app Sharkord più recente. Le funzioni mobili, come le chiamate in background, sono disattivate finché non aggiorni."
+  },
+  "serverAddress": "Indirizzo del server",
+  "settings": {
+    "title": "Impostazioni mobili",
+    "calls": "Chiamate in background",
+    "battery": "Uso illimitato della batteria",
+    "batteryDescription": "Per risparmiare batteria, Android può interrompere una chiamata quando il telefono è bloccato. Consenti l'uso illimitato se le chiamate cadono.",
+    "batteryAllowed": "Consentito",
+    "allowBattery": "Consenti",
+    "troubleshooting": "Risoluzione dei problemi",
+    "voiceLog": "Registro vocale",
+    "voiceLogDescription": "Un registro delle chiamate recenti su questo dispositivo. Condividilo quando segnali un problema con la voce.",
+    "shareVoiceLog": "Condividi registro vocale",
+    "voiceLogEmpty": "Il registro vocale è vuoto."
+  },
+  "ok": "OK",
+  "serverStatus": {
+    "connecting": "Connessione...",
+    "signed-out": "Disconnesso dall'account",
+    "disconnected": "Disconnesso",
+    "error": "Impossibile caricare"
+  }
 }

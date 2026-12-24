@@ -2,6 +2,7 @@ package com.sharkord.nativeshell
 
 import android.content.Intent
 import android.net.Uri
+import android.os.PowerManager
 import android.provider.Settings
 import com.reactnativecommunity.webview.RNCWebView
 import expo.modules.kotlin.exception.Exceptions
@@ -68,6 +69,12 @@ class SharkordNativeModule : Module() {
 
     Function("readVoiceLog") {
       VoiceLog.read(context)
+    }
+
+    Function("isBatteryUnrestricted") {
+      val powerManager = context.getSystemService(PowerManager::class.java)
+
+      powerManager.isIgnoringBatteryOptimizations(context.packageName)
     }
 
     Function("requestUnrestrictedBattery") {

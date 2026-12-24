@@ -17,8 +17,14 @@
     "cancel": "取消"
   },
   "mediaDialog": {
-    "title": "允许 {{name}} 使用你的麦克风和摄像头吗？",
-    "message": "{{name}} 想使用你的麦克风和摄像头，例如用于加入语音频道。允许后，此服务器不会再次询问。",
+    "microphone": {
+      "title": "允许 {{name}} 使用你的麦克风吗？",
+      "message": "{{name}} 想使用你的麦克风，例如用于加入语音频道。允许后，此服务器不会再次询问。"
+    },
+    "camera": {
+      "title": "允许 {{name}} 使用你的摄像头吗？",
+      "message": "{{name}} 想使用你的摄像头，例如用于视频通话。允许后，此服务器不会再次询问。"
+    },
     "allow": "允许",
     "deny": "拒绝"
   },
@@ -44,10 +50,32 @@
   },
   "voiceCall": "语音通话",
   "inCall": "通话中",
-  "shareVoiceLog": "分享语音日志",
-  "voiceLogEmpty": "语音日志为空。",
-  "allowBattery": "允许不受限制地使用电池",
   "somethingWentWrong": "出了点问题",
   "backToServers": "返回服务器列表",
-  "hideServerList": "隐藏服务器列表"
+  "hideServerList": "隐藏服务器列表",
+  "mismatch": {
+    "server-outdated": "此服务器运行的是较旧的 Sharkord 版本。在其更新之前，后台通话等移动端功能已关闭。",
+    "app-outdated": "此服务器需要更新的 Sharkord 应用。在你更新之前，后台通话等移动端功能已关闭。"
+  },
+  "serverAddress": "服务器地址",
+  "settings": {
+    "title": "移动端设置",
+    "calls": "后台通话",
+    "battery": "无限制使用电池",
+    "batteryDescription": "为了省电，Android 可能会在手机锁定时中断通话。如果通话经常断开，请允许无限制使用。",
+    "batteryAllowed": "已允许",
+    "allowBattery": "允许",
+    "troubleshooting": "故障排查",
+    "voiceLog": "语音日志",
+    "voiceLogDescription": "此设备上近期通话的记录。反馈语音问题时请分享此日志。",
+    "shareVoiceLog": "分享语音日志",
+    "voiceLogEmpty": "语音日志为空。"
+  },
+  "ok": "确定",
+  "serverStatus": {
+    "connecting": "正在连接...",
+    "signed-out": "已退出登录",
+    "disconnected": "已断开连接",
+    "error": "无法加载"
+  }
 }

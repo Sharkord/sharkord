@@ -17,8 +17,14 @@
     "cancel": "Cancelar"
   },
   "mediaDialog": {
-    "title": "¿Permitir que {{name}} use tu micrófono y tu cámara?",
-    "message": "{{name}} quiere usar tu micrófono y tu cámara, por ejemplo para unirte a un canal de voz. Una vez que lo permitas, no se te volverá a preguntar para este servidor.",
+    "microphone": {
+      "title": "¿Permitir que {{name}} use tu micrófono?",
+      "message": "{{name}} quiere usar tu micrófono, por ejemplo para unirte a un canal de voz. Una vez que lo permitas, no se te volverá a preguntar para este servidor."
+    },
+    "camera": {
+      "title": "¿Permitir que {{name}} use tu cámara?",
+      "message": "{{name}} quiere usar tu cámara, por ejemplo para una videollamada. Una vez que lo permitas, no se te volverá a preguntar para este servidor."
+    },
     "allow": "Permitir",
     "deny": "Denegar"
   },
@@ -44,10 +50,32 @@
   },
   "voiceCall": "Llamada de voz",
   "inCall": "En una llamada",
-  "shareVoiceLog": "Compartir registro de voz",
-  "voiceLogEmpty": "El registro de voz está vacío.",
-  "allowBattery": "Permitir uso ilimitado de la batería",
   "somethingWentWrong": "Algo ha salido mal",
   "backToServers": "Volver a los servidores",
-  "hideServerList": "Ocultar la lista de servidores"
+  "hideServerList": "Ocultar la lista de servidores",
+  "mismatch": {
+    "server-outdated": "Este servidor usa una versión anterior de Sharkord. Las funciones móviles, como las llamadas en segundo plano, están desactivadas hasta que se actualice.",
+    "app-outdated": "Este servidor necesita una versión más reciente de la app de Sharkord. Las funciones móviles, como las llamadas en segundo plano, están desactivadas hasta que la actualices."
+  },
+  "serverAddress": "Dirección del servidor",
+  "settings": {
+    "title": "Ajustes de la app móvil",
+    "calls": "Llamadas en segundo plano",
+    "battery": "Uso de batería sin restricciones",
+    "batteryDescription": "Para ahorrar batería, Android puede cortar una llamada con el teléfono bloqueado. Permite el uso sin restricciones si se te cortan las llamadas.",
+    "batteryAllowed": "Permitido",
+    "allowBattery": "Permitir",
+    "troubleshooting": "Solución de problemas",
+    "voiceLog": "Registro de voz",
+    "voiceLogDescription": "Un registro de las llamadas recientes en este dispositivo. Compártelo cuando informes de un problema de voz.",
+    "shareVoiceLog": "Compartir registro de voz",
+    "voiceLogEmpty": "El registro de voz está vacío."
+  },
+  "ok": "Aceptar",
+  "serverStatus": {
+    "connecting": "Conectando...",
+    "signed-out": "Sesión cerrada",
+    "disconnected": "Desconectado",
+    "error": "No se pudo cargar"
+  }
 }

@@ -15,10 +15,10 @@ import {
   TestId,
   type TJoinedMessage
 } from '@sharkord/shared';
-import { memo, useCallback, useMemo, useRef, useState } from 'react';
-import { useTouchOutside } from './hooks/use-touch-outside';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { MessageActions } from './message-actions';
 import { MessageEditInline } from './message-edit-inline';
+import { MessageTouchActions } from './message-touch-actions';
 import { MessageRenderer } from './renderer';
 import { ThreadRepliesButton } from './thread-replies-button';
 
@@ -52,7 +52,7 @@ const Message = memo(
     const [isPencilEditing, setIsPencilEditing] = useState(false);
     const [isHovered, setIsHovered] = useState(false);
     const [isTouchOpen, setIsTouchOpen] = useState(false);
-    const messageRef = useRef<HTMLDivElement>(null);
+    const [hasTouchActions, setHasTouchActions] = useState(false);
     const isEditing = isPencilEditing || editingMessageId === message.id;
     const isFromOwnUser = useIsOwnUser(message.userId);
     const can = useCan();
@@ -74,15 +74,11 @@ const Message = memo(
 
     const closeTouchActions = useCallback(() => setIsTouchOpen(false), []);
 
-    const handleEdit = useCallback(() => {
-      closeTouchActions();
-      setIsPencilEditing(true);
-    }, [closeTouchActions]);
+    const handleEdit = useCallback(() => setIsPencilEditing(true), []);
 
     const handleReply = useCallback(() => {
-      closeTouchActions();
       onReplyMessageSelect?.(message);
-    }, [closeTouchActions, onReplyMessageSelect, message]);
+    }, [onReplyMessageSelect, message]);
 
     const handleMouseEnter = useCallback(() => setIsHovered(true), []);
 
@@ -102,11 +98,12 @@ const Message = memo(
 
     const menu = usePluginMenu(PluginSlot.MESSAGE_CONTEXT_MENU, target);
 
-    const handleLongPress = useCallback(() => setIsTouchOpen(true), []);
+    const handleLongPress = useCallback(() => {
+      setHasTouchActions(true);
+      setIsTouchOpen(true);
+    }, []);
 
     const longPressHandlers = useLongPress(handleLongPress);
-
-    useTouchOutside(messageRef, isTouchOpen, closeTouchActions);
 
     const handleContextMenu = useCallback(
       (event: React.MouseEvent<HTMLDivElement>) => {
@@ -140,7 +137,6 @@ const Message = memo(
           onMouseEnter={handleMouseEnter}
           onMouseLeave={handleMouseLeave}
           onContextMenu={handleContextMenu}
-          ref={messageRef}
           {...longPressHandlers}
         >
           {!isEditing ? (
@@ -158,9 +154,8 @@ const Message = memo(
                   replyUserIds={message.replyUserIds ?? NO_REPLY_USER_IDS}
                 />
               )}
-              {!disableActions && (isHovered || isTouchOpen) && (
+              {!disableActions && isHovered && (
                 <MessageActions
-                  isTouchOpen={isTouchOpen}
                   onEdit={handleEdit}
                   canManage={canManage}
                   messageId={message.id}
@@ -169,12 +164,21 @@ const Message = memo(
                   isPinned={message.pinned ?? false}
                   parentMessageId={message.parentMessageId ?? undefined}
                   onReply={handleReply}
-                  onActionDone={closeTouchActions}
                 />
               )}
             </>
           ) : (
             <MessageEditInline message={message} onBlur={handleEditBlur} />
+          )}
+          {!disableActions && hasTouchActions && (
+            <MessageTouchActions
+              isOpen={isTouchOpen}
+              message={message}
+              canManage={canManage}
+              onEdit={handleEdit}
+              onReply={handleReply}
+              onClose={closeTouchActions}
+            />
           )}
         </div>
       </PluginMenu>

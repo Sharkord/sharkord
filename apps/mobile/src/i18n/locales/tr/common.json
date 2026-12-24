@@ -17,8 +17,14 @@
     "cancel": "İptal"
   },
   "mediaDialog": {
-    "title": "{{name}} sunucusunun mikrofonunuzu ve kameranızı kullanmasına izin verilsin mi?",
-    "message": "{{name}}, örneğin bir sesli kanala katılmak için mikrofonunuzu ve kameranızı kullanmak istiyor. İzin verdiğinizde bu sunucu için bir daha sorulmayacak.",
+    "microphone": {
+      "title": "{{name}} sunucusunun mikrofonunuzu kullanmasına izin verilsin mi?",
+      "message": "{{name}}, örneğin bir sesli kanala katılmak için mikrofonunuzu kullanmak istiyor. İzin verdiğinizde bu sunucu için bir daha sorulmayacak."
+    },
+    "camera": {
+      "title": "{{name}} sunucusunun kameranızı kullanmasına izin verilsin mi?",
+      "message": "{{name}}, örneğin görüntülü görüşme için kameranızı kullanmak istiyor. İzin verdiğinizde bu sunucu için bir daha sorulmayacak."
+    },
     "allow": "İzin Ver",
     "deny": "Reddet"
   },
@@ -44,10 +50,32 @@
   },
   "voiceCall": "Sesli arama",
   "inCall": "Aramada",
-  "shareVoiceLog": "Ses günlüğünü paylaş",
-  "voiceLogEmpty": "Ses günlüğü boş.",
-  "allowBattery": "Sınırsız pil kullanımına izin ver",
   "somethingWentWrong": "Bir şeyler ters gitti",
   "backToServers": "Sunuculara dön",
-  "hideServerList": "Sunucu listesini gizle"
+  "hideServerList": "Sunucu listesini gizle",
+  "mismatch": {
+    "server-outdated": "Bu sunucu Sharkord'un eski bir sürümünü çalıştırıyor. Güncellenene kadar arka planda aramalar gibi mobil özellikler kapalı.",
+    "app-outdated": "Bu sunucu daha yeni bir Sharkord uygulaması gerektiriyor. Siz güncelleyene kadar arka planda aramalar gibi mobil özellikler kapalı."
+  },
+  "serverAddress": "Sunucu adresi",
+  "settings": {
+    "title": "Mobil ayarlar",
+    "calls": "Arka planda aramalar",
+    "battery": "Sınırsız pil kullanımı",
+    "batteryDescription": "Android, pil tasarrufu için telefon kilitliyken aramayı kesebilir. Aramalarınız kesiliyorsa sınırsız kullanıma izin verin.",
+    "batteryAllowed": "İzin verildi",
+    "allowBattery": "İzin ver",
+    "troubleshooting": "Sorun giderme",
+    "voiceLog": "Ses günlüğü",
+    "voiceLogDescription": "Bu cihazdaki son aramaların kaydı. Sesle ilgili bir sorun bildirirken paylaşın.",
+    "shareVoiceLog": "Ses günlüğünü paylaş",
+    "voiceLogEmpty": "Ses günlüğü boş."
+  },
+  "ok": "Tamam",
+  "serverStatus": {
+    "connecting": "Bağlanıyor...",
+    "signed-out": "Oturum kapatıldı",
+    "disconnected": "Bağlantı kesildi",
+    "error": "Yüklenemedi"
+  }
 }

@@ -8,6 +8,8 @@ import { fetchServer } from '@sharkord/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { SharkordNative } from '../../modules/sharkord-native';
 
+export type TMediaKind = 'microphone' | 'camera';
+
 export type TAddServerError = 'unreachable' | 'duplicate';
 
 const updateServer = (
@@ -79,7 +81,10 @@ export const useServers = () => {
       }
 
       setStore((current) => ({
-        servers: [...current.servers, { ...server, isMediaAllowed: false }],
+        servers: [
+          ...current.servers,
+          { ...server, isMicrophoneAllowed: false, isCameraAllowed: false }
+        ],
         selectedId: server.id
       }));
 
@@ -107,8 +112,13 @@ export const useServers = () => {
     setStore((current) => ({ ...current, selectedId: id }));
   }, []);
 
-  const allowMedia = useCallback((id: string) => {
-    setStore((current) => updateServer(current, id, { isMediaAllowed: true }));
+  const allowMedia = useCallback((id: string, kind: TMediaKind) => {
+    const changes =
+      kind === 'microphone'
+        ? { isMicrophoneAllowed: true }
+        : { isCameraAllowed: true };
+
+    setStore((current) => updateServer(current, id, changes));
   }, []);
 
   return {

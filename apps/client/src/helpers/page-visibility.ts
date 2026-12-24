@@ -1,13 +1,11 @@
 import { MobileAppEvent } from '@sharkord/shared';
-import { isMobileApp, onMobileAppEvent } from './mobile-app';
+import { onMobileAppEvent } from './mobile-app';
 
 let isHiddenByMobileApp = false;
 
-if (isMobileApp()) {
-  onMobileAppEvent(MobileAppEvent.HIDDEN_CHANGED, (isHidden) => {
-    isHiddenByMobileApp = isHidden;
-  });
-}
+onMobileAppEvent(MobileAppEvent.HIDDEN_CHANGED, (isHidden) => {
+  isHiddenByMobileApp = isHidden;
+});
 
 const isPageHidden = () => document.hidden || isHiddenByMobileApp;
 

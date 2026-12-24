@@ -17,8 +17,14 @@
     "cancel": "Cancel"
   },
   "mediaDialog": {
-    "title": "Allow {{name}} to use your microphone and camera?",
-    "message": "{{name}} wants to use your microphone and camera, for example to join a voice channel. Once you allow it, you will not be asked again for this server.",
+    "microphone": {
+      "title": "Allow {{name}} to use your microphone?",
+      "message": "{{name}} wants to use your microphone, for example to join a voice channel. Once you allow it, you will not be asked again for this server."
+    },
+    "camera": {
+      "title": "Allow {{name}} to use your camera?",
+      "message": "{{name}} wants to use your camera, for example for a video call. Once you allow it, you will not be asked again for this server."
+    },
     "allow": "Allow",
     "deny": "Deny"
   },
@@ -44,10 +50,32 @@
   },
   "voiceCall": "Voice call",
   "inCall": "In a call",
-  "shareVoiceLog": "Share voice log",
-  "voiceLogEmpty": "The voice log is empty.",
-  "allowBattery": "Allow unlimited battery use",
   "somethingWentWrong": "Something went wrong",
   "backToServers": "Back to servers",
-  "hideServerList": "Hide the server list"
+  "hideServerList": "Hide the server list",
+  "mismatch": {
+    "server-outdated": "This server runs an older Sharkord version. Mobile features, such as calls in the background, are off until it is updated.",
+    "app-outdated": "This server needs a newer Sharkord app. Mobile features, such as calls in the background, are off until you update."
+  },
+  "serverAddress": "Server address",
+  "settings": {
+    "title": "Mobile settings",
+    "calls": "Background calls",
+    "battery": "Unlimited battery use",
+    "batteryDescription": "To save battery, Android can cut off a call while your phone is locked. Allow unlimited use if your calls drop.",
+    "batteryAllowed": "Allowed",
+    "allowBattery": "Allow",
+    "troubleshooting": "Troubleshooting",
+    "voiceLog": "Voice log",
+    "voiceLogDescription": "A record of recent calls on this device. Share it when you report a problem with voice.",
+    "shareVoiceLog": "Share voice log",
+    "voiceLogEmpty": "The voice log is empty."
+  },
+  "ok": "OK",
+  "serverStatus": {
+    "connecting": "Connecting...",
+    "signed-out": "Signed out",
+    "disconnected": "Disconnected",
+    "error": "Could not load"
+  }
 }

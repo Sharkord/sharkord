@@ -430,6 +430,15 @@ Bump once per branch: if it is already higher than on `development`, leave it. N
 matches. The shell's own IPC (`IpcChannel`, `window.desktop`) is not the bridge and needs no
 bump.
 
+### Mobile bridge version
+
+`MOBILE_BRIDGE_VERSION` (`packages/shared/src/mobile.ts`) does the same for the mobile app and
+a server's client. Both ignore messages and events they do not know, so bump it by one, once
+per branch, only for a change the other side cannot miss: removing, renaming or changing a
+message or an event, what a value means, or `MOBILE_SERVER_LIST_WIDTH`, which the client's
+layout relies on. Never change the user agent or the `connect` message, they are how every
+version finds out whether it matches.
+
 ### Plugin SDK version
 
 Every time `PLUGIN_SDK_VERSION` (`packages/shared/src/plugins/manifest.ts`) changes, add a

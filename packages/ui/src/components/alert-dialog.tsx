@@ -46,11 +46,24 @@ function AlertDialogContent({
   className,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content>) {
+  const contentRef = React.useRef<HTMLDivElement>(null);
+
+  // going through the button also answers whoever opened the dialog and waits for a choice
+  const handleEscape = React.useCallback(() => {
+    const cancelButton = contentRef.current?.querySelector<HTMLButtonElement>(
+      '[data-slot="alert-dialog-cancel"]'
+    );
+
+    cancelButton?.click();
+  }, []);
+
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Content
+        ref={contentRef}
         data-slot="alert-dialog-content"
+        onEscapeKeyDown={handleEscape}
         className={cn(
           'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=open]:slide-in-from-bottom sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95 fixed inset-x-0 bottom-0 z-50 grid w-full max-h-[calc(100dvh-2rem)] overflow-y-auto gap-4 rounded-t-xl border-t p-6 max-sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-lg duration-200 sm:top-[50%] sm:right-auto sm:bottom-auto sm:left-[50%] sm:max-w-lg sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-lg sm:border',
           className
@@ -134,6 +147,7 @@ function AlertDialogCancel({
 }: React.ComponentProps<typeof AlertDialogPrimitive.Cancel>) {
   return (
     <AlertDialogPrimitive.Cancel
+      data-slot="alert-dialog-cancel"
       className={cn(buttonVariants({ variant: 'outline' }), className)}
       {...props}
     />

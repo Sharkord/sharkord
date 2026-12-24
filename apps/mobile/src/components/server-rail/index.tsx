@@ -10,17 +10,20 @@ import { useTranslation } from 'react-i18next';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import hideIcon from '../../../assets/panel-left-close.png';
 import plusIcon from '../../../assets/plus.png';
-import { ServerButton } from './server-button';
+import settingsIcon from '../../../assets/settings.png';
+import { ServerButton, type TServerStatus } from './server-button';
 
 type TServerRailProps = {
   servers: TMobileServer[];
   selectedId: string | null;
   callServerIds: string[];
   unread: Record<string, TDesktopUnreadState>;
+  statuses: Record<string, TServerStatus | undefined>;
   isVisible: boolean;
   onSelect: (id: string) => void;
   onRemove: (server: TMobileServer) => void;
   onAdd: () => void;
+  onOpenSettings: () => void;
   onHide?: () => void;
 };
 
@@ -30,10 +33,12 @@ export const ServerRail = memo(
     selectedId,
     callServerIds,
     unread,
+    statuses,
     isVisible,
     onSelect,
     onRemove,
     onAdd,
+    onOpenSettings,
     onHide
   }: TServerRailProps) => {
     const { t } = useTranslation();
@@ -57,6 +62,7 @@ export const ServerRail = memo(
               isSelected={server.id === selectedId}
               isInCall={callServerIds.includes(server.id)}
               unread={unread[server.id]}
+              status={statuses[server.id]}
               onSelect={onSelect}
               onRemove={onRemove}
             />
@@ -71,16 +77,26 @@ export const ServerRail = memo(
             <Image source={plusIcon} style={styles.icon} />
           </Pressable>
         </ScrollView>
-        {onHide && (
+        <View style={styles.footer}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t('hideServerList')}
-            style={styles.hide}
-            onPress={onHide}
+            accessibilityLabel={t('settings.title')}
+            style={styles.action}
+            onPress={onOpenSettings}
           >
-            <Image source={hideIcon} style={styles.icon} />
+            <Image source={settingsIcon} style={styles.icon} />
           </Pressable>
-        )}
+          {onHide && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('hideServerList')}
+              style={styles.action}
+              onPress={onHide}
+            >
+              <Image source={hideIcon} style={styles.icon} />
+            </Pressable>
+          )}
+        </View>
       </View>
     );
   }
@@ -98,6 +114,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.secondary
   },
-  hide: { height: 60, alignItems: 'center', justifyContent: 'center' },
+  footer: { paddingVertical: 6 },
+  action: { height: 48, alignItems: 'center', justifyContent: 'center' },
   icon: { width: 16, height: 16 }
 });

@@ -5,9 +5,11 @@ import type { TMobileServer } from '@/helpers/server-store';
 import { dispatchToServer, setServerWebView } from '@/helpers/server-webviews';
 import { colors } from '@/theme';
 import {
+  getMobileUserAgent,
+  MOBILE_BRIDGE_VERSION,
   MOBILE_SERVER_LIST_WIDTH,
-  MOBILE_USER_AGENT,
   MobileAppEvent,
+  type TDesktopConnectionState,
   type TDesktopUnreadState
 } from '@sharkord/shared';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
@@ -16,6 +18,7 @@ import {
   KeyboardAvoidingView,
   StyleSheet
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   WebView,
   type WebViewMessageEvent,
@@ -26,7 +29,6 @@ import type {
   WebViewOpenWindowEvent
 } from 'react-native-webview/lib/WebViewTypes';
 import { SharkordNative } from '../../../modules/sharkord-native';
-import { version } from '../../../package.json';
 import { LoadError } from './load-error';
 
 const ANY_ORIGIN = ['*'];
@@ -36,9 +38,19 @@ type TServerViewProps = {
   isVisible: boolean;
   isAppHidden: boolean;
   isBesideRail: boolean;
+  onConnect: (serverId: string, clientVersion: number) => void;
   onInCallChange: (serverId: string, isInCall: boolean) => void;
   onUnreadChange: (serverId: string, unread: TDesktopUnreadState) => void;
-  onServerListChange: (serverId: string, isVisible: boolean | null) => void;
+  onServerListChange: (
+    serverId: string,
+    isVisible: boolean | null,
+    isCovered: boolean
+  ) => void;
+  onConnectionChange: (
+    serverId: string,
+    state: TDesktopConnectionState | 'error'
+  ) => void;
+  onLeaveApp: (serverId: string) => void;
   onReset: (serverId: string) => void;
 };
 
@@ -48,12 +60,16 @@ export const ServerView = memo(
     isVisible,
     isAppHidden,
     isBesideRail,
+    onConnect,
     onInCallChange,
     onUnreadChange,
     onServerListChange,
+    onConnectionChange,
+    onLeaveApp,
     onReset
   }: TServerViewProps) => {
     const { id, name, url } = server;
+    const { top } = useSafeAreaInsets();
     const isHidden = isAppHidden || !isVisible;
     const isSigningInRef = useRef(false);
     const [isLoading, setIsLoading] = useState(true);
@@ -89,7 +105,8 @@ export const ServerView = memo(
     const handleFailure = useCallback(() => {
       setHasFailed(true);
       onReset(id);
-    }, [id, onReset]);
+      onConnectionChange(id, 'error');
+    }, [id, onConnectionChange, onReset]);
 
     const handleHttpError = useCallback(
       ({ nativeEvent }: WebViewHttpErrorEvent) => {
@@ -145,6 +162,9 @@ export const ServerView = memo(
         if (!message) return;
 
         switch (message.type) {
+          case 'connect':
+            onConnect(id, message.version);
+            break;
           case 'voice-active':
             onInCallChange(id, message.active);
             break;
@@ -156,21 +176,35 @@ export const ServerView = memo(
             break;
           case 'connection':
             SharkordNative.addVoiceLog(`page: ${message.state}`);
+            onConnectionChange(id, message.state);
             break;
           case 'page-gap':
             SharkordNative.addVoiceLog(`PAGE GAP ${message.seconds}s`);
             break;
           case 'server-list':
-            onServerListChange(id, message.visible);
+            onServerListChange(id, message.visible, message.covered);
+            break;
+          case 'leave-app':
+            onLeaveApp(id);
             break;
         }
       },
-      [id, onInCallChange, onServerListChange, onUnreadChange, url]
+      [
+        id,
+        onConnect,
+        onConnectionChange,
+        onInCallChange,
+        onLeaveApp,
+        onServerListChange,
+        onUnreadChange,
+        url
+      ]
     );
 
     return (
       <KeyboardAvoidingView
         behavior="padding"
+        keyboardVerticalOffset={top}
         style={[
           styles.container,
           isBesideRail && styles.besideRail,
@@ -184,7 +218,9 @@ export const ServerView = memo(
             ref={handleRef}
             source={{ uri: url }}
             style={styles.webView}
-            applicationNameForUserAgent={`${MOBILE_USER_AGENT}/${version}`}
+            applicationNameForUserAgent={getMobileUserAgent(
+              MOBILE_BRIDGE_VERSION
+            )}
             injectedJavaScript={PAGE_GAP_SCRIPT}
             originWhitelist={ANY_ORIGIN}
             mediaPlaybackRequiresUserAction={false}

@@ -184,6 +184,8 @@ body,
   --scrollbar-thumb-hover-color-dark: #888;
 }
 
+/* phones and tablets keep their own thin scrollbars */
+@media not (pointer: coarse) {
 /* Light theme scrollbars */
 body {
   scrollbar-width: thin;
@@ -248,6 +250,7 @@ body {
     scrollbar-color: var(--scrollbar-thumb-color-dark)
       var(--scrollbar-track-color-dark);
   }
+}
 }
 
 #portal {

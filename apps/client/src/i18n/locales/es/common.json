@@ -173,5 +173,8 @@
   "pickerUnknown": "Desconocido",
   "copy": "Copiar",
   "download": "Descargar",
-  "recoveryCodeCopied": "Código copiado al portapapeles"
+  "recoveryCodeCopied": "Código copiado al portapapeles",
+  "copyText": "Copiar texto",
+  "failedCopyMessage": "No se pudo copiar el mensaje",
+  "messageActions": "Acciones del mensaje"
 }

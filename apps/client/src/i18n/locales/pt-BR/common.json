@@ -173,5 +173,8 @@
   "pickerUnknown": "Desconhecido",
   "copy": "Copiar",
   "download": "Baixar",
-  "recoveryCodeCopied": "Código copiado para a área de transferência"
+  "recoveryCodeCopied": "Código copiado para a área de transferência",
+  "copyText": "Copiar texto",
+  "failedCopyMessage": "Falha ao copiar a mensagem",
+  "messageActions": "Ações da mensagem"
 }

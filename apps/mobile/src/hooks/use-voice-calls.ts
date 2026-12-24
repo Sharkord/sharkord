@@ -1,4 +1,4 @@
-import { ask } from '@/helpers/ask';
+import { showDialog } from '@/helpers/dialog';
 import type { TMobileServer } from '@/helpers/server-store';
 import { dispatchToServer } from '@/helpers/server-webviews';
 import { MobileAppEvent } from '@sharkord/shared';
@@ -56,11 +56,11 @@ export const useVoiceCalls = (servers: TMobileServer[]) => {
     if (firstCallId === undefined || secondCallId === undefined) return;
 
     const askWhichToKeep = async () => {
-      const isLeavingFirst = await ask({
+      const isLeavingFirst = await showDialog({
         title: t('callDialog.title', { name: firstCallName }),
         message: t('callDialog.message', { newName: secondCallName }),
-        no: t('callDialog.keep', { name: firstCallName }),
-        yes: t('callDialog.leave', { name: firstCallName })
+        cancelLabel: t('callDialog.keep', { name: firstCallName }),
+        confirmLabel: t('callDialog.leave', { name: firstCallName })
       });
 
       leaveCall(isLeavingFirst ? firstCallId : secondCallId);

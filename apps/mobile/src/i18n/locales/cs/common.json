@@ -17,8 +17,14 @@
     "cancel": "Zrušit"
   },
   "mediaDialog": {
-    "title": "Povolit serveru {{name}} používat mikrofon a kameru?",
-    "message": "{{name}} chce používat váš mikrofon a kameru, například pro připojení do hlasového kanálu. Jakmile to povolíte, u tohoto serveru se už znovu ptát nebudeme.",
+    "microphone": {
+      "title": "Povolit serveru {{name}} používat mikrofon?",
+      "message": "{{name}} chce používat váš mikrofon, například pro připojení do hlasového kanálu. Jakmile to povolíte, u tohoto serveru se už znovu ptát nebudeme."
+    },
+    "camera": {
+      "title": "Povolit serveru {{name}} používat kameru?",
+      "message": "{{name}} chce používat vaši kameru, například pro videohovor. Jakmile to povolíte, u tohoto serveru se už znovu ptát nebudeme."
+    },
     "allow": "Povolit",
     "deny": "Zamítnout"
   },
@@ -44,10 +50,32 @@
   },
   "voiceCall": "Hlasový hovor",
   "inCall": "V hovoru",
-  "shareVoiceLog": "Sdílet záznam hovoru",
-  "voiceLogEmpty": "Záznam hovoru je prázdný.",
-  "allowBattery": "Povolit neomezené využití baterie",
   "somethingWentWrong": "Něco se pokazilo",
   "backToServers": "Zpět na servery",
-  "hideServerList": "Skrýt seznam serverů"
+  "hideServerList": "Skrýt seznam serverů",
+  "mismatch": {
+    "server-outdated": "Tento server používá starší verzi Sharkordu. Mobilní funkce, například hovory na pozadí, jsou vypnuté, dokud nebude aktualizován.",
+    "app-outdated": "Tento server vyžaduje novější aplikaci Sharkord. Mobilní funkce, například hovory na pozadí, jsou vypnuté, dokud ji neaktualizujete."
+  },
+  "serverAddress": "Adresa serveru",
+  "settings": {
+    "title": "Nastavení mobilní aplikace",
+    "calls": "Hovory na pozadí",
+    "battery": "Neomezené využití baterie",
+    "batteryDescription": "Android může kvůli úspoře baterie přerušit hovor, když je telefon zamčený. Pokud vám hovory vypadávají, povolte neomezené využití.",
+    "batteryAllowed": "Povoleno",
+    "allowBattery": "Povolit",
+    "troubleshooting": "Řešení problémů",
+    "voiceLog": "Protokol hovorů",
+    "voiceLogDescription": "Záznam nedávných hovorů na tomto zařízení. Sdílejte ho, když hlásíte problém s hlasem.",
+    "shareVoiceLog": "Sdílet záznam hovoru",
+    "voiceLogEmpty": "Záznam hovoru je prázdný."
+  },
+  "ok": "OK",
+  "serverStatus": {
+    "connecting": "Připojování...",
+    "signed-out": "Odhlášeno",
+    "disconnected": "Odpojeno",
+    "error": "Nelze načíst"
+  }
 }

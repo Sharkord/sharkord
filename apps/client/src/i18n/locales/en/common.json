@@ -173,5 +173,8 @@
   "pickerUnknown": "Unknown",
   "copy": "Copy",
   "download": "Download",
-  "recoveryCodeCopied": "Code copied to clipboard"
+  "recoveryCodeCopied": "Code copied to clipboard",
+  "copyText": "Copy Text",
+  "failedCopyMessage": "Failed to copy message",
+  "messageActions": "Message Actions"
 }

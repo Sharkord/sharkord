@@ -84,9 +84,11 @@ works there without https because it is `localhost`. Run it again after a code c
 `modules/sharkord-native`, and `patches/react-native-webview@*.patch` holds what the WebView
 library is missing.
 
-The bridge (`packages/shared/src/mobile.ts`) has no version. Only add messages to it, never
-change what an existing one means. Automatic background voice needs a server whose client has
-the bridge, older ones only work while the app is open.
+The mobile app and a server's client only work together when their `MOBILE_BRIDGE_VERSION`
+(`packages/shared/src/mobile.ts`) matches, otherwise that server runs as a plain website in the
+app: calls drop once the phone is locked and the server list no longer follows the channel
+list. The app marks such a server, tapping it while it is open says which side is outdated.
+When a change bumps the version, release the app **before** the server, like the desktop app.
 
 ## Mock data
 

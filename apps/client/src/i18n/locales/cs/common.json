@@ -173,5 +173,8 @@
   "pickerUnknown": "Neznámé",
   "copy": "Kopírovat",
   "download": "Stáhnout",
-  "recoveryCodeCopied": "Kód zkopírován do schránky"
+  "recoveryCodeCopied": "Kód zkopírován do schránky",
+  "copyText": "Kopírovat text",
+  "failedCopyMessage": "Zprávu se nepodařilo zkopírovat",
+  "messageActions": "Akce zprávy"
 }

@@ -17,8 +17,14 @@
     "cancel": "Cancelar"
   },
   "mediaDialog": {
-    "title": "Permitir que {{name}} use seu microfone e sua câmera?",
-    "message": "{{name}} quer usar seu microfone e sua câmera, por exemplo para entrar em um canal de voz. Depois que você permitir, não será perguntado de novo para este servidor.",
+    "microphone": {
+      "title": "Permitir que {{name}} use seu microfone?",
+      "message": "{{name}} quer usar seu microfone, por exemplo para entrar em um canal de voz. Depois que você permitir, não será perguntado de novo para este servidor."
+    },
+    "camera": {
+      "title": "Permitir que {{name}} use sua câmera?",
+      "message": "{{name}} quer usar sua câmera, por exemplo para uma chamada de vídeo. Depois que você permitir, não será perguntado de novo para este servidor."
+    },
     "allow": "Permitir",
     "deny": "Negar"
   },
@@ -44,10 +50,32 @@
   },
   "voiceCall": "Chamada de voz",
   "inCall": "Em chamada",
-  "shareVoiceLog": "Compartilhar registro de voz",
-  "voiceLogEmpty": "O registro de voz está vazio.",
-  "allowBattery": "Permitir uso ilimitado da bateria",
   "somethingWentWrong": "Algo deu errado",
   "backToServers": "Voltar aos servidores",
-  "hideServerList": "Ocultar a lista de servidores"
+  "hideServerList": "Ocultar a lista de servidores",
+  "mismatch": {
+    "server-outdated": "Este servidor usa uma versão mais antiga do Sharkord. Os recursos móveis, como chamadas em segundo plano, ficam desativados até ele ser atualizado.",
+    "app-outdated": "Este servidor precisa de um app Sharkord mais recente. Os recursos móveis, como chamadas em segundo plano, ficam desativados até você atualizar."
+  },
+  "serverAddress": "Endereço do servidor",
+  "settings": {
+    "title": "Configurações do app móvel",
+    "calls": "Chamadas em segundo plano",
+    "battery": "Uso ilimitado da bateria",
+    "batteryDescription": "Para economizar bateria, o Android pode encerrar uma chamada com o celular bloqueado. Permita o uso ilimitado se suas chamadas caírem.",
+    "batteryAllowed": "Permitido",
+    "allowBattery": "Permitir",
+    "troubleshooting": "Solução de problemas",
+    "voiceLog": "Registro de voz",
+    "voiceLogDescription": "Um registro das chamadas recentes neste dispositivo. Compartilhe ao relatar um problema de voz.",
+    "shareVoiceLog": "Compartilhar registro de voz",
+    "voiceLogEmpty": "O registro de voz está vazio."
+  },
+  "ok": "OK",
+  "serverStatus": {
+    "connecting": "Conectando...",
+    "signed-out": "Sessão encerrada",
+    "disconnected": "Desconectado",
+    "error": "Não foi possível carregar"
+  }
 }

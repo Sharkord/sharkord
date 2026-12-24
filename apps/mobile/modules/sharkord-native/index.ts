@@ -18,6 +18,7 @@ declare class SharkordNativeModule extends NativeModule<TSharkordNativeEvents> {
   refreshVoiceService: () => void;
   addVoiceLog: (message: string) => void;
   readVoiceLog: () => string;
+  isBatteryUnrestricted: () => boolean;
   requestUnrestrictedBattery: () => void;
   clearServerData: (origin: string) => Promise<void>;
 }
