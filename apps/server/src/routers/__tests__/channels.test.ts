@@ -4,13 +4,14 @@ import {
   Permission,
   ServerEvents
 } from '@sharkord/shared';
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import {
   createFakeSocket,
   initTest,
   sendMessage
 } from '../../__tests__/helpers';
 import { tdb } from '../../__tests__/setup';
+import * as publishers from '../../db/publishers';
 import { getChannelsReadStatesForUser } from '../../db/queries/channels';
 import { rolePermissions } from '../../db/schema';
 import { VoiceRuntime } from '../../runtimes/voice';
@@ -774,6 +775,55 @@ describe('channels router', () => {
     subscription.unsubscribe();
 
     expect(events).toEqual([{ channelId: 2, count: 0 }]);
+  });
+
+  test('should only count a new channel message as unread', async () => {
+    const { caller } = await initTest(1, { socket: createFakeSocket() });
+
+    await initTest(2, { socket: createFakeSocket() });
+
+    const publish = spyOn(publishers, 'publishMessage');
+    const deltas: { userId: number; channelId: number; delta: number }[] = [];
+    const updates: number[] = [];
+
+    const subscriptions = [1, 2].map((userId) => {
+      const events = pubsub.subscribeFor(
+        userId,
+        ServerEvents.CHANNEL_READ_STATES_DELTA
+      );
+
+      return events.subscribe({
+        next: (event) => deltas.push({ userId, ...event })
+      });
+    });
+    const messageUpdates = pubsub.subscribeFor(2, ServerEvents.MESSAGE_UPDATE);
+
+    subscriptions.push(
+      messageUpdates.subscribe({ next: ({ id }) => updates.push(id) })
+    );
+
+    const messageId = await sendMessage(caller, {
+      channelId: 1,
+      content: '<p>New message</p>',
+      files: []
+    });
+
+    await caller.messages.edit({ messageId, content: '<p>Edited message</p>' });
+    await caller.messages.toggleReaction({ messageId, emoji: 'fox' });
+
+    await caller.messages.send({
+      channelId: 1,
+      content: '<p>Reply</p>',
+      files: [],
+      parentMessageId: messageId
+    });
+
+    await Promise.all(publish.mock.results.map(({ value }) => value));
+
+    subscriptions.forEach((subscription) => subscription.unsubscribe());
+
+    expect(updates).toEqual([messageId, messageId]);
+    expect(deltas).toEqual([{ userId: 2, channelId: 1, delta: 1 }]);
   });
 
   test('should mark channel as read with no messages', async () => {
