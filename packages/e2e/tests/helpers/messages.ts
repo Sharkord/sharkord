@@ -85,9 +85,9 @@ const sendMessage = async (scope: TScope, content: string) => {
 export {
   clickMessageAction,
   getMockMessageNumbers,
+  LIVE_MESSAGES_NEWEST,
   messageByText,
   messageItems,
-  LIVE_MESSAGES_NEWEST,
   NEWEST_MOCK_MESSAGE,
   sendMessage,
   waitForNewestMockMessage

@@ -67,10 +67,11 @@ Conventions:
 - Use `protectedProcedure`. Every procedure is rate limited by the global limit from the
   server settings; add `.meta({ rateLimit: RateLimiter.X })` only when the route needs a
   different one (see the security check order below).
-- Imports are auto-organized by prettier — don't hand-sort.
+- Imports are auto-organized by `bun fmt` — don't hand-sort.
 - **ALWAYS** use modern ES6+ syntax: `const`/`let`, arrow functions, destructuring, template literals, etc.
 
-Run `bun run magic` (lint:fix + format + check-types) before finishing; CI enforces it.
+Run `bun run magic` from the repo root (lint:fix + format + check-types) before finishing; CI enforces it.
+The lint rules live in `bunfig.toml`, there are no per-workspace configs or scripts.
 
 ### Don't repeat, and put code where it belongs
 

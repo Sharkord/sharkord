@@ -13,16 +13,9 @@
     "package:dev-linux": "bun run package --linux --publish never",
     "package:dev-win": "bun run package --win --publish never",
     "package:dev-mac": "bun run package --mac --publish never",
-    "test": "ELECTRON_OVERRIDE_DIST_PATH=. bun test",
-    "lint": "eslint ./src --ext ts,tsx",
-    "lint:fix": "eslint ./src --ext ts,tsx --report-unused-disable-directives --fix",
-    "check-types": "tsc --noEmit",
-    "format": "prettier --write \"**/*.ts*\"",
-    "format:check": "prettier --check \"**/*.ts*\"",
-    "magic": "bun --bun run lint:fix && bun --bun run format && bun --bun run check-types"
+    "test": "ELECTRON_OVERRIDE_DIST_PATH=. bun test"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
     "@sharkord/shared": "workspace:*",
     "@sharkord/ui": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
@@ -34,11 +27,7 @@
     "electron": "^44.10.2",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
-    "eslint": "^9.39.5",
-    "eslint-plugin-react-hooks": "^5.2.0",
-    "eslint-plugin-unused-imports": "^4.4.1",
     "filesize": "^11.0.30",
-    "globals": "^16.5.0",
     "i18next": "^27.0.1",
     "i18next-resources-to-backend": "^1.2.4",
     "lucide-react": "^1.70.0",
@@ -46,8 +35,6 @@
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "~5.8.3",
-    "typescript-eslint": "^8.72.1",
     "vite": "^7.3.7",
     "zod": "^4.6.7"
   },

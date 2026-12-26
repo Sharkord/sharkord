@@ -1,0 +1,5 @@
+# only typescript is formatted
+*
+!*/
+!*.ts
+!*.tsx

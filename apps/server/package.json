@@ -8,17 +8,11 @@
     "dev": "bun --watch ./src/index.ts",
     "dev:inspect": "bun --inspect ./src/index.ts",
     "dev:debug": "DEBUG=* bun --watch ./src/index.ts",
-    "build": "tsc -b && bun ./build/build.ts",
+    "build": "bun check && bun ./build/build.ts",
     "db:gen": "bunx drizzle-kit generate --dialect sqlite --schema ./src/db/schema.ts --out ./src/db/migrations",
     "db:check": "bunx drizzle-kit check --dialect sqlite --out ./src/db/migrations",
     "seed:mock": "bun ./scripts/seed-mock.ts",
     "seed:release": "bun ./scripts/seed-release.ts",
-    "format": "prettier --write \"**/*.ts*\"",
-    "format:check": "prettier --check \"**/*.ts*\"",
-    "lint": "eslint ./src/**/*.ts --ext ts --report-unused-disable-directives",
-    "lint:fix": "eslint ./src/**/*.ts --ext ts --report-unused-disable-directives --fix",
-    "check-types": "tsc --noEmit",
-    "magic": "bun --bun run lint:fix && bun --bun run format && bun --bun run check-types",
     "test": "bun test",
     "test:watch": "bun test --watch"
   },
@@ -31,14 +25,8 @@
     "@types/ws": "^8.18.2",
     "@types/yauzl": "^2.10.3",
     "@types/yazl": "^3.3.1",
-    "@typescript-eslint/eslint-plugin": "^8.72.1",
     "drizzle-kit": "^0.31.11",
-    "eslint": "^8.57.1",
-    "eslint-plugin-unused-imports": "^4.4.1",
     "jose": "^6.2.15"
-  },
-  "peerDependencies": {
-    "typescript": "^5.9.3"
   },
   "dependencies": {
     "@sharkord/plugin-sdk": "workspace:*",

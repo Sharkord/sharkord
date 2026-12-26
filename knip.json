@@ -40,5 +40,6 @@
   },
   "ignore": ["**/*.d.ts", "**/dist/**", "**/build/**", "**/node_modules/**"],
   "ignoreDependencies": [],
+  "ignoreBinaries": ["check", "fmt"],
   "ignoreExportsUsedInFile": true
 }
