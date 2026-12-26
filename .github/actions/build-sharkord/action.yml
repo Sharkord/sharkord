@@ -2,10 +2,6 @@ name: Build Sharkord
 description: Install Bun dependencies and build server artifacts. Requires checkout before use.
 
 inputs:
-  bun_version:
-    description: Bun version to install
-    required: false
-    default: 1.4.4
   bump:
     description: Version bump mode (none, patch, minor, major)
     required: false
@@ -15,9 +11,9 @@ runs:
   using: composite
   steps:
     - name: Install Bun
-      uses: oven-sh/setup-bun@v1
+      uses: oven-sh/setup-bun@v2
       with:
-        bun-version: ${{ inputs.bun_version }}
+        bun-version-file: .bun-version
 
     - name: Mediasoup worker
       uses: ./.github/actions/mediasoup-worker

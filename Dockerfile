@@ -1,4 +1,4 @@
-FROM oven/bun:1.4.4
+FROM oven/bun:1.5.0
 
 ARG TARGETARCH
 ENV RUNNING_IN_DOCKER=true

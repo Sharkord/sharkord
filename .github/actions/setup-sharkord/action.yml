@@ -5,9 +5,9 @@ runs:
   using: composite
   steps:
     - name: Setup Bun
-      uses: oven-sh/setup-bun@v1
+      uses: oven-sh/setup-bun@v2
       with:
-        bun-version: 1.4.4
+        bun-version-file: .bun-version
 
     - name: Mediasoup worker
       uses: ./.github/actions/mediasoup-worker
