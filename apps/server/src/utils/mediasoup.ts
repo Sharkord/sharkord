@@ -3,6 +3,7 @@ import mediasoup from 'mediasoup';
 import { config, SERVER_PUBLIC_IP, SERVER_PUBLIC_IPV6 } from '../config.js';
 import { getPrivateIp } from '../helpers/network.js';
 import { MEDIASOUP_BINARY_PATH } from '../helpers/paths.js';
+import { updater } from '../helpers/updater.js';
 import { logger } from '../logger.js';
 import {
   patchSpawnForMediasoup,
@@ -17,7 +18,14 @@ let mediaSoupWorker: mediasoup.types.Worker<mediasoup.types.AppData>;
 let webRtcServer: mediasoup.types.WebRtcServer<mediasoup.types.AppData>;
 let webRtcServerListenInfo: { ip: string; announcedAddress?: string };
 
+const shutdown = () => {
+  process.exit(updater.isInstalling() ? 1 : 0);
+};
+
 const loadMediasoup = async () => {
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
+
   const port = +config.webRtc.port;
 
   const workerConfig: mediasoup.types.WorkerSettings = {
