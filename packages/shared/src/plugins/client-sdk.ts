@@ -1,3 +1,4 @@
+import type { ComponentType, ReactNode } from 'react';
 import type {
   TPluginNotification,
   TPluginNotificationTarget
@@ -320,7 +321,7 @@ export type TPluginDialogOptions = {
   /** optional explanation below the title. */
   description?: string;
   /** React content rendered in this plugin's context. */
-  content: React.ReactNode;
+  content: ReactNode;
 };
 
 export type TPluginConfirmOptions = {
@@ -655,11 +656,11 @@ export type TPluginRolePickerProps = TPluginPickerProps<TJoinedRole>;
  */
 export type TPluginComponents = {
   /** every user except deleted accounts, banned users and yourself included. */
-  UserPicker: React.ComponentType<TPluginUserPickerProps>;
+  UserPicker: ComponentType<TPluginUserPickerProps>;
   /** text and voice channels the signed-in user can see, without DMs. */
-  ChannelPicker: React.ComponentType<TPluginChannelPickerProps>;
+  ChannelPicker: ComponentType<TPluginChannelPickerProps>;
   /** every role on the server. */
-  RolePicker: React.ComponentType<TPluginRolePickerProps>;
+  RolePicker: ComponentType<TPluginRolePickerProps>;
 };
 
 /**

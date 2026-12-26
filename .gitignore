@@ -6,3 +6,4 @@
 /experiments
 .direnv/
 .claude
+*.tsbuildinfo

@@ -29,8 +29,7 @@ const readScroll = (container: Locator): Promise<TScrollState> =>
       scrollTop: target.scrollTop,
       scrollHeight: target.scrollHeight,
       clientHeight: target.clientHeight,
-      fromBottom:
-        target.scrollHeight - (target.scrollTop + target.clientHeight)
+      fromBottom: target.scrollHeight - (target.scrollTop + target.clientHeight)
     };
   });
 

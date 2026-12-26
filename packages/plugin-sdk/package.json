@@ -9,24 +9,13 @@
     ".": "./src/index.ts",
     "./client": "./src/client.ts"
   },
-  "scripts": {
-    "format": "prettier --write \"**/*.ts*\"",
-    "format:check": "prettier --check \"**/*.ts*\"",
-    "lint": "eslint ./src/**/*.ts --ext ts --report-unused-disable-directives",
-    "lint:fix": "eslint ./src/**/*.ts --ext ts --report-unused-disable-directives --fix",
-    "check-types": "tsc --noEmit",
-    "magic": "bun --bun run lint:fix && bun --bun run format && bun --bun run check-types"
-  },
+  "scripts": {},
   "devDependencies": {
     "@types/bun": "latest",
     "mediasoup": "^3.32.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@sharkord/shared": "workspace:*",
-    "typescript": "^5.9.3",
-    "@typescript-eslint/eslint-plugin": "^8.72.1",
-    "eslint": "^8.57.1",
-    "eslint-plugin-unused-imports": "^4.4.1"
+    "@sharkord/shared": "workspace:*"
   },
   "peerDependencies": {
     "mediasoup": "^3.32.2",

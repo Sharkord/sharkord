@@ -1,15 +1,13 @@
 {
-  "compilerOptions": {
-    "baseUrl": ".",
-    "paths": {
-      "@sharkord/shared": ["packages/shared/src/index.ts"]
-    },
-    "moduleResolution": "NodeNext",
-    "module": "NodeNext",
-    "target": "ESNext",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true
-  },
-  "include": ["packages/**/*", "apps/**/*", "build.ts"]
+  "files": [],
+  "references": [
+    { "path": "./apps/client" },
+    { "path": "./apps/desktop" },
+    { "path": "./apps/server" },
+    { "path": "./packages/e2e" },
+    { "path": "./packages/plugin-sdk" },
+    { "path": "./packages/scripts" },
+    { "path": "./packages/shared" },
+    { "path": "./packages/ui" }
+  ]
 }

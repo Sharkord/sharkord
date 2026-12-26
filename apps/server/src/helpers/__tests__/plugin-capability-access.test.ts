@@ -139,7 +139,7 @@ describe('plugin capability access', () => {
   test('should refuse to look up holders of an undeclared permission', async () => {
     declare({ key: 'manage', name: 'Manage' });
 
-    expect(
+    await expect(
       getUserIdsWithPluginPermission([1], PLUGIN_ID, 'missing')
     ).rejects.toThrow("Permission 'missing' is not registered.");
   });
