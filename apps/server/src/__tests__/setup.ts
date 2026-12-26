@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, mock } from 'bun:test';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import fs from 'fs/promises';
 import path from 'path';
+import { config } from '../config';
 import { DATA_PATH } from '../helpers/paths';
 import { setRateLimits } from '../helpers/rate-limits';
 import { clearVoiceMoveGrantsForTests } from '../helpers/voice-move-grants';
@@ -93,6 +94,8 @@ beforeAll(async () => {
     throw new Error('Test HTTP server did not bind to a TCP port');
   }
 
+  config.webRtc.port = 20_000 + Number(process.env.BUN_TEST_WORKER_ID ?? 0);
+
   await loadMediasoup();
 
   testsBaseUrl = `http://localhost:${address.port}`;
@@ -153,9 +156,7 @@ afterEach(async () => {
 afterAll(async () => {
   if (!CLEANUP_AFTER_FINISH) return;
 
-  const expectedTestPath = path.resolve(process.cwd(), './data-test');
-
-  if (path.resolve(DATA_PATH) !== expectedTestPath) return;
+  if (!path.basename(DATA_PATH).startsWith('data-test')) return;
 
   try {
     await fs.rm(DATA_PATH, { recursive: true });

@@ -10,19 +10,8 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Install Bun
-      uses: oven-sh/setup-bun@v2
-      with:
-        bun-version-file: .bun-version
-
-    - name: Mediasoup worker
-      uses: ./.github/actions/mediasoup-worker
-
-    - name: Install dependencies
-      shell: bash
-      run: bun install
-      env:
-        ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+    - name: Setup
+      uses: ./.github/actions/setup-sharkord
 
     - name: Build app
       shell: bash

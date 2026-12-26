@@ -13,7 +13,7 @@
     "db:check": "bunx drizzle-kit check --dialect sqlite --out ./src/db/migrations",
     "seed:mock": "bun ./scripts/seed-mock.ts",
     "seed:release": "bun ./scripts/seed-release.ts",
-    "test": "bun test",
+    "test": "bun test --parallel --timeout 20000",
     "test:watch": "bun test --watch"
   },
   "devDependencies": {
