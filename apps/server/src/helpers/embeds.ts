@@ -11,7 +11,6 @@ import {
 } from '../helpers/paths';
 import { logger } from '../logger';
 import { IS_DEVELOPMENT, IS_TEST } from '../utils/env';
-import { unzipBlobToDirectory } from '../utils/zip';
 
 const findEmbedFile = (fileName: string) => {
   const extension = path.extname(fileName);
@@ -24,6 +23,12 @@ const findEmbedFile = (fileName: string) => {
 
     return fileName.startsWith(prefix) && fileName.endsWith(extension);
   });
+};
+
+const extractArchive = async (blob: Blob, outDir: string) => {
+  const archive = new Bun.Archive(blob);
+
+  await archive.extract(outDir, { mtime: false });
 };
 
 const loadEmbeds = async () => {
@@ -53,7 +58,7 @@ const loadEmbeds = async () => {
   try {
     logger.debug('Extracting interface...');
 
-    await unzipBlobToDirectory(interfaceBlob, INTERFACE_PATH);
+    await extractArchive(interfaceBlob, INTERFACE_PATH);
   } catch (error) {
     logger.error('Failed to extract interface: %s', getErrorMessage(error));
     process.exit(1);
@@ -62,7 +67,7 @@ const loadEmbeds = async () => {
   try {
     logger.debug('Extracting drizzle migrations...');
 
-    await unzipBlobToDirectory(drizzleBlob, DRIZZLE_PATH);
+    await extractArchive(drizzleBlob, DRIZZLE_PATH);
   } catch (error) {
     logger.error(
       'Failed to extract drizzle migrations: %s',

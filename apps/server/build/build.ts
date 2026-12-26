@@ -2,7 +2,6 @@ import fs from 'fs/promises';
 import path from 'path';
 import semver from 'semver';
 import { parseArgs } from 'util';
-import { zipDirectory } from '../src/utils/zip';
 import {
   compile,
   getCurrentVersion,
@@ -10,6 +9,7 @@ import {
   patchPackageJsons,
   precompressDirectory,
   rmIfExists,
+  zipDirectory,
   type TTarget
 } from './helpers';
 
