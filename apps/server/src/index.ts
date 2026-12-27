@@ -19,9 +19,12 @@ import './helpers/updater';
 import { pluginManager } from './plugins';
 import { enqueueActivityLog } from './queues/activity-log';
 import { initVoiceRuntimes } from './runtimes';
+import { checkWindowsRuntime } from './utils/check-windows-runtime';
 import { createServers } from './utils/create-servers';
 import { loadMediasoup } from './utils/mediasoup';
 import { printDebug } from './utils/print-debug';
+
+checkWindowsRuntime();
 
 await loadDb();
 await loadRateLimits();

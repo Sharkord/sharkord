@@ -27,5 +27,11 @@
     "noUnusedParameters": false,
     "noPropertyAccessFromIndexSignature": false
   },
-  "exclude": ["node_modules", "build", "data", "data-test"]
+  "exclude": [
+    "node_modules",
+    "build/out",
+    "build/temp",
+    "data",
+    "data-test"
+  ]
 }

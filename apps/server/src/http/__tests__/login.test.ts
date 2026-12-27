@@ -79,6 +79,21 @@ describe('/login', () => {
     expect(data.errors).not.toHaveProperty('password');
   });
 
+  test('should reject a correct password that is still stored as a SHA256 hash', async () => {
+    await tdb
+      .update(users)
+      .set({ password: await sha256('password123') })
+      .where(eq(users.identity, 'testowner'));
+
+    const response = await login('testowner', 'password123');
+
+    expect(response.status).toBe(400);
+
+    const data: any = await response.json();
+
+    expect(data.errors).toHaveProperty('identity', 'Invalid credentials');
+  });
+
   test('should return the same generic error for an unknown identity when registration is closed', async () => {
     await tdb.update(settings).set({ allowNewUsers: false });
 

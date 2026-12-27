@@ -9,7 +9,9 @@ import { getAppDataPath } from '../utils/fs';
 
 const getDataPath = (): string => {
   if (IS_TEST) {
-    return path.resolve(process.cwd(), './data-test');
+    const workerId = process.env.BUN_TEST_WORKER_ID ?? '';
+
+    return path.resolve(process.cwd(), `./data-test${workerId}`);
   }
 
   const INJECTED_DATA_PATH = process.env.SHARKORD_DATA_PATH;

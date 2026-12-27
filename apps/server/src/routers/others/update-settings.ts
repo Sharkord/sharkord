@@ -143,7 +143,6 @@ const updateSettingsRoute = protectedProcedure
 
     eventBus.emit('server:settings_updated', await getPublicSettings());
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password, ...loggedValues } = input;
 
     enqueueActivityLog({

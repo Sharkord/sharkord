@@ -1,0 +1,66 @@
+[lint]
+ignorePatterns = ["apps/client/public/"]
+
+# check these later if they make sense or not, for the sake of moving faster to bun I'll keep them for now
+[lint.rules]
+"@typescript-eslint/no-explicit-any" = "warn"
+"no-case-declarations" = "error"
+"no-cond-assign" = "error"
+"no-constant-condition" = "error"
+"no-control-regex" = "error"
+"no-empty" = "error"
+"no-empty-character-class" = "error"
+"no-empty-pattern" = "error"
+"no-empty-static-block" = "error"
+"no-ex-assign" = "error"
+"no-extra-boolean-cast" = "error"
+"no-global-assign" = "error"
+"no-prototype-builtins" = "error"
+"no-redeclare" = "error"
+"no-regex-spaces" = "error"
+"no-self-assign" = "error"
+"no-setter-return" = "error"
+"no-shadow-restricted-names" = "error"
+"no-unreachable" = "error"
+"no-unused-labels" = "error"
+"no-unused-private-class-members" = "error"
+"no-unused-vars" = "error"
+"no-useless-backreference" = "error"
+"no-useless-catch" = "error"
+"no-useless-escape" = "error"
+"no-var" = "error"
+"prefer-const" = "error"
+"prefer-rest-params" = "error"
+"prefer-spread" = "error"
+"require-yield" = "error"
+"@typescript-eslint/ban-ts-comment" = "error"
+"@typescript-eslint/no-array-constructor" = "error"
+"@typescript-eslint/no-duplicate-enum-values" = "error"
+"@typescript-eslint/no-empty-object-type" = "error"
+"@typescript-eslint/no-extra-non-null-assertion" = "error"
+"@typescript-eslint/no-namespace" = "error"
+"@typescript-eslint/no-non-null-asserted-optional-chain" = "error"
+"@typescript-eslint/no-require-imports" = "error"
+"@typescript-eslint/no-this-alias" = "error"
+"@typescript-eslint/no-unnecessary-type-constraint" = "error"
+"@typescript-eslint/no-unsafe-declaration-merging" = "error"
+"@typescript-eslint/no-unsafe-function-type" = "error"
+"@typescript-eslint/no-unused-expressions" = "error"
+"@typescript-eslint/no-unused-vars" = "error"
+"@typescript-eslint/no-wrapper-object-types" = "error"
+"@typescript-eslint/prefer-as-const" = "error"
+"@typescript-eslint/prefer-namespace-keyword" = "error"
+"@typescript-eslint/triple-slash-reference" = "error"
+"react-hooks/exhaustive-deps" = "error"
+
+[[lint.overrides]]
+files = ["apps/client/src/**/*.tsx"]
+
+[lint.overrides.rules]
+"react/only-export-components" = "warn"
+
+[[lint.overrides]]
+files = ["apps/client/src/**", "apps/desktop/src/**"]
+
+[lint.overrides.rules]
+"@typescript-eslint/no-explicit-any" = "error"
