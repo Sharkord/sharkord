@@ -59,6 +59,242 @@ export type TransportStatsData = {
   currentBitrateReceived: number;
 };
 
+export type TransportStreamSample = {
+  id: string;
+  bytes: number;
+  packets: number;
+  packetsLost: number;
+  jitter: number;
+};
+
+export type TransportAccumulator = {
+  streams: Map<string, TransportStreamSample>;
+  baselineReady: boolean;
+  totalBytes: number;
+  totalPackets: number;
+  totalPacketsLost: number;
+  lastTimestamp: number | null;
+};
+
+export type TransportAccumulatorResult = {
+  bytesDelta: number;
+  packetsDelta: number;
+  packetsLostDelta: number;
+  bitrate: number;
+  jitter: number;
+  totalBytes: number;
+  totalPackets: number;
+  totalPacketsLost: number;
+};
+
+const createTransportAccumulator = (): TransportAccumulator => ({
+  streams: new Map(),
+  baselineReady: false,
+  totalBytes: 0,
+  totalPackets: 0,
+  totalPacketsLost: 0,
+  lastTimestamp: null
+});
+
+export type CollectionGuard = {
+  generation: number;
+  activeGeneration: number | null;
+};
+
+const createCollectionGuard = (): CollectionGuard => ({
+  generation: 0,
+  activeGeneration: null
+});
+
+const bumpCollectionGeneration = (guard: CollectionGuard): number => {
+  guard.generation += 1;
+  guard.activeGeneration = null;
+
+  return guard.generation;
+};
+
+const beginCollection = (guard: CollectionGuard): number | null => {
+  if (guard.activeGeneration !== null) {
+    return null;
+  }
+
+  guard.activeGeneration = guard.generation;
+
+  return guard.generation;
+};
+
+const isCollectionStale = (
+  guard: CollectionGuard,
+  capturedGeneration: number
+): boolean => capturedGeneration !== guard.generation;
+
+const finishCollection = (
+  guard: CollectionGuard,
+  capturedGeneration: number
+): void => {
+  // only the run that owns the active slot may release it, so a stale run
+  // cannot unlock a newer generation's in-flight collection
+  if (guard.activeGeneration === capturedGeneration) {
+    guard.activeGeneration = null;
+  }
+};
+
+const getTransportStreamSamples = (
+  statsReport: RTCStatsReport,
+  isProducer: boolean
+): TransportStreamSample[] => {
+  const samples: TransportStreamSample[] = [];
+
+  for (const stat of statsReport.values()) {
+    if (stat.type === 'outbound-rtp' && isProducer) {
+      samples.push({
+        id: stat.id,
+        bytes: stat.bytesSent || 0,
+        packets: stat.packetsSent || 0,
+        packetsLost: 0,
+        jitter: 0
+      });
+    } else if (stat.type === 'inbound-rtp' && !isProducer) {
+      samples.push({
+        id: stat.id,
+        bytes: stat.bytesReceived || 0,
+        packets: stat.packetsReceived || 0,
+        packetsLost: stat.packetsLost || 0,
+        jitter: stat.jitter || 0
+      });
+    }
+  }
+
+  return samples;
+};
+
+const getTransportRtt = (statsReport: RTCStatsReport): number => {
+  for (const stat of statsReport.values()) {
+    if (stat.type === 'candidate-pair' && stat.state === 'succeeded') {
+      return (stat.currentRoundTripTime || 0) * 1000;
+    }
+  }
+
+  return 0;
+};
+
+const accumulateTransportStreams = (
+  accumulator: TransportAccumulator,
+  samples: TransportStreamSample[],
+  now: number
+): TransportAccumulatorResult => {
+  let jitter = 0;
+
+  for (const sample of samples) {
+    jitter += sample.jitter;
+  }
+
+  if (!Number.isFinite(jitter)) {
+    jitter = 0;
+  }
+
+  // a non-finite timestamp must not overwrite the last good one
+  const timestamp = Number.isFinite(now) ? now : null;
+
+  // the opening tick records the live stream ids as the baseline so the
+  // pre-existing lifetime counters never appear as a session spike
+  if (!accumulator.baselineReady) {
+    accumulator.streams = new Map(samples.map((sample) => [sample.id, sample]));
+    accumulator.baselineReady = true;
+    accumulator.totalBytes = 0;
+    accumulator.totalPackets = 0;
+    accumulator.totalPacketsLost = 0;
+    accumulator.lastTimestamp = timestamp;
+
+    return {
+      bytesDelta: 0,
+      packetsDelta: 0,
+      packetsLostDelta: 0,
+      bitrate: 0,
+      jitter,
+      totalBytes: 0,
+      totalPackets: 0,
+      totalPacketsLost: 0
+    };
+  }
+
+  const currentIds = new Set(samples.map((sample) => sample.id));
+  let bytesDelta = 0;
+  let packetsDelta = 0;
+  let packetsLostDelta = 0;
+
+  for (const sample of samples) {
+    const previous = accumulator.streams.get(sample.id);
+
+    if (previous) {
+      bytesDelta += Math.max(0, sample.bytes - previous.bytes);
+      packetsDelta += Math.max(0, sample.packets - previous.packets);
+      packetsLostDelta += Math.max(
+        0,
+        sample.packetsLost - previous.packetsLost
+      );
+    } else {
+      // a stream that appears after the baseline counts its initial counters
+      // chromium can report a negative packetsLost for duplicate packets, so
+      // the new stream contribution is clamped to keep the total monotonic
+      bytesDelta += Math.max(0, sample.bytes);
+      packetsDelta += Math.max(0, sample.packets);
+      packetsLostDelta += Math.max(0, sample.packetsLost);
+    }
+  }
+
+  // a vanished stream is pruned without subtracting its lifetime counters
+  for (const id of accumulator.streams.keys()) {
+    if (!currentIds.has(id)) {
+      accumulator.streams.delete(id);
+    }
+  }
+
+  for (const sample of samples) {
+    accumulator.streams.set(sample.id, sample);
+  }
+
+  if (!Number.isFinite(bytesDelta)) {
+    bytesDelta = 0;
+  }
+
+  if (!Number.isFinite(packetsDelta)) {
+    packetsDelta = 0;
+  }
+
+  if (!Number.isFinite(packetsLostDelta)) {
+    packetsLostDelta = 0;
+  }
+
+  accumulator.totalBytes += bytesDelta;
+  accumulator.totalPackets += packetsDelta;
+  accumulator.totalPacketsLost += packetsLostDelta;
+
+  const timeDelta =
+    accumulator.lastTimestamp === null || timestamp === null
+      ? 0
+      : (timestamp - accumulator.lastTimestamp) / 1000;
+
+  const rawBitrate =
+    timeDelta > 0 && bytesDelta > 0 ? bytesDelta / timeDelta : 0;
+  const bitrate = Number.isFinite(rawBitrate) ? rawBitrate : 0;
+
+  if (timestamp !== null) {
+    accumulator.lastTimestamp = timestamp;
+  }
+
+  return {
+    bytesDelta,
+    packetsDelta,
+    packetsLostDelta,
+    bitrate,
+    jitter,
+    totalBytes: accumulator.totalBytes,
+    totalPackets: accumulator.totalPackets,
+    totalPacketsLost: accumulator.totalPacketsLost
+  };
+};
+
 const useTransportStats = () => {
   const [stats, setStats] = useState<TransportStatsData>({
     producer: null,
@@ -76,62 +312,18 @@ const useTransportStats = () => {
   const producerTransportRef = useRef<Transport | null>(null);
   const consumerTransportRef = useRef<Transport | null>(null);
   const screenShareProducerRef = useRef<Producer<AppData> | null>(null);
-  const previousStatsRef = useRef<{
-    producer: TransportStats | null;
-    consumer: TransportStats | null;
-  }>({
-    producer: null,
-    consumer: null
-  });
+  const producerAccumulatorRef = useRef<TransportAccumulator>(
+    createTransportAccumulator()
+  );
+  const consumerAccumulatorRef = useRef<TransportAccumulator>(
+    createTransportAccumulator()
+  );
+  const collectionGuardRef = useRef<CollectionGuard>(createCollectionGuard());
   const previousScreenShareStatsRef = useRef<{
     bytesSent: number;
     layerBytesSent: Map<string, number>;
     timestamp: number;
   } | null>(null);
-
-  const parseTransportStats = useCallback(
-    (
-      statsReport: RTCStatsReport,
-      isProducer: boolean
-    ): TransportStats | null => {
-      let bytesReceived = 0;
-      let bytesSent = 0;
-      let packetsReceived = 0;
-      let packetsSent = 0;
-      let packetsLost = 0;
-      let rtt = 0;
-      let jitter = 0;
-
-      for (const stat of statsReport.values()) {
-        if (stat.type === 'outbound-rtp' && isProducer) {
-          bytesSent += stat.bytesSent || 0;
-          packetsSent += stat.packetsSent || 0;
-        } else if (stat.type === 'inbound-rtp' && !isProducer) {
-          bytesReceived += stat.bytesReceived || 0;
-          packetsReceived += stat.packetsReceived || 0;
-          packetsLost += stat.packetsLost || 0;
-          jitter += stat.jitter || 0;
-        } else if (
-          stat.type === 'candidate-pair' &&
-          stat.state === 'succeeded'
-        ) {
-          rtt = (stat.currentRoundTripTime || 0) * 1000;
-        }
-      }
-
-      return {
-        bytesReceived,
-        bytesSent,
-        packetsReceived,
-        packetsSent,
-        packetsLost,
-        rtt,
-        jitter,
-        timestamp: Date.now()
-      };
-    },
-    []
-  );
 
   const parseScreenShareStats = useCallback(
     (statsReport: RTCStatsReport): ParsedScreenShareStats | null => {
@@ -243,18 +435,55 @@ const useTransportStats = () => {
       return;
     }
 
+    const guard = collectionGuardRef.current;
+    const capturedGeneration = beginCollection(guard);
+
+    // an overlapping tick skips while the previous getStats is still awaiting
+    if (capturedGeneration === null) {
+      return;
+    }
+
     try {
+      const now = Date.now();
       let producerStats: TransportStats | null = null;
       let consumerStats: TransportStats | null = null;
+      let currentBitrateSent = 0;
+      let currentBitrateReceived = 0;
 
       if (producerTransportRef.current) {
         try {
           const producerStatsReport =
             await producerTransportRef.current.getStats();
 
-          producerStats = parseTransportStats(producerStatsReport, true);
+          if (isCollectionStale(guard, capturedGeneration)) {
+            return;
+          }
+
+          const producerSamples = getTransportStreamSamples(
+            producerStatsReport,
+            true
+          );
+          const producerResult = accumulateTransportStreams(
+            producerAccumulatorRef.current,
+            producerSamples,
+            now
+          );
+
+          producerStats = {
+            bytesReceived: 0,
+            bytesSent: producerResult.totalBytes,
+            packetsReceived: 0,
+            packetsSent: producerResult.totalPackets,
+            packetsLost: 0,
+            rtt: getTransportRtt(producerStatsReport),
+            jitter: 0,
+            timestamp: now
+          };
+          currentBitrateSent = producerResult.bitrate;
         } catch {
-          producerTransportRef.current = null;
+          if (!isCollectionStale(guard, capturedGeneration)) {
+            producerTransportRef.current = null;
+          }
         }
       }
 
@@ -263,9 +492,35 @@ const useTransportStats = () => {
           const consumerStatsReport =
             await consumerTransportRef.current.getStats();
 
-          consumerStats = parseTransportStats(consumerStatsReport, false);
+          if (isCollectionStale(guard, capturedGeneration)) {
+            return;
+          }
+
+          const consumerSamples = getTransportStreamSamples(
+            consumerStatsReport,
+            false
+          );
+          const consumerResult = accumulateTransportStreams(
+            consumerAccumulatorRef.current,
+            consumerSamples,
+            now
+          );
+
+          consumerStats = {
+            bytesReceived: consumerResult.totalBytes,
+            bytesSent: 0,
+            packetsReceived: consumerResult.totalPackets,
+            packetsSent: 0,
+            packetsLost: consumerResult.totalPacketsLost,
+            rtt: getTransportRtt(consumerStatsReport),
+            jitter: consumerResult.jitter,
+            timestamp: now
+          };
+          currentBitrateReceived = consumerResult.bitrate;
         } catch {
-          consumerTransportRef.current = null;
+          if (!isCollectionStale(guard, capturedGeneration)) {
+            consumerTransportRef.current = null;
+          }
         }
       }
 
@@ -278,6 +533,10 @@ const useTransportStats = () => {
         try {
           const screenShareReport =
             await screenShareProducerRef.current.getStats();
+
+          if (isCollectionStale(guard, capturedGeneration)) {
+            return;
+          }
 
           const parsed = parseScreenShareStats(screenShareReport);
 
@@ -333,11 +592,17 @@ const useTransportStats = () => {
             };
           }
         } catch {
-          screenShareProducerRef.current = null;
-          previousScreenShareStatsRef.current = null;
+          if (!isCollectionStale(guard, capturedGeneration)) {
+            screenShareProducerRef.current = null;
+            previousScreenShareStatsRef.current = null;
+          }
         }
       } else {
         previousScreenShareStatsRef.current = null;
+      }
+
+      if (isCollectionStale(guard, capturedGeneration)) {
+        return;
       }
 
       if (!producerTransportRef.current && !consumerTransportRef.current) {
@@ -352,58 +617,23 @@ const useTransportStats = () => {
         return;
       }
 
-      const previousProducer = previousStatsRef.current.producer;
-      const previousConsumer = previousStatsRef.current.consumer;
-
-      const bytesReceivedDelta =
-        consumerStats && previousConsumer
-          ? consumerStats.bytesReceived - previousConsumer.bytesReceived
-          : 0;
-
-      const bytesSentDelta =
-        producerStats && previousProducer
-          ? producerStats.bytesSent - previousProducer.bytesSent
-          : 0;
-
-      let currentBitrateSent = 0;
-      let currentBitrateReceived = 0;
-
-      if (producerStats && previousProducer && bytesSentDelta > 0) {
-        const timeDeltaSent =
-          (producerStats.timestamp - previousProducer.timestamp) / 1000;
-
-        if (timeDeltaSent > 0) {
-          currentBitrateSent = bytesSentDelta / timeDeltaSent;
-        }
-      }
-
-      if (consumerStats && previousConsumer && bytesReceivedDelta > 0) {
-        const timeDeltaReceived =
-          (consumerStats.timestamp - previousConsumer.timestamp) / 1000;
-
-        if (timeDeltaReceived > 0) {
-          currentBitrateReceived = bytesReceivedDelta / timeDeltaReceived;
-        }
-      }
-
-      setStats((prev) => ({
+      setStats({
         producer: producerStats,
         consumer: consumerStats,
         screenShare: screenShareStatsResult,
-        totalBytesReceived: prev.totalBytesReceived + bytesReceivedDelta,
-        totalBytesSent: prev.totalBytesSent + bytesSentDelta,
+        totalBytesReceived: consumerAccumulatorRef.current.totalBytes,
+        totalBytesSent: producerAccumulatorRef.current.totalBytes,
         currentBitrateSent,
         currentBitrateReceived
-      }));
-
-      previousStatsRef.current = {
-        producer: producerStats,
-        consumer: consumerStats
-      };
+      });
     } catch (error) {
-      voiceLogger.error('stats: collection failed', error);
+      if (!isCollectionStale(guard, capturedGeneration)) {
+        voiceLogger.error('stats: collection failed', error);
+      }
+    } finally {
+      finishCollection(guard, capturedGeneration);
     }
-  }, [parseTransportStats, parseScreenShareStats]);
+  }, [parseScreenShareStats]);
 
   const applyPolling = useCallback(() => {
     const hasTransport =
@@ -443,8 +673,29 @@ const useTransportStats = () => {
       consumerTransport?: Transport | null,
       intervalMs: number = 1000
     ) => {
-      producerTransportRef.current = producerTransport || null;
-      consumerTransportRef.current = consumerTransport || null;
+      const nextProducerTransport = producerTransport || null;
+      const nextConsumerTransport = consumerTransport || null;
+
+      const transportsChanged =
+        producerTransportRef.current !== nextProducerTransport ||
+        consumerTransportRef.current !== nextConsumerTransport;
+
+      // a real transport replacement invalidates any in-flight collection
+      if (transportsChanged) {
+        bumpCollectionGeneration(collectionGuardRef.current);
+      }
+
+      // a replaced transport starts a fresh baseline, a reused one keeps it
+      if (producerTransportRef.current !== nextProducerTransport) {
+        producerAccumulatorRef.current = createTransportAccumulator();
+      }
+
+      if (consumerTransportRef.current !== nextConsumerTransport) {
+        consumerAccumulatorRef.current = createTransportAccumulator();
+      }
+
+      producerTransportRef.current = nextProducerTransport;
+      consumerTransportRef.current = nextConsumerTransport;
       intervalMsRef.current = intervalMs;
 
       if (intervalRef.current) {
@@ -474,6 +725,8 @@ const useTransportStats = () => {
   );
 
   const stopMonitoring = useCallback(() => {
+    bumpCollectionGeneration(collectionGuardRef.current);
+
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
       intervalRef.current = null;
@@ -482,6 +735,8 @@ const useTransportStats = () => {
     producerTransportRef.current = null;
     consumerTransportRef.current = null;
     screenShareProducerRef.current = null;
+    producerAccumulatorRef.current = createTransportAccumulator();
+    consumerAccumulatorRef.current = createTransportAccumulator();
 
     voiceLogger.info('stats: monitoring stopped', {
       reason: 'session teardown'
@@ -489,6 +744,8 @@ const useTransportStats = () => {
   }, []);
 
   const resetStats = useCallback(() => {
+    bumpCollectionGeneration(collectionGuardRef.current);
+
     setStats({
       producer: null,
       consumer: null,
@@ -499,10 +756,8 @@ const useTransportStats = () => {
       currentBitrateReceived: 0
     });
 
-    previousStatsRef.current = {
-      producer: null,
-      consumer: null
-    };
+    producerAccumulatorRef.current = createTransportAccumulator();
+    consumerAccumulatorRef.current = createTransportAccumulator();
 
     previousScreenShareStatsRef.current = null;
 
@@ -542,4 +797,14 @@ const useTransportStats = () => {
   };
 };
 
-export { useTransportStats };
+export {
+  accumulateTransportStreams,
+  beginCollection,
+  bumpCollectionGeneration,
+  createCollectionGuard,
+  createTransportAccumulator,
+  finishCollection,
+  getTransportStreamSamples,
+  isCollectionStale,
+  useTransportStats
+};
