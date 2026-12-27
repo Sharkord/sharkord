@@ -4,7 +4,7 @@ import {
   LocalStorageKey,
   setLocalStorageItemAsJSON
 } from '@/helpers/storage';
-import { findBindingOwner } from './bindings';
+import { findBindingOwner, normalizeCombo } from './bindings';
 import type {
   THotkeyAction,
   THotkeyBinding,
@@ -50,9 +50,9 @@ const loadBindings = (): THotkeyBinding[] => {
     return [];
   }
 
-  return stored.filter(
-    (bind) => isBinding(bind) && !isLegacyMouseCombo(bind.combo)
-  );
+  return stored
+    .filter((bind) => isBinding(bind) && !isLegacyMouseCombo(bind.combo))
+    .map((bind) => ({ ...bind, combo: normalizeCombo(bind.combo) }));
 };
 
 const createHotkeyDispatcher = () => {

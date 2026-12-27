@@ -15,6 +15,16 @@ const MODIFIER_CODES = new Set([
   'MetaRight'
 ]);
 
+// modifier keyCodes, for presses that arrive without a usable code
+const MODIFIER_KEYCODES = new Set([
+  16, // shift
+  17, // control
+  18, // alt
+  91, // meta left
+  92, // meta right
+  225 // alt graph
+]);
+
 const MODIFIER_LABELS: Record<string, string> = {
   ctrl: 'Ctrl',
   alt: 'Alt',
@@ -58,11 +68,27 @@ const withModifiers = (modifiers: TModifierState, key: string) => {
 // uses the code, not the key, so a bind survives a layout change and the
 // bridge only needs one table from code to native keycode
 const comboFromKeyboardEvent = (event: KeyboardEvent) => {
-  if (!event.code || MODIFIER_CODES.has(event.code)) {
+  if (MODIFIER_CODES.has(event.code)) {
     return undefined;
   }
 
-  return withModifiers(event, event.code);
+  // keys without a usable code (extra keyboard keys) keep their keyCode under
+  // an UnknownNNN name. the bridge reports the same code on Windows, where
+  // both sides see the virtual-key code; on other platforms the numeric
+  // domains differ and such combos simply never match there
+  let key: string | undefined;
+
+  if (event.code && event.code !== 'Unidentified') {
+    key = event.code;
+  } else if (event.keyCode > 0 && !MODIFIER_KEYCODES.has(event.keyCode)) {
+    key = `Unknown${event.keyCode}`;
+  }
+
+  if (!key) {
+    return undefined;
+  }
+
+  return withModifiers(event, key);
 };
 
 const isReservedCombo = (combo: string) => {
