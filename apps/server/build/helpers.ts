@@ -47,7 +47,7 @@ const unpack = async (tgzPath: string, outDir: string) => {
 
 const downloadMediasoupBinary = async (
   version: string,
-  target: Bun.Build.Target
+  target: Bun.Build.CompileTarget
 ) => {
   let url = `https://github.com/versatica/mediasoup/releases/download/${version}/`;
   let fileName = '';
@@ -134,7 +134,7 @@ const patchPackageJsons = async (newVersion: string) => {
 
 type TTarget = {
   out: string;
-  target: Bun.Build.Target;
+  target: Bun.Build.CompileTarget;
 };
 
 const compile = async ({ out, target }: TTarget) => {
@@ -264,6 +264,17 @@ const precompressDirectory = async (dir: string) => {
   );
 };
 
+const zipDirectory = async (srcDir: string, outPath: string) => {
+  const files: Record<string, Bun.BunFile> = {};
+  const glob = new Bun.Glob('**');
+
+  for await (const filePath of glob.scan({ cwd: srcDir, dot: true })) {
+    files[filePath] = Bun.file(path.join(srcDir, filePath));
+  }
+
+  await Bun.Archive.write(outPath, files, { format: 'zip' });
+};
+
 const rmIfExists = async (filePath: string) => {
   try {
     await fs.access(filePath);
@@ -280,6 +291,7 @@ export {
   getVersionInfo,
   patchPackageJsons,
   precompressDirectory,
-  rmIfExists
+  rmIfExists,
+  zipDirectory
 };
 export type { TTarget };

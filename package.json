@@ -13,22 +13,21 @@
   "scripts": {
     "test": "bun run --filter '*' test",
     "test:e2e": "bun run --filter '@sharkord/e2e' test:e2e",
-    "format": "bun run --filter '*' format",
-    "format:check": "bun run --filter '*' format:check",
-    "check-types": "bun run --filter '*' check-types",
-    "lint": "bun run --filter '*' lint",
+    "format": "bun fmt",
+    "format:check": "bun fmt --check",
+    "check-types": "bun check -b",
+    "lint": "bun lint",
     "knip": "knip",
     "knip:production": "knip --production",
-    "magic": "bun run format && bun run check-types && bun run lint"
+    "magic": "bun run lint:fix && bun run format && bun run check-types",
+    "lint:fix": "bun lint --fix"
   },
   "devDependencies": {
-    "@types/bun": "1.4.4",
-    "knip": "^5.88.1",
-    "prettier": "^3.9.10",
-    "prettier-plugin-organize-imports": "^4.3.0"
+    "@types/bun": "1.5.0",
+    "knip": "^5.88.1"
   },
   "overrides": {
-    "@types/bun": "1.4.4"
+    "@types/bun": "1.5.0"
   },
   "patchedDependencies": {
     "youtube-video-element@1.9.1": "patches/youtube-video-element@1.9.1.patch"

@@ -67,10 +67,11 @@ Conventions:
 - Use `protectedProcedure`. Every procedure is rate limited by the global limit from the
   server settings; add `.meta({ rateLimit: RateLimiter.X })` only when the route needs a
   different one (see the security check order below).
-- Imports are auto-organized by prettier — don't hand-sort.
+- Imports are auto-organized by `bun fmt` — don't hand-sort.
 - **ALWAYS** use modern ES6+ syntax: `const`/`let`, arrow functions, destructuring, template literals, etc.
 
-Run `bun run magic` (lint:fix + format + check-types) before finishing; CI enforces it.
+Run `bun run magic` from the repo root (lint:fix + format + check-types) before finishing; CI enforces it.
+The lint rules live in `bunfig.toml`, there are no per-workspace configs or scripts.
 
 ### Don't repeat, and put code where it belongs
 
@@ -237,8 +238,10 @@ How server tests work:
   file, and reference it from the test by its seeded id. Append new rows **after** the
   existing ones so the ids already asserted on elsewhere do not shift, and check
   `setup.test.ts` (it asserts the seeded row counts) when you add one.
-- Every test file runs in **one process**, in an order that depends on the checkout, so
-  anything a test leaves behind reaches whichever file runs next. Never use `mock.module`
+- `bun run test` spreads the server's test files over parallel workers, each with its own
+  `data-test` directory and voice port. Plain `bun test` in `apps/server` runs every file in
+  **one process**, in an order that depends on the checkout, so anything a test leaves
+  behind reaches whichever file runs next. Both have to pass. Never use `mock.module`
   in a test: it replaces the module for the rest of the run and `mock.restore()` does not
   undo it. Use `spyOn` on the module object instead (`import * as x from '...'`), which the
   global `afterEach` in `setup.ts` restores. Any process wide state a test changes

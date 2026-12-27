@@ -18,7 +18,8 @@ class Updater {
     this.bunUpdater = new BunUpdater({
       repoOwner: 'Sharkord',
       repoName: 'sharkord',
-      currentVersion: SERVER_VERSION
+      currentVersion: SERVER_VERSION,
+      autoStart: true
     });
 
     if (!this.canUpdate()) {
@@ -29,6 +30,8 @@ class Updater {
   }
 
   public canUpdate = (): boolean => IS_PRODUCTION && !IS_DOCKER;
+
+  public isInstalling = (): boolean => this.bunUpdater['isUpdating'];
 
   public getLatestVersion = async () => this.bunUpdater.getLatestVersion();
 
