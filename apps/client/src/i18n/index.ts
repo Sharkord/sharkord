@@ -5,7 +5,7 @@ import {
 } from '@/helpers/storage';
 import type { TLocale } from '@sharkord/shared';
 import type { Locale } from 'date-fns';
-import { cs, enUS, es, fr, it, ptBR, ru, tr, zhCN } from 'date-fns/locale';
+import { cs, de, enUS, es, fr, it, ptBR, ru, tr, zhCN } from 'date-fns/locale';
 import i18n from 'i18next';
 import resourcesToBackend from 'i18next-resources-to-backend';
 import { initReactI18next } from 'react-i18next';
@@ -13,6 +13,7 @@ import { initReactI18next } from 'react-i18next';
 export const SUPPORTED_LANGUAGES = [
   { code: 'en', label: 'English', dateLocale: enUS }, // English should always be first
   { code: 'cs', label: 'Čeština', dateLocale: cs },
+  { code: 'de', label: 'Deutsch', dateLocale: de },
   { code: 'es', label: 'Español', dateLocale: es },
   { code: 'fr', label: 'Français', dateLocale: fr },
   { code: 'it', label: 'Italiano', dateLocale: it },

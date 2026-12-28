@@ -1,0 +1,22 @@
+{
+  "closeVoiceChat": "Sprachchat schließen",
+  "openVoiceChat": "Sprachchat öffnen",
+  "closeMembersSidebar": "Mitgliederleiste schließen",
+  "openMembersSidebar": "Mitgliederleiste öffnen",
+  "closeServerList": "Serverliste schließen",
+  "desktopSettings": "Desktop-Einstellungen",
+  "openServerList": "Serverliste öffnen",
+  "searchContent": "Inhalte suchen...",
+  "voiceOptions": "Sprachoptionen",
+  "hideNonVideoParticipants": "Teilnehmer ohne Video ausblenden",
+  "displayUserBanners": "Benutzerbanner anzeigen",
+  "alwaysShowVoiceControls": "Sprachsteuerung immer anzeigen",
+  "hideOwnScreenShare": "Eigene Bildschirmfreigabe ausblenden",
+  "audioControls": "Audiosteuerung",
+  "stream_one": "Stream",
+  "stream_other": "Streams",
+  "noRemoteAudioStreams": "Keine Audiostreams von anderen verfügbar.",
+  "volumeControls": "Lautstärkeregler",
+  "externalAudio": "Externes Audio",
+  "openChannelList": "Kanalliste öffnen"
+}

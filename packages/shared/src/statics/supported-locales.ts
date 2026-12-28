@@ -1,6 +1,7 @@
 export const SUPPORTED_LOCALES = [
   'en',
   'cs',
+  'de',
   'es',
   'fr',
   'it',

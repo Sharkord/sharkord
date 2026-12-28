@@ -1,0 +1,200 @@
+{
+  "welcomeTitle": "Willkommen bei Sharkord",
+  "addServerTitle": "Server hinzufügen",
+  "addServerDescription": "Gib die Adresse des Servers ein, mit dem du dich verbinden möchtest.",
+  "connect": "Verbinden",
+  "connecting": "Verbindung wird hergestellt...",
+  "cancel": "Abbrechen",
+  "addServerTooltip": "Server hinzufügen",
+  "hideServerList": "Serverliste ausblenden",
+  "removeServer": "Server entfernen",
+  "serverStatus": {
+    "idle": "Wartet auf Verbindung",
+    "loading": "Wird geladen",
+    "connecting": "Verbindung wird hergestellt...",
+    "connected": "Verbunden",
+    "signed-out": "Abgemeldet",
+    "disconnected": "Getrennt",
+    "error": "Konnte nicht geladen werden, zum erneuten Versuch auswählen",
+    "server-outdated": "Auf diesem Server läuft eine ältere Sharkord-Version, Desktop-Funktionen sind bis zu seiner Aktualisierung deaktiviert",
+    "app-outdated": "Dieser Server benötigt eine neuere Sharkord-App, Desktop-Funktionen sind deaktiviert, bis du sie aktualisierst"
+  },
+  "errors": {
+    "invalidUrl": "Das ist keine gültige Serveradresse.",
+    "unreachable": "Unter dieser Adresse konnte kein Sharkord-Server erreicht werden.",
+    "duplicate": "Du hast diesen Server bereits hinzugefügt."
+  },
+  "menu": {
+    "servers": "Server",
+    "addServer": "Server hinzufügen...",
+    "hideServerList": "Serverliste ausblenden",
+    "showServerList": "Serverliste anzeigen",
+    "removeCurrentServer": "Aktuellen Server entfernen...",
+    "toggleMenuBar": "Menüleiste ein-/ausblenden",
+    "advanced": "Erweitert",
+    "desktopSettings": "Desktop-Einstellungen...",
+    "togglePerformanceOverlay": "Leistungs-Overlay ein-/ausblenden",
+    "openAppFolder": "App-Ordner öffnen",
+    "openLogsFolder": "Log-Ordner öffnen",
+    "resetApp": "App zurücksetzen..."
+  },
+  "contextMenu": {
+    "undo": "Rückgängig",
+    "redo": "Wiederholen",
+    "cut": "Ausschneiden",
+    "copy": "Kopieren",
+    "paste": "Einfügen",
+    "delete": "Löschen",
+    "selectAll": "Alles auswählen",
+    "addToDictionary": "Zum Wörterbuch hinzufügen"
+  },
+  "tray": {
+    "show": "Sharkord anzeigen",
+    "quit": "Sharkord beenden"
+  },
+  "hotkeyDescription": "Sharkord-Hotkey: {{shortcut}}",
+  "removeDialog": {
+    "title": "Server entfernen",
+    "message": "{{name}} entfernen? Du wirst auf diesem Gerät von diesem Server abgemeldet.",
+    "confirm": "Entfernen",
+    "cancel": "Abbrechen"
+  },
+  "resetDialog": {
+    "title": "App zurücksetzen?",
+    "message": "Dadurch wirst du von allen Servern abgemeldet und alle gespeicherten Server und Einstellungen auf diesem Gerät werden gelöscht. Danach startet die App neu.",
+    "confirm": "Zurücksetzen",
+    "cancel": "Abbrechen"
+  },
+  "mediaDialog": {
+    "title": "{{name}} die Nutzung von Mikrofon und Kamera erlauben?",
+    "message": "{{name}} möchte dein Mikrofon und deine Kamera verwenden, zum Beispiel um einem Sprachkanal beizutreten. Wenn du es erlaubst, wirst du für diesen Server nicht erneut gefragt.",
+    "allow": "Erlauben",
+    "deny": "Ablehnen"
+  },
+  "externalLinkDialog": {
+    "title": "Externe Anwendung öffnen?",
+    "message": "Dieser Link öffnet eine Anwendung auf deinem Computer:\n\n{{url}}\n\nFahre nur fort, wenn du der Herkunft dieses Links vertraust.",
+    "open": "Öffnen",
+    "cancel": "Abbrechen",
+    "alwaysAllow": "{{name}} immer erlauben, {{scheme}}-Links zu öffnen"
+  },
+  "sourcePicker": {
+    "title": "Wähle aus, was du teilen möchtest",
+    "screens": "Bildschirme",
+    "windows": "Fenster"
+  },
+  "settings": {
+    "title": "Desktop-Einstellungen",
+    "general": "Allgemein",
+    "autoStart": "Beim Systemstart öffnen",
+    "autoStartDescription": "Sharkord automatisch starten, wenn du dich an deinem Computer anmeldest.",
+    "closeToTray": "In den Tray schließen",
+    "closeToTrayDescription": "Sharkord läuft im Tray weiter, wenn du das Fenster schließt. Schalte dies aus, wenn dein Desktop keinen Tray hat.",
+    "startToTray": "Minimiert im Tray starten",
+    "startToTrayDescription": "Wenn Sharkord bei der Anmeldung startet, bleibt es im Tray, ohne das Fenster anzuzeigen. Über das Tray-Symbol kannst du es wieder öffnen.",
+    "dynamicTrayIcon": "Serverlogo als App-Symbol",
+    "dynamicTrayIconDescription": "Im Tray- und Fenstersymbol das Logo des angezeigten Servers statt des Sharkord-Logos anzeigen.",
+    "connectAllOnStartup": "Beim Start mit allen Servern verbinden",
+    "connectAllOnStartupDescription": "Alle Server beim Öffnen der App im Hintergrund laden, damit du von allen Benachrichtigungen und die Anzahl ungelesener Nachrichten erhältst. Benötigt mehr Arbeitsspeicher.",
+    "autoUpdate": "Updates automatisch installieren",
+    "autoUpdateDescription": "Neue Versionen der App im Hintergrund herunterladen und nach einem Neustart fragen, sobald eine bereit ist.",
+    "performance": "Leistung",
+    "spellcheck": "Rechtschreibprüfung",
+    "spellcheckDescription": "Falsch geschriebene Wörter beim Tippen unterstreichen. Schalte dies aus, wenn du in einer Sprache schreibst, die das Wörterbuch nicht kennt.",
+    "throttleHiddenServers": "Ausgeblendete Server drosseln",
+    "throttleHiddenServersDescription": "Timer und Darstellung von Servern verlangsamen, die du gerade nicht ansiehst. Spart CPU und Akku. Schalte dies aus, wenn Server im Hintergrund nicht richtig funktionieren.",
+    "gpuEncoding": "Wenn möglich GPU-Kodierung verwenden",
+    "gpuEncodingDescription": "Webcam und Bildschirmfreigabe auf der Grafikkarte kodieren, wenn sie das unterstützt. Wird nach einem Neustart der App wirksam.",
+    "performanceOverlay": "Leistungs-Overlay",
+    "performanceOverlayDescription": "Arbeitsspeicher- und CPU-Nutzung der App in einem kleinen Fenster anzeigen.",
+    "togglePerformanceOverlay": "Leistungs-Overlay ein-/ausblenden",
+    "screenShare": "Bildschirmfreigabe",
+    "captureAllAudioOutputs": "Audio von allen Ausgängen aufnehmen",
+    "captureAllAudioOutputsDescription": "Auch Apps teilen, die über einen virtuellen Ausgang wie EasyEffects oder eine Filterkette abgespielt werden. Schalte dies ein, wenn Zuschauer in deinem Stream nichts hören.",
+    "menuBar": "Menüleiste",
+    "menuBarDescription": "Die Menüleiste des Fensters ein- oder ausblenden. Du kannst auch Strg+Umschalt+M verwenden.",
+    "shortcuts": "Tastenkürzel",
+    "shortcutsDescription": "Globale Tastenkürzel für die Desktop-App selbst.",
+    "shortcut": {
+      "selectServer": "Zu Server 1 bis 9 wechseln",
+      "addServer": "Server hinzufügen",
+      "toggleServerList": "Serverliste ein- oder ausblenden",
+      "toggleMenuBar": "Menüleiste ein- oder ausblenden",
+      "togglePerformanceOverlay": "Leistungs-Overlay ein- oder ausblenden"
+    },
+    "updates": "Updates",
+    "updatesDescription": "Halte die Sharkord-App auf dem neuesten Stand.",
+    "currentVersion": "Aktuelle Version",
+    "updateStatus": {
+      "unsupported": {
+        "title": "Updates nicht verfügbar",
+        "description": "Diese Ausgabe der App kann sich nicht selbst aktualisieren. Lade neue Versionen von der Release-Seite herunter."
+      },
+      "idle": {
+        "title": "Noch nicht geprüft",
+        "description": "Prüfe, ob eine neuere Version der App erschienen ist."
+      },
+      "checking": {
+        "title": "Suche nach Updates",
+        "description": "Es wird nach einer neueren Version der App gesucht."
+      },
+      "up-to-date": {
+        "title": "Du bist auf dem neuesten Stand",
+        "description": "Du verwendest die neueste Version der App."
+      },
+      "available": {
+        "title": "Update verfügbar",
+        "description": "Version {{version}} steht zum Download bereit.",
+        "manualDescription": "Version {{version}} ist erschienen. Unter macOS musst du sie herunterladen und manuell installieren."
+      },
+      "downloading": {
+        "title": "Update wird heruntergeladen",
+        "description": "Version {{version}} wird heruntergeladen, {{percent}} %."
+      },
+      "ready": {
+        "title": "Update bereit",
+        "description": "Version {{version}} wurde heruntergeladen. Starte die App neu, um sie zu installieren."
+      },
+      "error": {
+        "title": "Updateprüfung fehlgeschlagen",
+        "description": "Es konnte nicht nach Updates gesucht werden. Prüfe deine Verbindung und versuche es erneut."
+      }
+    },
+    "checkForUpdates": "Nach Updates suchen",
+    "downloadUpdate": "Update herunterladen",
+    "installUpdate": "Neu starten und aktualisieren",
+    "latestVersion": "Neueste Version",
+    "unknownVersion": "Unbekannt",
+    "appFolder": "App-Ordner",
+    "appFolderDescription": "Hier speichert die App deine Server, Anmeldungen und Einstellungen.",
+    "openAppFolder": "App-Ordner öffnen",
+    "logsFolder": "Log-Ordner",
+    "logsFolderDescription": "Die Logdateien der App. Hänge main.log an, wenn du ein Problem meldest.",
+    "openLogsFolder": "Log-Ordner öffnen",
+    "trustedLinks": "Vertrauenswürdige Links",
+    "trustedLinksDescription": "Links, die diese Server ohne Nachfrage in anderen Apps öffnen dürfen.",
+    "noTrustedLinks": "Noch keine vertrauenswürdigen Links. Setze das Häkchen bei „immer erlauben“, wenn ein Server einen App-Link öffnet, um einen hinzuzufügen.",
+    "revokeTrustedLink": "Nicht mehr vertrauen"
+  },
+  "updateDialog": {
+    "title": "Update bereit",
+    "message": "Sharkord {{version}} wurde heruntergeladen. Starte jetzt neu, um es zu installieren, sonst wird es beim nächsten Beenden installiert.",
+    "restart": "Jetzt neu starten",
+    "later": "Später"
+  },
+  "manualUpdateDialog": {
+    "title": "Update verfügbar",
+    "message": "Sharkord {{version}} ist erschienen. Die macOS-App kann sich noch nicht selbst aktualisieren. Lade die neue Version herunter und installiere sie manuell.",
+    "download": "Herunterladen"
+  },
+  "updateNotification": {
+    "title": "Update verfügbar",
+    "body": "Sharkord {{version}} ist erschienen. Klicke, um die Update-Einstellungen zu öffnen."
+  },
+  "serverPlaceholder": {
+    "loading": "Verbindung zu {{name}} wird hergestellt...",
+    "errorTitle": "{{name}} konnte nicht erreicht werden",
+    "errorDescription": "Der Server antwortet nicht. Prüfe, ob er online ist, und versuche es erneut.",
+    "retry": "Erneut versuchen"
+  }
+}
