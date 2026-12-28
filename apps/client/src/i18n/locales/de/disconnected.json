@@ -1,0 +1,11 @@
+{
+  "kicked": "Du wurdest gekickt",
+  "banned": "Du wurdest gebannt",
+  "connectionLost": "Verbindung verloren",
+  "noReasonProvided": "Kein Grund angegeben.",
+  "lostConnectionMessage": "Die Verbindung zum Server wurde unerwartet unterbrochen.",
+  "goToConnectScreen": "Zum Verbindungsbildschirm",
+  "details": "Details",
+  "code": "Code: {{code}}",
+  "time": "Zeit: {{time}}"
+}

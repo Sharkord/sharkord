@@ -27,17 +27,23 @@ describe('detectLanguage', () => {
     expect(detectLanguage(['TR-cy'])).toBe('tr');
   });
 
+  test('gives every german region the german translation', () => {
+    expect(detectLanguage(['de'])).toBe('de');
+    expect(detectLanguage(['de-DE'])).toBe('de');
+    expect(detectLanguage(['de-AT'])).toBe('de');
+  });
+
   test('ignores letter case', () => {
     expect(detectLanguage(['PT-br'])).toBe('pt-BR');
-    expect(detectLanguage(['DE', 'IT'])).toBe('it');
+    expect(detectLanguage(['UND', 'IT'])).toBe('it');
   });
 
   test('prefers the first supported candidate in order', () => {
-    expect(detectLanguage(['de', 'ru', 'fr'])).toBe('ru');
+    expect(detectLanguage(['und', 'ru', 'fr'])).toBe('ru');
   });
 
   test('falls back to english when nothing is supported', () => {
-    expect(detectLanguage(['de', 'ja'])).toBe('en');
+    expect(detectLanguage(['und', 'zxx'])).toBe('en');
     expect(detectLanguage([])).toBe('en');
   });
 });
