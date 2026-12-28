@@ -2,7 +2,7 @@ import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
 import { useCurrentVoiceChannelId } from '@/features/server/channels/hooks';
 import { useChannelCan } from '@/features/server/hooks';
 import { useOwnPublicUser } from '@/features/server/users/hooks';
-import { useVoice } from '@/features/server/voice/hooks';
+import { useSpeakingState, useVoice } from '@/features/server/voice/hooks';
 import { cn } from '@/lib/utils';
 import { ChannelPermission, PluginSlot } from '@sharkord/shared';
 import { Button } from '@sharkord/ui';
@@ -23,6 +23,9 @@ const UserControl = memo(() => {
   );
   const currentVoiceChannelId = useCurrentVoiceChannelId();
   const { ownVoiceState, toggleMic, toggleSound } = useVoice();
+  const { isActivelySpeaking, speakingEffectClass } = useSpeakingState(
+    ownPublicUser?.id
+  );
   const channelCan = useChannelCan(currentVoiceChannelId);
 
   let micTitle = ownVoiceState.micMuted ? t('unmuteMic') : t('muteMic');
@@ -37,11 +40,18 @@ const UserControl = memo(() => {
     <div className="flex items-center justify-between h-[calc(3.5rem+env(safe-area-inset-bottom))] px-2 pb-[env(safe-area-inset-bottom)] bg-muted/20 border-t border-border">
       <UserPopover userId={ownPublicUser.id}>
         <div className="flex items-center space-x-2 min-w-0 flex-1 cursor-pointer hover:bg-muted/30 rounded-md p-1 transition-colors">
-          <UserAvatar
-            userId={ownPublicUser.id}
-            className="h-8 w-8 flex-shrink-0"
-            showUserPopover={false}
-          />
+          <span
+            className={cn(
+              'relative flex rounded-full flex-shrink-0',
+              isActivelySpeaking && speakingEffectClass
+            )}
+          >
+            <UserAvatar
+              userId={ownPublicUser.id}
+              className="h-8 w-8"
+              showUserPopover={false}
+            />
+          </span>
           <div className="flex flex-col min-w-0 flex-1">
             <span className="text-sm font-medium text-foreground truncate">
               {ownPublicUser.name}
