@@ -14,6 +14,8 @@
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/B0B71U3476)
 
+[English](README.md) • [Türkçe](README.tr.md)
+
 </div>
 
 > [!NOTE]
