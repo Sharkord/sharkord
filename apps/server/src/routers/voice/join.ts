@@ -12,6 +12,8 @@ import { db } from '../../db';
 import { publishVoicePresence } from '../../db/publishers';
 import { channelUserCan } from '../../db/queries/channels';
 import { channels } from '../../db/schema';
+import { getActiveCallForChannel } from '../../helpers/calls';
+import { ensureDmVoiceRuntime } from '../../helpers/ensure-dm-voice-runtime';
 import { markVoiceSession } from '../../helpers/mark-voice-session';
 import { removeUserFromVoice } from '../../helpers/remove-user-from-voice';
 import {
@@ -66,10 +68,19 @@ const joinVoiceRoute = protectedProcedure
       message: 'Channel is not a voice channel'
     });
 
-    invariant(!channel.isDm, {
-      code: 'BAD_REQUEST',
-      message: 'Cannot join a direct message channel as a voice channel'
-    });
+    if (channel.isDm) {
+      const activeCall = getActiveCallForChannel(channel.id);
+
+      invariant(
+        activeCall &&
+          (activeCall.callerId === ctx.userId ||
+            activeCall.calleeId === ctx.userId),
+        {
+          code: 'FORBIDDEN',
+          message: 'No active call for this conversation'
+        }
+      );
+    }
 
     // a moderator move can land the user in a channel they cannot see, so view is not required
     const canSpeak = await channelUserCan(
@@ -88,7 +99,10 @@ const joinVoiceRoute = protectedProcedure
       }
     });
 
-    const runtime = VoiceRuntime.findById(input.channelId);
+    // dm runtimes are created on demand, a regular voice channel has one from startup
+    const runtime = channel.isDm
+      ? await ensureDmVoiceRuntime(channel.id)
+      : VoiceRuntime.findById(input.channelId);
 
     invariant(runtime, {
       code: 'INTERNAL_SERVER_ERROR',
@@ -97,7 +111,11 @@ const joinVoiceRoute = protectedProcedure
 
     const previousRuntime = VoiceRuntime.findRuntimeByUserId(ctx.user.id);
 
-    if (previousRuntime) {
+    // rejoining the call the user is already in must not tear down the dm runtime
+    if (
+      previousRuntime &&
+      !(channel.isDm && previousRuntime.id === input.channelId)
+    ) {
       await removeUserFromVoice(previousRuntime, ctx.user.id);
     }
 

@@ -1,6 +1,10 @@
 import type {
   ServerEvents,
   StreamKind,
+  TCall,
+  TCallCancelReason,
+  TCallEndReason,
+  TCallType,
   TCategory,
   TChannel,
   TChannelUserPermissionsMap,
@@ -147,6 +151,26 @@ type Events = {
   [ServerEvents.CATEGORY_DELETE]: number;
 
   [ServerEvents.DM_CONVERSATION_UPDATE]: TDirectMessageConversation;
+
+  [ServerEvents.CALL_RINGING]: TCall;
+  [ServerEvents.CALL_ACCEPTED]: {
+    channelId: number;
+    userId: number;
+    type: TCallType;
+  };
+  [ServerEvents.CALL_DECLINED]: {
+    channelId: number;
+    userId: number;
+  };
+  [ServerEvents.CALL_CANCELLED]: {
+    channelId: number;
+    userId: number;
+    reason: TCallCancelReason;
+  };
+  [ServerEvents.CALL_ENDED]: {
+    channelId: number;
+    reason: TCallEndReason;
+  };
 };
 
 class PubSub {

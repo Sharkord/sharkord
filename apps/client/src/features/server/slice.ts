@@ -3,6 +3,7 @@ import { getLocalStorageItemBool, LocalStorageKey } from '@/helpers/storage';
 import type { TConversation, TConversationKey } from '@/types';
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type {
+  TCall,
   TCategory,
   TChannel,
   TChannelUserPermissionsMap,
@@ -96,6 +97,8 @@ export interface IServerState {
   followedThreadsList: TFollowedThread[];
   followedThreadsCursor: TMessagesCursor | null;
   directMessages: TDirectMessageConversation[];
+  pendingCalls: TCall[];
+  activeCall: TCall | undefined;
   pluginsMetadata: TPluginMetadata[];
   pluginCommands: TCommandsMapByPlugin;
   hideNonVideoParticipants: boolean;
@@ -154,6 +157,8 @@ const initialState: IServerState = {
   followedThreadsList: [],
   followedThreadsCursor: null,
   directMessages: [],
+  pendingCalls: [],
+  activeCall: undefined,
   pluginsMetadata: [],
   pluginCommands: {},
   hideNonVideoParticipants: getLocalStorageItemBool(
@@ -237,6 +242,7 @@ export const serverSlice = createSlice({
         readStates: TReadStateMap;
         followedThreads: TFollowedThreadsMap;
         directMessages: TDirectMessageConversation[];
+        calls: TCall[];
         pluginsMetadata: TPluginMetadata[];
       }>
     ) => {
@@ -257,6 +263,8 @@ export const serverSlice = createSlice({
       state.readStatesMap = action.payload.readStates;
       state.followedThreads = action.payload.followedThreads;
       state.directMessages = action.payload.directMessages;
+      state.pendingCalls = action.payload.calls;
+      state.activeCall = undefined;
       state.pluginsMetadata = action.payload.pluginsMetadata;
     },
     refreshFileTokens: (state, action: PayloadAction<TFileAccessToken[]>) => {
@@ -1083,6 +1091,33 @@ export const serverSlice = createSlice({
       if (action.payload) closeMainViews(state);
 
       state.dmsOpen = action.payload;
+    },
+
+    // CALLS -------------------------------------------------------------
+
+    addPendingCall: (state, action: PayloadAction<TCall>) => {
+      const index = state.pendingCalls.findIndex(
+        (call) => call.channelId === action.payload.channelId
+      );
+
+      if (index >= 0) {
+        state.pendingCalls[index] = action.payload;
+      } else {
+        state.pendingCalls.push(action.payload);
+      }
+    },
+    removePendingCall: (state, action: PayloadAction<number>) => {
+      state.pendingCalls = state.pendingCalls.filter(
+        (call) => call.channelId !== action.payload
+      );
+    },
+    setActiveCall: (state, action: PayloadAction<TCall | undefined>) => {
+      state.activeCall = action.payload;
+    },
+    clearActiveCall: (state, action: PayloadAction<number>) => {
+      if (state.activeCall?.channelId === action.payload) {
+        state.activeCall = undefined;
+      }
     }
   }
 });

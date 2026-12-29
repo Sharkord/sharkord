@@ -1,4 +1,5 @@
 import { t } from '../utils/trpc';
+import { callsRouter } from './calls';
 import { categoriesRouter } from './categories';
 import { channelsRouter } from './channels';
 import { dmsRouter } from './dms';
@@ -25,6 +26,7 @@ const appRouter = t.router({
   roles: rolesRouter,
   invites: invitesRouter,
   voice: voiceRouter,
+  calls: callsRouter,
   categories: categoriesRouter,
   plugins: pluginsRouter
 });

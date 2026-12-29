@@ -5,6 +5,7 @@ import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import fs from 'fs/promises';
 import path from 'path';
 import { config } from '../config';
+import { clearCallsForTests } from '../helpers/calls';
 import { DATA_PATH } from '../helpers/paths';
 import { setRateLimits } from '../helpers/rate-limits';
 import { clearVoiceMoveGrantsForTests } from '../helpers/voice-move-grants';
@@ -104,6 +105,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   testLogs.length = 0;
 
+  clearCallsForTests();
   clearRateLimitersForTests();
   setRateLimits(DEFAULT_RATE_LIMITERS);
   clearVoiceMoveGrantsForTests();
@@ -126,6 +128,8 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  clearCallsForTests();
+
   // the plugin manager is a process wide singleton, so a plugin a test loaded would otherwise
   // keep its hooks running in every test file after it (a beforeFileSave hook rewriting uploads)
   await pluginManager.unloadPlugins();

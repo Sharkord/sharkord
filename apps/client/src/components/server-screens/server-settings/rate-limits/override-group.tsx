@@ -37,6 +37,14 @@ const OVERRIDE_KEYS: Record<RateLimiter, { label: string; desc: string }> = {
     label: 'rateLimitJoinVoiceChannelLabel',
     desc: 'rateLimitJoinVoiceChannelDesc'
   },
+  [RateLimiter.CALL_START]: {
+    label: 'rateLimitCallStartLabel',
+    desc: 'rateLimitCallStartDesc'
+  },
+  [RateLimiter.CALL_ACTION]: {
+    label: 'rateLimitCallActionLabel',
+    desc: 'rateLimitCallActionDesc'
+  },
   [RateLimiter.VOICE_REACTION]: {
     label: 'rateLimitVoiceReactionLabel',
     desc: 'rateLimitVoiceReactionDesc'

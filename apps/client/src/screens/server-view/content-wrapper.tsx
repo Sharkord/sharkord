@@ -1,3 +1,4 @@
+import { DmCallView } from '@/components/channel-view/dm-call-view';
 import { TextChannel } from '@/components/channel-view/text';
 import { VoiceChannel } from '@/components/channel-view/voice';
 import { VoiceHeader } from '@/components/channel-view/voice/voice-header';
@@ -9,8 +10,10 @@ import { PluginSlotRenderer } from '@/components/plugin-slot-renderer';
 import { ThreadContent } from '@/components/thread-sidebar/thread-content';
 import { setSelectedThread } from '@/features/app/actions';
 import { useSelectedThread } from '@/features/app/hooks';
+import { useActiveCall } from '@/features/server/calls/hooks';
 import { setSelectedChannelId } from '@/features/server/channels/actions';
 import {
+  useCurrentVoiceChannelId,
   useSelectedChannelId,
   useSelectedChannelType
 } from '@/features/server/channels/hooks';
@@ -18,7 +21,7 @@ import { useActiveSidebarPluginPage } from '@/features/server/hooks';
 import { useThreadsOpen } from '@/features/server/threads/hooks';
 import { ChannelType, PluginSlot } from '@sharkord/shared';
 import { MessageCircleMore, MessageSquareText } from 'lucide-react';
-import { memo, useCallback, useEffect } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SwipeHint } from './swipe-hint';
 
@@ -34,10 +37,47 @@ const ContentWrapper = memo(
     const activeSidebarPluginPage = useActiveSidebarPluginPage();
     const selectedChannelId = useSelectedChannelId();
     const selectedChannelType = useSelectedChannelType();
+    const currentVoiceChannelId = useCurrentVoiceChannelId();
+    const activeCall = useActiveCall();
     const threadsOpen = useThreadsOpen();
     const selectedThread = useSelectedThread();
+    const [dmChatViewChannelId, setDmChatViewChannelId] = useState<
+      number | undefined
+    >(undefined);
 
     const onCloseThread = useCallback(() => setSelectedThread(undefined), []);
+
+    const activeDmCallChannelId =
+      activeCall?.channelId ??
+      (currentVoiceChannelId !== undefined &&
+      currentVoiceChannelId === selectedDmChannelId
+        ? currentVoiceChannelId
+        : undefined);
+
+    useEffect(() => {
+      if (!selectedDmChannelId) {
+        setDmChatViewChannelId(undefined);
+        return;
+      }
+
+      const isInCall =
+        currentVoiceChannelId === selectedDmChannelId ||
+        activeCall?.channelId === selectedDmChannelId;
+
+      if (!isInCall) {
+        setDmChatViewChannelId(undefined);
+      }
+    }, [currentVoiceChannelId, activeCall?.channelId, selectedDmChannelId]);
+
+    const onBackToChat = useCallback(() => {
+      if (selectedDmChannelId !== undefined) {
+        setDmChatViewChannelId(selectedDmChannelId);
+      }
+    }, [selectedDmChannelId]);
+
+    const onShowCall = useCallback(() => {
+      setDmChatViewChannelId(undefined);
+    }, []);
 
     const isTextChannelBeingShown =
       !activeSidebarPluginPage &&
@@ -110,12 +150,27 @@ const ContentWrapper = memo(
 
     if (isDmMode) {
       if (selectedDmChannelId) {
-        content = (
-          <TextChannel
-            key={selectedDmChannelId}
-            channelId={selectedDmChannelId}
-          />
-        );
+        const isInCall =
+          currentVoiceChannelId === selectedDmChannelId ||
+          activeDmCallChannelId === selectedDmChannelId;
+
+        if (isInCall && dmChatViewChannelId !== selectedDmChannelId) {
+          content = (
+            <DmCallView
+              key={selectedDmChannelId}
+              channelId={selectedDmChannelId}
+              onBackToChat={onBackToChat}
+            />
+          );
+        } else {
+          content = (
+            <TextChannel
+              key={selectedDmChannelId}
+              channelId={selectedDmChannelId}
+              onShowCall={isInCall ? onShowCall : undefined}
+            />
+          );
+        }
       } else {
         content = (
           <>

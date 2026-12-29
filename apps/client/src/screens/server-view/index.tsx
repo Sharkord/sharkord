@@ -1,3 +1,4 @@
+import { CallManager } from '@/components/calls/call-manager';
 import { MainContentContext } from '@/components/content-header/context';
 import { MainContentLayout } from '@/components/content-header/main-content-layout';
 import { LeftSidebar } from '@/components/left-sidebar';
@@ -168,6 +169,7 @@ const ServerView = memo(() => {
 
   return (
     <VoiceProvider>
+      <CallManager />
       <div
         data-testid={TestId.SERVER_VIEW}
         className="flex h-dvh flex-col bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-foreground dark"
