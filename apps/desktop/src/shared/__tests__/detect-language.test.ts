@@ -1,3 +1,4 @@
+
 import { describe, expect, test } from 'bun:test';
 import { detectLanguage } from '../detect-language';
 
@@ -36,8 +37,15 @@ describe('detectLanguage', () => {
     expect(detectLanguage(['de', 'ru', 'fr'])).toBe('ru');
   });
 
+  test('detects Japanese', () => {
+    expect(detectLanguage(['ja'])).toBe('ja');
+    expect(detectLanguage(['ja-JP'])).toBe('ja');
+    expect(detectLanguage(['JA'])).toBe('ja');
+  });
+
   test('falls back to english when nothing is supported', () => {
-    expect(detectLanguage(['de', 'ja'])).toBe('en');
     expect(detectLanguage([])).toBe('en');
+    expect(detectLanguage(['und'])).toBe('en');
+    expect(detectLanguage(['zxx'])).toBe('en');
   });
 });

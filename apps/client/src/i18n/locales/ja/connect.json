@@ -1,0 +1,29 @@
+{
+  "identityLabel": "ID",
+  "tooManyAttempts": "試行回数が多すぎます。しばらくしてからもう一度お試しください。",
+  "invalidCredentials": "認証情報が無効です",
+  "identityHelp": "このサーバー上のアカウントを一意に識別するためのIDです。メールアドレスやユーザー名など、好きなものを使用できます。これが公開されることはありません。",
+  "passwordLabel": "パスワード",
+  "autoLoginLabel": "自動的にログイン",
+  "insecureTitle": "安全でない接続",
+  "insecureDesc": "安全でない接続（HTTP）経由でサーバーにアクセスしています。デフォルトでは、ブラウザは安全でないオリジンでのカメラやマイクなどのメディアデバイスへのアクセスをブロックします。そのため、HTTP経由でサーバーに接続している間は、ビデオ通話やボイスチャット機能を利用できません。サーバー管理者の場合は、ドキュメントの手順に従ってHTTPSを設定できます。",
+  "connectBtn": "接続",
+  "registrationDisabled": "現在、新規ユーザー登録は無効になっています。まだアカウントをお持ちでない場合は、このサーバーに参加するために既存ユーザーからの招待が必要です。",
+  "invitedTitle": "このサーバーに招待されました",
+  "inviteCode": "招待コード: {{code}}",
+  "connectError": "接続できませんでした: {{message}}",
+  "oidcBtn": "SSOでサインイン",
+  "addToDesktopApp": "デスクトップアプリに追加",
+  "oidcCompleting": "サインインを完了しています",
+  "oidcError": {
+    "access_denied": "IDプロバイダーによってサインインが拒否されました。",
+    "invalid_state": "このサインインリクエストを検証できませんでした。もう一度お試しください。",
+    "expired": "このサインインリクエストの有効期限が切れました。もう一度お試しください。",
+    "rate_limited": "サインインの試行回数が多すぎます。しばらく待ってからもう一度お試しください。",
+    "registration_closed": "このサーバーは新規登録を受け付けていません。管理者にアカウントの作成を依頼してください。",
+    "server_error": "サインイン中に問題が発生しました。もう一度お試しください。"
+  },
+  "loggingInAutomatically": "自動的にログイン中...",
+  "loadingApp": "Sharkordを読み込み中",
+  "loadingPlugins": "プラグインを読み込み中"
+}

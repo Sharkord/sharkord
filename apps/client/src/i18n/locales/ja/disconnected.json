@@ -1,0 +1,11 @@
+{
+  "kicked": "キックされました",
+  "banned": "BANされました。アカウントが利用できません。",
+  "connectionLost": "接続が切断されました。",
+  "noReasonProvided": "理由は指定されていません。",
+  "lostConnectionMessage": "サーバーとの接続が予期せず切断されました。",
+  "goToConnectScreen": "接続画面へ移動",
+  "details": "詳細",
+  "code": "コード: {{code}}",
+  "time": "時刻: {{time}}"
+}
