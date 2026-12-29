@@ -43,7 +43,7 @@
   "deleteUserBtn": "ユーザーを削除",
   "userDeletedSuccess": "ユーザーを削除しました",
   "failedDeleteUser": "ユーザーの削除に失敗しました",
-  "confirmDeleteTitle": "{{name}} を削除しますか？？",
+  "confirmDeleteTitle": "{{name}} を削除しますか？",
   "confirmDeleteMsg": "本当にこのユーザーを削除しますか？この操作は元に戻せません。",
   "confirmDeleteMsgWithWipe": "本当にこのユーザーと関連データをすべて削除しますか？この操作は元に戻せません。",
   "assignRoleTitle": "{{name}} にロールを割り当て",
