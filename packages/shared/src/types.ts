@@ -256,6 +256,20 @@ export type TDirectMessageConversation = {
   closedAt: number | null;
 };
 
+export type TCallType = 'voice' | 'video';
+
+export type TCall = {
+  channelId: number;
+  callerId: number;
+  calleeId: number;
+  type: TCallType;
+  startedAt: number;
+};
+
+export type TCallCancelReason = 'cancelled' | 'timeout' | 'disconnected';
+
+export type TCallEndReason = 'ended';
+
 export type TFileAccessToken = {
   id: number;
   token: string;

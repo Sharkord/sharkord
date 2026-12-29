@@ -4,6 +4,7 @@ import { type TPublicServerSettings } from '@sharkord/shared';
 import { refreshServerBranding } from '../app/actions';
 import { setPublicServerSettings } from './actions';
 import { subscribeToAlerts } from './alerts/subscriptions';
+import { subscribeToCalls } from './calls/subscriptions';
 import { subscribeToCategories } from './categories/subscriptions';
 import { subscribeToChannels } from './channels/subscriptions';
 import { subscribeToDirectMessages } from './dms/subscriptions';
@@ -38,6 +39,7 @@ const subscribeToServer = () => {
 
 const initSubscriptions = () => {
   const subscriptors = [
+    subscribeToCalls,
     subscribeToChannels,
     subscribeToDirectMessages,
     subscribeToServer,

@@ -22,6 +22,7 @@ import { getPublicSettings, getSettings } from '../../db/queries/server';
 import { getFollowedThreadsForUser } from '../../db/queries/threads';
 import { getPublicUsers } from '../../db/queries/users';
 import { categories, users } from '../../db/schema';
+import { getPendingCallsForUser } from '../../helpers/calls';
 import { getCapabilityAccessRules } from '../../helpers/plugin-capability-access';
 import { resolveSessionLocation } from '../../helpers/resolve-session-location';
 import { safeCompare } from '../../helpers/safe-compare';
@@ -206,6 +207,7 @@ const joinServerRoute = publicProcedure
       readStates,
       followedThreads,
       directMessages,
+      calls: getPendingCallsForUser(ctx.user.id),
       commands: pluginManager.getCommands(),
       pluginIdsWithComponents: pluginManager.getPluginIdsWithComponents(),
       pluginCapabilityAccess,

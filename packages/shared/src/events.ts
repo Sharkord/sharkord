@@ -59,7 +59,13 @@ export enum ServerEvents {
   CATEGORY_UPDATE = 'categoryUpdate',
   CATEGORY_DELETE = 'categoryDelete',
 
-  DM_CONVERSATION_UPDATE = 'dmConversationUpdate'
+  DM_CONVERSATION_UPDATE = 'dmConversationUpdate',
+
+  CALL_RINGING = 'callRinging',
+  CALL_ACCEPTED = 'callAccepted',
+  CALL_DECLINED = 'callDeclined',
+  CALL_CANCELLED = 'callCancelled',
+  CALL_ENDED = 'callEnded'
 }
 
 export type TNewMessage = {

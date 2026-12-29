@@ -499,6 +499,24 @@ const sfxRemoteUserStoppedScreenshare = () => {
   osc2.stop(now() + 0.2);
 };
 
+// INCOMING_CALL — repeating two-tone ring
+const sfxIncomingCall = () => {
+  playNotes([
+    { freq: 880, gain: 0.1, delay: 0 },
+    { freq: 660, gain: 0.09, delay: 0.14 },
+    { freq: 880, gain: 0.1, delay: 0.32 },
+    { freq: 660, gain: 0.09, delay: 0.46 }
+  ]);
+};
+
+// OUTGOING_CALL — short rising dial tone
+const sfxOutgoingCall = () => {
+  playNotes([
+    { freq: 523, gain: 0.07, delay: 0 },
+    { freq: 659, gain: 0.06, delay: 0.16 }
+  ]);
+};
+
 const getSoundTypes = () => ALL_SOUND_TYPES;
 
 const playSound = async (type: SoundType) => {
@@ -562,6 +580,11 @@ const playSound = async (type: SoundType) => {
         return sfxRemoteUserStartedScreenshare();
       case SoundType.REMOTE_USER_STOPPED_SCREENSHARE:
         return sfxRemoteUserStoppedScreenshare();
+
+      case SoundType.INCOMING_CALL:
+        return sfxIncomingCall();
+      case SoundType.OUTGOING_CALL:
+        return sfxOutgoingCall();
 
       default:
         console.warn(`No sound effect defined for type: ${type}`);

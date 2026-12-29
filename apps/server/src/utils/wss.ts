@@ -20,6 +20,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { channelUserCan } from '../db/queries/channels';
 import { getUserRoles } from '../db/queries/roles';
 import { getUserById, getUserByToken } from '../db/queries/users';
+import { cancelPendingCallsForUser } from '../helpers/calls';
 import { getWsInfo } from '../helpers/get-ws-info';
 import { removeUserFromVoice } from '../helpers/remove-user-from-voice';
 import { logger } from '../logger';
@@ -247,6 +248,8 @@ const handleSocketClose = async (ws: WebSocket) => {
     if (hasOtherSessions) {
       return;
     }
+
+    cancelPendingCallsForUser(userId, 'disconnected');
 
     const user = await getUserById(userId);
 
