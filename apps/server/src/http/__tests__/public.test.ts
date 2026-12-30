@@ -1,5 +1,5 @@
 import { ChannelType, type TFile, type TTempFile } from '@sharkord/shared';
-import { beforeEach, describe, expect, test } from 'bun:test';
+import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import fs from 'fs/promises';
 import path from 'path';
@@ -1270,6 +1270,133 @@ describe('/public', () => {
     expect((await fetch(url)).status).toBe(403);
 
     await disableSignedUrls();
+  });
+
+  describe('expiration', () => {
+    const now = 1_900_000_000_000;
+
+    const freezeClock = () => spyOn(Date, 'now').mockReturnValue(now);
+
+    const getFileUrl = async (expiresAt: number | null) => {
+      const dbFile = await getFileByMessageId(filesToCreate[0]!.messageId!);
+
+      await tdb
+        .update(files)
+        .set({ expiresAt })
+        .where(eq(files.id, dbFile!.id));
+
+      return `${testsBaseUrl}/public/${encodeURIComponent(dbFile!.name)}`;
+    };
+
+    const getSignedFileUrl = async (
+      expiresAt: number | null,
+      tokenExpiresAt: number
+    ) => {
+      const dbFile = await getFileByMessageId(filesToCreate[0]!.messageId!);
+      const url = await getFileUrl(expiresAt);
+      const token = generateFileToken(dbFile!.id, tokenExpiresAt);
+
+      return `${url}?accessToken=${token}&expires=${tokenExpiresAt}`;
+    };
+
+    const expectNotFound = async (response: Response) => {
+      expect(response.status).toBe(404);
+      expect(response.headers.get('Cache-Control')).toBe('no-store');
+      expect(await response.json()).toEqual({ error: 'File not found' });
+    };
+
+    test('should serve a file until the millisecond before it expires', async () => {
+      const url = await getFileUrl(now + 1);
+
+      freezeClock();
+
+      const response = await fetch(url);
+
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe(filesToCreate[0]!.content);
+    });
+
+    test('should return the same 404 as a missing file from the exact expiration', async () => {
+      const url = await getFileUrl(now);
+
+      freezeClock();
+
+      await expectNotFound(await fetch(url));
+      await expectNotFound(await fetch(`${testsBaseUrl}/public/missing.txt`));
+    });
+
+    test('should return 404 for conditional and range requests of an expired file', async () => {
+      const url = await getFileUrl(now);
+      const dbFile = await getFileByMessageId(filesToCreate[0]!.messageId!);
+
+      freezeClock();
+
+      await expectNotFound(
+        await fetch(url, { headers: { 'If-None-Match': `"${dbFile!.md5}"` } })
+      );
+      await expectNotFound(
+        await fetch(url, { headers: { Range: 'bytes=0-4' } })
+      );
+    });
+
+    test('should return 404 for an expired file with or without a valid token', async () => {
+      await enableSignedUrls();
+
+      const url = await getFileUrl(now);
+      const signedUrl = await getSignedFileUrl(now, now + 3_600_000);
+
+      freezeClock();
+
+      await expectNotFound(await fetch(url));
+      await expectNotFound(await fetch(signedUrl));
+    });
+
+    test.each([
+      [null, 'public, max-age=3600, must-revalidate'],
+      [7_200_000, 'public, max-age=3600, must-revalidate'],
+      [90_999, 'public, max-age=90, must-revalidate'],
+      [999, 'public, max-age=0, must-revalidate']
+    ])(
+      'should cache a public file with %p ms left as "%s"',
+      async (remainingMs, cacheControl) => {
+        const url = await getFileUrl(
+          remainingMs === null ? null : now + remainingMs
+        );
+
+        freezeClock();
+
+        const response = await fetch(url);
+
+        expect(response.status).toBe(200);
+        expect(response.headers.get('Cache-Control')).toBe(cacheControl);
+      }
+    );
+
+    test.each([
+      [null, 3_600_000, 'private, max-age=300, must-revalidate'],
+      [null, 60_999, 'private, max-age=60, must-revalidate'],
+      [7_200_000, 3_600_000, 'private, max-age=300, must-revalidate'],
+      [90_999, 3_600_000, 'private, max-age=90, must-revalidate'],
+      [90_999, 60_999, 'private, max-age=60, must-revalidate'],
+      [999, 3_600_000, 'private, max-age=0, must-revalidate']
+    ])(
+      'should cache a signed file with %p ms left and a token with %d ms left as "%s"',
+      async (remainingMs, tokenRemainingMs, cacheControl) => {
+        await enableSignedUrls();
+
+        const url = await getSignedFileUrl(
+          remainingMs === null ? null : now + remainingMs,
+          now + tokenRemainingMs
+        );
+
+        freezeClock();
+
+        const response = await fetch(url);
+
+        expect(response.status).toBe(200);
+        expect(response.headers.get('Cache-Control')).toBe(cacheControl);
+      }
+    );
   });
 
   test('should allow access to files without token when signed URLs are disabled', async () => {

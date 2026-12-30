@@ -62,6 +62,7 @@ const Files = memo(() => {
             name={file.originalName}
             extension={file.extension}
             size={file.size}
+            expiresAt={file.expiresAt}
             onRemove={() => onRemoveClick(file.id)}
             href={getFileUrl(file)}
           />

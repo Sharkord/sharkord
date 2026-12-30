@@ -173,5 +173,14 @@
   "pickerUnknown": "Neznámé",
   "copy": "Kopírovat",
   "download": "Stáhnout",
-  "recoveryCodeCopied": "Kód zkopírován do schránky"
+  "recoveryCodeCopied": "Kód zkopírován do schránky",
+  "fileExpiration": "Platnost",
+  "fileExpirationNever": "Nikdy nevyprší",
+  "fileExpirationDefault": "Výchozí",
+  "fileExpirationCustom": "Vlastní",
+  "fileExpirationAmount": "Počet",
+  "fileExpirationUnit": "Jednotka",
+  "fileExpirationApply": "Použít",
+  "fileExpiresIn": "Vyprší {{time}}",
+  "filesExpired": "Platnost souborů v této zprávě vypršela"
 }

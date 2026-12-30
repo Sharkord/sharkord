@@ -136,7 +136,11 @@ const Conversation = memo(
     );
 
     const onSend = useCallback(
-      async (message: string, files: { id: string }[]) => {
+      async (
+        message: string,
+        files: { id: string }[],
+        fileExpirationSeconds?: number | null
+      ) => {
         sendTypingSignal.cancel();
 
         const trpc = getTRPCClient();
@@ -147,6 +151,7 @@ const Conversation = memo(
             channelId,
             parentMessageId,
             files: files.map((f) => f.id),
+            fileExpirationSeconds,
             replyToMessageId: replyingToMessage?.id
           });
 

@@ -173,5 +173,14 @@
   "pickerUnknown": "Inconnu",
   "copy": "Copier",
   "download": "Télécharger",
-  "recoveryCodeCopied": "Code copié dans le presse-papiers"
+  "recoveryCodeCopied": "Code copié dans le presse-papiers",
+  "fileExpiration": "Expiration",
+  "fileExpirationNever": "N'expire jamais",
+  "fileExpirationDefault": "Par défaut",
+  "fileExpirationCustom": "Personnalisée",
+  "fileExpirationAmount": "Quantité",
+  "fileExpirationUnit": "Unité",
+  "fileExpirationApply": "Appliquer",
+  "fileExpiresIn": "Expire {{time}}",
+  "filesExpired": "Les fichiers de ce message ont expiré"
 }

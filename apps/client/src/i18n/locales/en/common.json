@@ -173,5 +173,14 @@
   "pickerUnknown": "Unknown",
   "copy": "Copy",
   "download": "Download",
-  "recoveryCodeCopied": "Code copied to clipboard"
+  "recoveryCodeCopied": "Code copied to clipboard",
+  "fileExpiration": "Expiration",
+  "fileExpirationNever": "Never expires",
+  "fileExpirationDefault": "Default",
+  "fileExpirationCustom": "Custom",
+  "fileExpirationAmount": "Amount",
+  "fileExpirationUnit": "Unit",
+  "fileExpirationApply": "Apply",
+  "fileExpiresIn": "Expires {{time}}",
+  "filesExpired": "The files in this message have expired"
 }

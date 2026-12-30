@@ -36,6 +36,7 @@ const files = sqliteTable(
     size: integer('size').notNull(),
     mimeType: text('mime_type').notNull(),
     extension: text('extension').notNull(),
+    expiresAt: integer('expires_at'),
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at')
   },
@@ -43,7 +44,8 @@ const files = sqliteTable(
     index('files_user_idx').on(t.userId),
     index('files_md5_idx').on(t.md5),
     index('files_created_idx').on(t.createdAt),
-    index('files_name_idx').on(t.name)
+    index('files_name_idx').on(t.name),
+    index('files_expires_idx').on(t.expiresAt)
   ]
 );
 
@@ -89,6 +91,7 @@ const settings = sqliteTable(
     ).notNull(),
     storageSpaceQuotaByUser: integer('storage_space_quota_by_user').notNull(),
     storageOverflowAction: text('storage_overflow_action').notNull(),
+    storageFileExpirationSeconds: integer('storage_file_expiration_seconds'),
     enablePlugins: integer('enable_plugins', { mode: 'boolean' }).notNull(),
     enableSearch: integer('enable_search', { mode: 'boolean' }).notNull(),
     enableLinkPreviews: integer('enable_link_previews', { mode: 'boolean' })
@@ -338,6 +341,9 @@ const messages = sqliteTable(
     ),
     editable: integer('editable', { mode: 'boolean' }).default(true),
     metadata: text('metadata', { mode: 'json' }).$type<TMessageMetadata[]>(),
+    filesExpired: integer('files_expired', { mode: 'boolean' })
+      .notNull()
+      .default(false),
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at'),
     pinned: integer('pinned', { mode: 'boolean' }).default(false),

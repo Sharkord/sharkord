@@ -32,13 +32,19 @@ const publicRouteHandler = async (
       name: files.name,
       md5: files.md5,
       mimeType: files.mimeType,
-      originalName: files.originalName
+      originalName: files.originalName,
+      expiresAt: files.expiresAt
     })
     .from(files)
     .where(eq(files.name, fileName))
     .get();
 
   if (!dbFile) {
+    sendJsonError(res, 404, 'File not found');
+    return;
+  }
+
+  if (dbFile.expiresAt !== null && dbFile.expiresAt <= Date.now()) {
     sendJsonError(res, 404, 'File not found');
     return;
   }
@@ -112,7 +118,11 @@ const publicRouteHandler = async (
   );
 
   await sendFile(req, res, filePath, {
-    cacheControl: buildCacheControl(isSignedUrlProtected, tokenExpiresAt),
+    cacheControl: buildCacheControl(
+      isSignedUrlProtected,
+      tokenExpiresAt,
+      dbFile.expiresAt
+    ),
     md5: dbFile.md5,
     contentType: dbFile.mimeType,
     contentDisposition: `${contentDisposition}; filename="${safeFileName}"; filename*=UTF-8''${encodedFileName}`,

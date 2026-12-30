@@ -173,5 +173,14 @@
   "pickerUnknown": "Bilinmiyor",
   "copy": "Kopyala",
   "download": "İndir",
-  "recoveryCodeCopied": "Kod panoya kopyalandı"
+  "recoveryCodeCopied": "Kod panoya kopyalandı",
+  "fileExpiration": "Geçerlilik süresi",
+  "fileExpirationNever": "Süresiz",
+  "fileExpirationDefault": "Varsayılan",
+  "fileExpirationCustom": "Özel",
+  "fileExpirationAmount": "Miktar",
+  "fileExpirationUnit": "Birim",
+  "fileExpirationApply": "Uygula",
+  "fileExpiresIn": "{{time}} süresi dolacak",
+  "filesExpired": "Bu mesajdaki dosyaların süresi doldu"
 }

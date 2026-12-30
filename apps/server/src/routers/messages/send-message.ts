@@ -19,10 +19,12 @@ import {
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db';
+import { attachFilesToMessage } from '../../db/mutations/files';
 import { publishMessage, publishReplyCount } from '../../db/publishers';
 import { assertDmChannel, getChannelDirectMessage } from '../../db/queries/dms';
 import { getSettings } from '../../db/queries/server';
-import { messageFiles, messages } from '../../db/schema';
+import { messages } from '../../db/schema';
+import { zFileExpirationSeconds } from '../../helpers/file-expiration';
 import { fileManager } from '../../helpers/file-manager';
 import { getInvokerCtxFromTrpcCtx } from '../../helpers/get-invoker-ctx-from-trpc-ctx';
 import { parseCommandArgs } from '../../helpers/parse-command-args';
@@ -49,6 +51,7 @@ const sendMessageRoute = protectedProcedure
       content: z.string().max(MESSAGE_MAX_LENGTH),
       channelId: z.number(),
       files: z.array(z.string()).max(STORAGE_MAX_FILES_PER_MESSAGE).default([]),
+      fileExpirationSeconds: zFileExpirationSeconds.optional(),
       parentMessageId: z.number().optional(),
       replyToMessageId: z.number().optional()
     })
@@ -365,6 +368,11 @@ const sendMessageRoute = protectedProcedure
       savedFileIds.push(newFile.id);
     }
 
+    const fileExpirationSeconds =
+      input.fileExpirationSeconds === undefined
+        ? settings.storageFileExpirationSeconds
+        : input.fileExpirationSeconds;
+
     const message = db.transaction((tx) => {
       const createdMessage = tx
         .insert(messages)
@@ -381,17 +389,12 @@ const sendMessageRoute = protectedProcedure
         .returning()
         .get();
 
-      if (savedFileIds.length > 0) {
-        tx.insert(messageFiles)
-          .values(
-            savedFileIds.map((fileId) => ({
-              messageId: createdMessage.id,
-              fileId,
-              createdAt: Date.now()
-            }))
-          )
-          .run();
-      }
+      attachFilesToMessage(
+        tx,
+        createdMessage,
+        savedFileIds,
+        fileExpirationSeconds
+      );
 
       return createdMessage;
     });

@@ -346,6 +346,8 @@
   "overflowActionLabel": "Taşma eylemi",
   "overflowActionDesc": "Genel depolama kotası aşıldığında yapılacak eylem.",
   "overflowActionPlaceholder": "Taşma eylemini seçin",
+  "defaultFileExpirationLabel": "Varsayılan dosya geçerlilik süresi",
+  "defaultFileExpirationDesc": "Bundan sonra gönderilen dosyalar için geçerlidir. Gönderen farklı bir süre seçebilir.",
   "updatesTitle": "Güncellemeler",
   "updatesDesc": "Sharkord sunucunuzu en son özellikler ve güvenlik iyileştirmeleriyle çalışır durumda tutmak için güncellemeleri denetleyin ve kurun.",
   "currentVersionLabel": "Mevcut Sürüm",

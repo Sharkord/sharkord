@@ -173,5 +173,14 @@
   "pickerUnknown": "未知",
   "copy": "复制",
   "download": "下载",
-  "recoveryCodeCopied": "代码已复制到剪贴板"
+  "recoveryCodeCopied": "代码已复制到剪贴板",
+  "fileExpiration": "有效期",
+  "fileExpirationNever": "永不过期",
+  "fileExpirationDefault": "默认",
+  "fileExpirationCustom": "自定义",
+  "fileExpirationAmount": "数量",
+  "fileExpirationUnit": "单位",
+  "fileExpirationApply": "应用",
+  "fileExpiresIn": "{{time}}过期",
+  "filesExpired": "此消息中的文件已过期"
 }

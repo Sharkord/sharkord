@@ -11,6 +11,7 @@ import {
   messageByText,
   sendMessage
 } from './helpers/messages';
+import { openServerSettings, settingsEntry } from './helpers/settings';
 
 declare const window: { __SHARKORD_STORE__: TPluginStore };
 
@@ -38,14 +39,6 @@ const openPluginUserSettings = async (page: Page) => {
 };
 
 const storedNote = (page: Page) => page.getByTestId('e2e-plugin-note');
-
-const settingsEntry = (page: Page, label: string) =>
-  page.getByTestId(TestId.SETTINGS_SIDEBAR_ENTRY).filter({ hasText: label });
-
-const openServerSettings = async (page: Page) => {
-  await page.getByTestId(TestId.SERVER_MENU_TRIGGER).click();
-  await page.getByTestId(TestId.SERVER_MENU_SERVER_SETTINGS).click();
-};
 
 const pluginToggle = (page: Page, name: string) =>
   page

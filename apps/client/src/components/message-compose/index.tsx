@@ -47,13 +47,18 @@ import { DEFAULT_MAX_HEIGHT_VH } from '../channel-view/text/helpers';
 import { useMessageAuthorName } from '../channel-view/text/hooks/use-message-author-name';
 import { PreviewFile } from '../channel-view/text/preview-file';
 import { UsersTypingIndicator } from '../channel-view/text/users-typing';
+import { FileExpirationRow } from './file-expiration-row';
 import { useFileAwareHeight } from './hooks';
 
 type TMessageComposeProps = {
   conversation: TConversation;
   message: string;
   onMessageChange: (value: string) => void;
-  onSend: (message: string, files: TTempFile[]) => Promise<boolean>;
+  onSend: (
+    message: string,
+    files: TTempFile[],
+    fileExpirationSeconds?: number | null
+  ) => Promise<boolean>;
   onTyping: () => void;
   typingUsers: TJoinedPublicUser[];
   inputStorageKey?: LocalStorageKey;
@@ -99,6 +104,9 @@ const MessageCompose = memo(
     const tiptapRef = useRef<TTiptapInputHandle>(null);
     const [editor, setEditor] = useState<Editor | null>(null);
     const [sending, setSending] = useState(false);
+    const [fileExpirationSeconds, setFileExpirationSeconds] = useState<
+      number | null | undefined
+    >();
     const can = useCan();
     const channelCan = useChannelCan(channelId);
     const channel = useChannelById(channelId);
@@ -161,6 +169,14 @@ const MessageCompose = memo(
       fileInputProps
     } = useUploadFiles(channelId, containerRef, !canSendMessages);
 
+    const hasFiles = displayItems.length > 0;
+
+    useEffect(() => {
+      if (!hasFiles) {
+        setFileExpirationSeconds(undefined);
+      }
+    }, [hasFiles]);
+
     useFileAwareHeight({
       containerRef,
       displayItems,
@@ -200,7 +216,7 @@ const MessageCompose = memo(
       setSending(true);
       sendingRef.current = true;
 
-      const success = await onSend(message, files);
+      const success = await onSend(message, files, fileExpirationSeconds);
 
       sendingRef.current = false;
       setSending(false);
@@ -221,6 +237,7 @@ const MessageCompose = memo(
     }, [
       message,
       files,
+      fileExpirationSeconds,
       canSendMessages,
       onSend,
       clearFiles,
@@ -287,7 +304,11 @@ const MessageCompose = memo(
     const wasUploadingRef = useRef(false);
 
     useEffect(() => {
-      if (wasUploadingRef.current && !uploading) {
+      const isPickerOpen = !!containerRef.current?.querySelector(
+        '[data-state="open"]'
+      );
+
+      if (wasUploadingRef.current && !uploading && !isPickerOpen) {
         tiptapRef.current?.focus();
       }
 
@@ -363,7 +384,7 @@ const MessageCompose = memo(
                   <Spinner size="xxs" />
                 </div>
               )}
-              {displayItems.length > 0 && (
+              {hasFiles && (
                 <div className="flex gap-1 flex-wrap px-4 pt-4">
                   {displayItems.map((item) => (
                     <PreviewFile
@@ -373,6 +394,12 @@ const MessageCompose = memo(
                     />
                   ))}
                 </div>
+              )}
+              {hasFiles && (
+                <FileExpirationRow
+                  value={fileExpirationSeconds}
+                  onChange={setFileExpirationSeconds}
+                />
               )}
               <TiptapInput
                 ref={tiptapRef}

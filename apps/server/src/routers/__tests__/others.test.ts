@@ -9,6 +9,7 @@ import {
   RateLimiter,
   ServerAlertSection,
   ServerEvents,
+  STORAGE_DEFAULT_FILE_EXPIRATION_SECONDS,
   STORAGE_MAX_FILES_PER_MESSAGE,
   STORAGE_MAX_MEDIA_PROXY_CACHE_SECONDS,
   STORAGE_MAX_MEDIA_PROXY_MAX_REDIRECTS,
@@ -36,7 +37,7 @@ import { config } from '../../config';
 import { sampleMetrics } from '../../crons/sample-metrics';
 import { insertMetricsSample } from '../../db/mutations/metrics';
 import { getPublicSettings, getSettings } from '../../db/queries/server';
-import { activityLog, rolePermissions } from '../../db/schema';
+import { activityLog, files, rolePermissions } from '../../db/schema';
 import { fileManager } from '../../helpers/file-manager';
 import { getRateLimit, getRateLimits } from '../../helpers/rate-limits';
 import { pluginManager } from '../../plugins';
@@ -344,6 +345,93 @@ describe('others router', () => {
     ).rejects.toThrow();
   });
 
+  test.each([60, 31_536_000, 3_153_600_000, null])(
+    'should store a default file expiration of %p and send it to every client',
+    async (storageFileExpirationSeconds) => {
+      const { caller } = await initTest(1);
+      const published: TPublicServerSettings[] = [];
+      const events = pubsub.subscribe(ServerEvents.SERVER_SETTINGS_UPDATE);
+      const subscription = events.subscribe({
+        next: (settings) => published.push(settings)
+      });
+
+      await caller.others.updateSettings({ storageFileExpirationSeconds });
+      await Bun.sleep(0);
+
+      subscription.unsubscribe();
+
+      const storageSettings = await caller.others.getStorageSettings();
+      const { initialData } = await initTest(2);
+
+      expect(storageSettings.storageSettings.storageFileExpirationSeconds).toBe(
+        storageFileExpirationSeconds
+      );
+      expect(
+        published.map((settings) => settings.storageFileExpirationSeconds)
+      ).toEqual([storageFileExpirationSeconds]);
+      expect(initialData.publicSettings.storageFileExpirationSeconds).toBe(
+        storageFileExpirationSeconds
+      );
+    }
+  );
+
+  test.each([
+    [59, 'expected number to be >=60'],
+    [0, 'expected number to be >=60'],
+    [-1, 'expected number to be >=60'],
+    [60.5, 'expected int'],
+    [3_153_600_001, 'expected number to be <=3153600000']
+  ])(
+    'should refuse a default file expiration of %d',
+    async (storageFileExpirationSeconds, expectedMessage) => {
+      const { caller } = await initTest(1);
+
+      await expect(
+        caller.others.updateSettings({ storageFileExpirationSeconds })
+      ).rejects.toThrow(expectedMessage);
+
+      const settings = await getSettings();
+
+      expect(settings.storageFileExpirationSeconds).toBe(
+        STORAGE_DEFAULT_FILE_EXPIRATION_SECONDS
+      );
+    }
+  );
+
+  test('should never expire a logo, an avatar, a banner or an emoji', async () => {
+    const { caller, mockedToken } = await initTest(1);
+
+    const upload = async (name: string) => {
+      const response = await uploadFile(
+        new File([name], name, { type: 'image/png' }),
+        mockedToken
+      );
+      const { id } = (await response.json()) as TTempFile;
+
+      return id;
+    };
+
+    await caller.others.changeLogo({ fileId: await upload('logo.png') });
+    await caller.users.changeAvatar({ fileId: await upload('avatar.png') });
+    await caller.users.changeBanner({ fileId: await upload('banner.png') });
+    await caller.emojis.add([
+      { fileId: await upload('emoji.png'), name: 'permanent' }
+    ]);
+
+    const assets = await tdb
+      .select({ originalName: files.originalName, expiresAt: files.expiresAt })
+      .from(files)
+      .where(eq(files.extension, '.png'))
+      .orderBy(files.id);
+
+    expect(assets).toEqual([
+      { originalName: 'logo.png', expiresAt: null },
+      { originalName: 'avatar.png', expiresAt: null },
+      { originalName: 'banner.png', expiresAt: null },
+      { originalName: 'emoji.png', expiresAt: null }
+    ]);
+  });
+
   test('should refuse a per-message file cap send-message could never honour', async () => {
     const { caller } = await initTest(1);
 
@@ -425,6 +513,32 @@ describe('others router', () => {
       await expect(
         caller.others.updateSettings({ storageQuota: 123 })
       ).rejects.toThrow('Insufficient permissions');
+    });
+
+    test('should refuse to read the storage settings without MANAGE_STORAGE', async () => {
+      await grantOnly([Permission.MANAGE_SETTINGS]);
+
+      const { caller } = await initTest(2);
+
+      await expect(caller.others.getStorageSettings()).rejects.toThrow(
+        'Insufficient permissions'
+      );
+    });
+
+    test('should not change the default file expiration without MANAGE_STORAGE', async () => {
+      await grantOnly([Permission.MANAGE_SETTINGS]);
+
+      const { caller } = await initTest(2);
+
+      await expect(
+        caller.others.updateSettings({ storageFileExpirationSeconds: 60 })
+      ).rejects.toThrow('Insufficient permissions');
+
+      const settings = await getSettings();
+
+      expect(settings.storageFileExpirationSeconds).toBe(
+        STORAGE_DEFAULT_FILE_EXPIRATION_SECONDS
+      );
     });
 
     test('should allow a storage field with MANAGE_STORAGE alone', async () => {

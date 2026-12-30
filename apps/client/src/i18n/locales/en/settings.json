@@ -349,6 +349,8 @@
   "overflowActionLabel": "Overflow action",
   "overflowActionDesc": "Action to take when the global storage quota is exceeded.",
   "overflowActionPlaceholder": "Select the polling interval",
+  "defaultFileExpirationLabel": "Default file expiration",
+  "defaultFileExpirationDesc": "Applies to files sent from now on. Senders can choose a different duration.",
   "updatesTitle": "Updates",
   "updatesDesc": "Check for and install updates to keep your Sharkord server running with the latest features and security improvements.",
   "currentVersionLabel": "Current Version",

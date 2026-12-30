@@ -2890,6 +2890,28 @@ describe('plugins router', () => {
       expect(file!.mimeType).toBeTruthy();
     });
 
+    test.each([3600, null])(
+      'should expire the file after the server default of %p seconds',
+      async (storageFileExpirationSeconds) => {
+        await tdb.update(settings).set({ storageFileExpirationSeconds });
+
+        const { messageId } = await attach();
+        const file = await attachedFile(messageId);
+        const message = await tdb
+          .select({ createdAt: messages.createdAt })
+          .from(messages)
+          .where(eq(messages.id, messageId))
+          .limit(1)
+          .get();
+
+        expect(file!.expiresAt).toBe(
+          storageFileExpirationSeconds === null
+            ? null
+            : message!.createdAt + storageFileExpirationSeconds * 1000
+        );
+      }
+    );
+
     test('should own the file by plugin and not by a user', async () => {
       const { messageId } = await attach();
       const file = await attachedFile(messageId);
@@ -2917,6 +2939,34 @@ describe('plugins router', () => {
       });
 
       expect(result).toEqual({ found: true, body: 'clip bytes' });
+    });
+
+    test('should stop handing out an attachment the moment it expires', async () => {
+      await tdb.update(settings).set({ storageFileExpirationSeconds: 60 });
+
+      const { messageId } = await attach('clip bytes');
+      const file = await attachedFile(messageId);
+      const { caller } = await initTest();
+
+      const readAt = async (now: number) => {
+        const clock = spyOn(Date, 'now').mockReturnValue(now);
+
+        try {
+          return await caller.plugins.executeCommand({
+            pluginId: 'plugin-b',
+            commandName: 'read-file',
+            args: { fileId: file!.id }
+          });
+        } finally {
+          clock.mockRestore();
+        }
+      };
+
+      expect(await readAt(file!.expiresAt! - 1)).toEqual({
+        found: true,
+        body: 'clip bytes'
+      });
+      expect(await readAt(file!.expiresAt!)).toEqual({ found: false });
     });
 
     test('should answer an unknown file id with nothing', async () => {

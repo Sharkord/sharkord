@@ -349,6 +349,8 @@
   "overflowActionLabel": "Ação em caso de excesso",
   "overflowActionDesc": "Ação a tomar quando a cota global de armazenamento for excedida.",
   "overflowActionPlaceholder": "Selecione o intervalo de verificação",
+  "defaultFileExpirationLabel": "Expiração padrão dos arquivos",
+  "defaultFileExpirationDesc": "Aplica-se aos arquivos enviados a partir de agora. Quem envia pode escolher outro prazo.",
   "updatesTitle": "Atualizações",
   "updatesDesc": "Verifique e instale atualizações para manter seu servidor Sharkord funcionando com os recursos e melhorias de segurança mais recentes.",
   "currentVersionLabel": "Versão Atual",

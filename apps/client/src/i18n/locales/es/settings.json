@@ -349,6 +349,8 @@
   "overflowActionLabel": "Acción de desbordamiento",
   "overflowActionDesc": "Acción a realizar cuando se excede la cuota global de almacenamiento.",
   "overflowActionPlaceholder": "Selecciona el intervalo de sondeo",
+  "defaultFileExpirationLabel": "Caducidad predeterminada de los archivos",
+  "defaultFileExpirationDesc": "Se aplica a los archivos que se envíen a partir de ahora. Quien envía puede elegir otro plazo.",
   "updatesTitle": "Actualizaciones",
   "updatesDesc": "Busca e instala actualizaciones para mantener tu servidor Sharkord funcionando con las últimas funciones y mejoras de seguridad.",
   "currentVersionLabel": "Versión actual",

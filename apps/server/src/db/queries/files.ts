@@ -1,5 +1,16 @@
 import type { TFile, TPluginStorageUsage } from '@sharkord/shared';
-import { desc, eq, inArray, sql, sum } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  lte,
+  or,
+  sql,
+  sum
+} from 'drizzle-orm';
 import { db } from '..';
 import { attachFileToken } from '../../helpers/files-crypto';
 import { files, messageFiles, messages } from '../schema';
@@ -82,7 +93,7 @@ const getFilesByMessageId = async (messageId: number): Promise<TFile[]> =>
 
 const getFileNameById = async (fileId: number) =>
   db
-    .select({ name: files.name })
+    .select({ name: files.name, expiresAt: files.expiresAt })
     .from(files)
     .where(eq(files.id, fileId))
     .limit(1)
@@ -197,6 +208,32 @@ const getOrphanedFileIds = async (): Promise<number[]> => {
   return orphanedFileIds.map(({ id }) => id);
 };
 
+const EXPIRED_FILES_BATCH_SIZE = 500;
+
+type TExpiredFile = Pick<TFile, 'id' | 'name'> & { expiresAt: number };
+
+const getExpiredFiles = (now: number, after?: TExpiredFile): TExpiredFile[] =>
+  db
+    .select({
+      id: files.id,
+      name: files.name,
+      expiresAt: sql<number>`${files.expiresAt}`
+    })
+    .from(files)
+    .where(
+      and(
+        lte(files.expiresAt, now),
+        after &&
+          or(
+            gt(files.expiresAt, after.expiresAt),
+            and(eq(files.expiresAt, after.expiresAt), gt(files.id, after.id))
+          )
+      )
+    )
+    .orderBy(asc(files.expiresAt), asc(files.id))
+    .limit(EXPIRED_FILES_BATCH_SIZE)
+    .all();
+
 const isFileOrphaned = async (fileId: number): Promise<boolean> => {
   const result = await db.get(sql`
     SELECT 
@@ -230,6 +267,7 @@ const isAssetFile = async (fileId: number): Promise<boolean> => {
 
 export {
   getExceedingOldFiles,
+  getExpiredFiles,
   getFileMessageChannelId,
   getFileNameById,
   getFilesByMessageId,
@@ -241,3 +279,4 @@ export {
   isAssetFile,
   isFileOrphaned
 };
+export type { TExpiredFile };

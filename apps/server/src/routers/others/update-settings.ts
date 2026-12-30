@@ -18,6 +18,7 @@ import { z } from 'zod';
 import { updateSettings } from '../../db/mutations/server';
 import { publishSettings } from '../../db/publishers';
 import { getPublicSettings, getSettings } from '../../db/queries/server';
+import { zFileExpirationSeconds } from '../../helpers/file-expiration';
 import { pluginManager } from '../../plugins';
 import { eventBus } from '../../plugins/event-bus';
 import { enqueueActivityLog } from '../../queues/activity-log';
@@ -39,6 +40,7 @@ const zStorageSettings = z.object({
     .optional(),
   storageSpaceQuotaByUser: z.number().min(0).optional(),
   storageOverflowAction: z.enum(StorageOverflowAction).optional(),
+  storageFileExpirationSeconds: zFileExpirationSeconds.optional(),
   storageSignedUrlsEnabled: z.boolean().optional(),
   storageSignedUrlsTtlSeconds: z.number().int().min(0).optional(),
   storageSignedUrlsIncludeAssets: z.boolean().optional(),

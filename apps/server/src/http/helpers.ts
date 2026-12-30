@@ -569,19 +569,26 @@ const sendFile = async (
   pipeFileStream(filePath, res, { start, end });
 };
 
+const getRemainingSeconds = (expiresAt: number) =>
+  Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+
 const buildCacheControl = (
   isSignedUrlProtected: boolean,
-  tokenExpiresAt: number | null
+  tokenExpiresAt: number | null,
+  fileExpiresAt: number | null
 ) => {
+  const fileMaxAge =
+    fileExpiresAt === null ? Infinity : getRemainingSeconds(fileExpiresAt);
+
   if (!isSignedUrlProtected) {
-    return 'public, max-age=3600, must-revalidate';
+    return `public, max-age=${Math.min(3600, fileMaxAge)}, must-revalidate`;
   }
 
-  const remainingSeconds = Math.max(
-    0,
-    Math.floor((tokenExpiresAt! - Date.now()) / 1000)
+  const maxAge = Math.min(
+    300,
+    getRemainingSeconds(tokenExpiresAt!),
+    fileMaxAge
   );
-  const maxAge = Math.min(300, remainingSeconds);
 
   return `private, max-age=${maxAge}, must-revalidate`;
 };

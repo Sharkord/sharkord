@@ -173,5 +173,14 @@
   "pickerUnknown": "Desconhecido",
   "copy": "Copiar",
   "download": "Baixar",
-  "recoveryCodeCopied": "Código copiado para a área de transferência"
+  "recoveryCodeCopied": "Código copiado para a área de transferência",
+  "fileExpiration": "Expiração",
+  "fileExpirationNever": "Nunca expira",
+  "fileExpirationDefault": "Padrão",
+  "fileExpirationCustom": "Personalizada",
+  "fileExpirationAmount": "Quantidade",
+  "fileExpirationUnit": "Unidade",
+  "fileExpirationApply": "Aplicar",
+  "fileExpiresIn": "Expira {{time}}",
+  "filesExpired": "Os arquivos desta mensagem expiraram"
 }

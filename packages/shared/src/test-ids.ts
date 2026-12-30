@@ -50,5 +50,10 @@ export enum TestId {
   RECONNECTING_OVERLAY = 'reconnecting-overlay',
   SIDE_PANEL = 'side-panel',
   MESSAGE_REACTION = 'message-reaction',
-  FILE_CARD = 'file-card'
+  FILE_CARD = 'file-card',
+  FILE_EXPIRATION_TRIGGER = 'file-expiration-trigger',
+  FILE_EXPIRATION_OPTION = 'file-expiration-option',
+  FILE_EXPIRATION_CUSTOM = 'file-expiration-custom',
+  FILE_EXPIRATION_LABEL = 'file-expiration-label',
+  FILES_EXPIRED_NOTICE = 'files-expired-notice'
 }

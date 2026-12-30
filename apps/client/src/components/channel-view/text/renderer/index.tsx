@@ -14,8 +14,9 @@ import { getFileUrl } from '@/helpers/get-file-url';
 import { getRenderedUsername } from '@/helpers/get-rendered-username';
 import { getTRPCClient } from '@/lib/trpc';
 import { cn } from '@/lib/utils';
-import { PluginSlot, type TJoinedMessage } from '@sharkord/shared';
+import { PluginSlot, TestId, type TJoinedMessage } from '@sharkord/shared';
 import { Tooltip } from '@sharkord/ui';
+import { Clock } from 'lucide-react';
 import { memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -220,12 +221,23 @@ const MessageRenderer = memo(
                 name={file.originalName}
                 extension={file.extension}
                 size={file.size}
+                expiresAt={file.expiresAt}
                 onRemove={
                   isOwnMessage ? () => onRemoveFileClick(file.id) : undefined
                 }
                 href={getFileUrl(file)}
               />
             ))}
+          </div>
+        )}
+
+        {message.filesExpired && (
+          <div
+            className="flex items-center gap-1.5 text-xs text-muted-foreground"
+            data-testid={TestId.FILES_EXPIRED_NOTICE}
+          >
+            <Clock className="size-3.5 shrink-0" />
+            <span>{t('filesExpired')}</span>
           </div>
         )}
       </div>
