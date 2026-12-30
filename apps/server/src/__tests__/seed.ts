@@ -44,6 +44,7 @@ import {
   OWNER_ROLE_ID,
   Permission,
   sha256,
+  STORAGE_DEFAULT_FILE_EXPIRATION_SECONDS,
   STORAGE_DEFAULT_IMAGE_OPTIMIZATION_QUALITY,
   STORAGE_DEFAULT_MAX_AVATAR_SIZE,
   STORAGE_DEFAULT_MAX_BANNER_SIZE,
@@ -137,6 +138,7 @@ const seedTestDb = async (
     storageFileSharingInDirectMessages: true,
     storageSpaceQuotaByUser: STORAGE_MIN_QUOTA_PER_USER,
     storageOverflowAction: STORAGE_OVERFLOW_ACTION,
+    storageFileExpirationSeconds: STORAGE_DEFAULT_FILE_EXPIRATION_SECONDS,
     enablePlugins: false,
     enableSearch: true,
     enableLinkPreviews: true,
@@ -587,4 +589,28 @@ const seedTestDb = async (
   };
 };
 
-export { seedTestDb, TEST_SECRET_TOKEN };
+const seedExpiredFiles = async (
+  db: BunSQLiteDatabase,
+  count: number,
+  expiresAt: number
+) => {
+  const expiredFiles = Array.from({ length: count }, (_, index) => {
+    const name = `expired-${index}.txt`;
+
+    return {
+      name,
+      originalName: name,
+      md5: `${name}-md5`,
+      userId: 1,
+      size: 1,
+      mimeType: 'text/plain',
+      extension: '.txt',
+      expiresAt,
+      createdAt: expiresAt
+    };
+  });
+
+  await db.insert(files).values(expiredFiles);
+};
+
+export { seedExpiredFiles, seedTestDb, TEST_SECRET_TOKEN };

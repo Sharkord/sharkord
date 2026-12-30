@@ -24,6 +24,7 @@ const getStorageSettingsRoute = protectedProcedure.query(async ({ ctx }) => {
     storageMaxFilesPerMessage: settings.storageMaxFilesPerMessage,
     storageSpaceQuotaByUser: settings.storageSpaceQuotaByUser,
     storageOverflowAction: settings.storageOverflowAction,
+    storageFileExpirationSeconds: settings.storageFileExpirationSeconds,
     storageSignedUrlsEnabled: settings.storageSignedUrlsEnabled,
     storageSignedUrlsTtlSeconds: settings.storageSignedUrlsTtlSeconds,
     storageSignedUrlsIncludeAssets: settings.storageSignedUrlsIncludeAssets,

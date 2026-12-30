@@ -177,6 +177,35 @@ const joinMessagesWithRelations = async (
   }));
 };
 
+const joinMessagesWithThreads = async (
+  rows: TMessage[]
+): Promise<TJoinedMessage[]> => {
+  const rootMessages = rows.filter(({ parentMessageId }) => !parentMessageId);
+  const rootMessageIds = rootMessages.map(({ id }) => id);
+
+  const [joinedMessages, getThreadSummary] = await Promise.all([
+    joinMessagesWithRelations(rows),
+    getThreadSummaries(rootMessageIds)
+  ]);
+
+  return joinedMessages.map((message) => {
+    if (message.parentMessageId) return message;
+
+    return { ...message, ...getThreadSummary(message.id) };
+  });
+};
+
+const getMessagesByIds = async (
+  messageIds: number[]
+): Promise<TJoinedMessage[]> => {
+  const rows = await db
+    .select()
+    .from(messages)
+    .where(inArray(messages.id, messageIds));
+
+  return joinMessagesWithThreads(rows);
+};
+
 const getMessage = async (
   messageId: number
 ): Promise<TJoinedMessage | undefined> => {
@@ -189,16 +218,9 @@ const getMessage = async (
 
   if (!message) return undefined;
 
-  const [joined] = await joinMessagesWithRelations([message]);
+  const [joined] = await joinMessagesWithThreads([message]);
 
-  if (!joined) return undefined;
-
-  // a reply cannot have a thread of its own, so skip lookup
-  if (message.parentMessageId) return joined;
-
-  const getThreadSummary = await getThreadSummaries([messageId]);
-
-  return { ...joined, ...getThreadSummary(messageId) };
+  return joined;
 };
 
 const getNonDirectMessagesFromUserId = async (
@@ -352,6 +374,7 @@ export {
   attachFileToken,
   getMessage,
   getMessageByFileId,
+  getMessagesByIds,
   getMessagesPage,
   getNonDirectMessagesFromUserId,
   getReaction,

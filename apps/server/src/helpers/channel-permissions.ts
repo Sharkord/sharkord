@@ -1,6 +1,6 @@
 import { ActivityLogType, ChannelPermission } from '@sharkord/shared';
 import { and, eq } from 'drizzle-orm';
-import { db } from '../db';
+import { db, type TTransaction } from '../db';
 import { publishChannelAccessChange } from '../db/publishers';
 import { getAffectedOnlineUserIdsForChannel } from '../db/queries/channels';
 import { isDirectMessageChannel } from '../db/queries/dms';
@@ -17,8 +17,6 @@ import { invariant } from '../utils/invariant';
 import { stopRevokedVoiceStreams } from './voice-stream-permissions';
 
 type TChannelPermissionTarget = { userId: number } | { roleId: number };
-
-type TTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 const allPermissions = Object.values(ChannelPermission);
 

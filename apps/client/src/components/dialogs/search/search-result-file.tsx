@@ -1,3 +1,4 @@
+import { FileExpirationLabel } from '@/components/file-expiration-label';
 import { RelativeTime } from '@/components/relative-time';
 import { getFileUrl } from '@/helpers/get-file-url';
 import type { TMessageJumpToTarget } from '@/types';
@@ -46,6 +47,9 @@ const SearchResultFileCard = memo(
           <RelativeTime date={new Date(result.messageCreatedAt)}>
             {(relativeTime) => <span>{relativeTime}</span>}
           </RelativeTime>
+          {!!result.file.expiresAt && (
+            <FileExpirationLabel expiresAt={result.file.expiresAt} />
+          )}
         </div>
 
         <Button

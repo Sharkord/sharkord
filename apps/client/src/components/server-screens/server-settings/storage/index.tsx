@@ -1,7 +1,9 @@
+import { FileExpirationSelect } from '@/components/file-expiration-select';
 import { useSettingsForm } from '@/components/server-screens/settings-shell/use-settings-form';
 import { useAdminStorage } from '@/features/server/admin/hooks';
 import { getTRPCClient } from '@/lib/trpc';
 import {
+  STORAGE_DEFAULT_FILE_EXPIRATION_SECONDS,
   STORAGE_DEFAULT_IMAGE_OPTIMIZATION_QUALITY,
   STORAGE_DEFAULT_MAX_AVATAR_SIZE,
   STORAGE_DEFAULT_MAX_BANNER_SIZE,
@@ -75,6 +77,7 @@ const INITIAL_VALUES: TStorageSettings = {
   storageMaxBannerSize: STORAGE_DEFAULT_MAX_BANNER_SIZE,
   storageMaxFilesPerMessage: STORAGE_DEFAULT_MAX_FILES_PER_MESSAGE,
   storageQuota: STORAGE_QUOTA,
+  storageFileExpirationSeconds: STORAGE_DEFAULT_FILE_EXPIRATION_SECONDS,
   storageSignedUrlsEnabled: false,
   storageSignedUrlsTtlSeconds: STORAGE_DEFAULT_SIGNED_URLS_TTL_SECONDS,
   storageSignedUrlsIncludeAssets: false,
@@ -110,6 +113,7 @@ const Storage = memo(() => {
       storageSpaceQuotaByUser: values.storageSpaceQuotaByUser,
       storageOverflowAction:
         values.storageOverflowAction as StorageOverflowAction,
+      storageFileExpirationSeconds: values.storageFileExpirationSeconds,
       storageSignedUrlsEnabled: values.storageSignedUrlsEnabled,
       storageSignedUrlsTtlSeconds: values.storageSignedUrlsTtlSeconds,
       storageSignedUrlsIncludeAssets: values.storageSignedUrlsIncludeAssets,
@@ -148,6 +152,13 @@ const Storage = memo(() => {
   const onMaxFilesPerMessageChange = useCallback(
     (nextValue: number) => {
       onChange('storageMaxFilesPerMessage', Math.round(nextValue));
+    },
+    [onChange]
+  );
+
+  const onFileExpirationChange = useCallback(
+    (nextValue: number | null) => {
+      onChange('storageFileExpirationSeconds', nextValue);
     },
     [onChange]
   );
@@ -371,6 +382,17 @@ const Storage = memo(() => {
             </SelectItem>
           </SelectContent>
         </Select>
+      </Group>
+
+      <Group
+        label={t('defaultFileExpirationLabel')}
+        description={t('defaultFileExpirationDesc')}
+      >
+        <FileExpirationSelect
+          value={values.storageFileExpirationSeconds}
+          disabled={!values.storageUploadEnabled}
+          onChange={onFileExpirationChange}
+        />
       </Group>
 
       <Separator />

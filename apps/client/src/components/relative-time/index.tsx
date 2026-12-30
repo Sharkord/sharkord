@@ -7,6 +7,7 @@ import {
   type Locale
 } from 'date-fns';
 import { memo, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { getUpcomingTime } from './helpers';
 
 const ONE_MINUTE = 60_000;
 const ONE_HOUR = 60 * ONE_MINUTE;
@@ -17,6 +18,7 @@ const DEFAULT_FORMAT = 'PPpp'; // eg: 12 August 2022, 14:30
 type TRelativeTimeProps = {
   date: Date | string;
   compact?: boolean;
+  upcoming?: boolean;
   children: (relativeTime: string) => ReactNode;
 };
 
@@ -102,7 +104,12 @@ const subscribeToTicker = (listener: () => void) => {
 const subscribeToNothing = () => () => {};
 
 const RelativeTime = memo(
-  ({ date, compact = false, children }: TRelativeTimeProps) => {
+  ({
+    date,
+    compact = false,
+    upcoming = false,
+    children
+  }: TRelativeTimeProps) => {
     const dateLocale = useDateLocale();
     const parsedDate = useMemo(
       () => (typeof date === 'string' ? new Date(date) : date),
@@ -110,7 +117,14 @@ const RelativeTime = memo(
     );
 
     const getSnapshot = useMemo(() => {
-      const formatTime = compact ? getCompactTime : getFormattedTime;
+      let formatTime = getFormattedTime;
+
+      if (upcoming) {
+        formatTime = getUpcomingTime;
+      } else if (compact) {
+        formatTime = getCompactTime;
+      }
+
       let formattedAt = -1;
       let formatted = '';
 
@@ -122,10 +136,10 @@ const RelativeTime = memo(
 
         return formatted;
       };
-    }, [compact, parsedDate, dateLocale]);
+    }, [compact, upcoming, parsedDate, dateLocale]);
 
     const relativeTime = useSyncExternalStore(
-      isRecent(parsedDate) ? subscribeToTicker : subscribeToNothing,
+      upcoming || isRecent(parsedDate) ? subscribeToTicker : subscribeToNothing,
       getSnapshot
     );
 

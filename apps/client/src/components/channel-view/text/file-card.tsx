@@ -1,5 +1,6 @@
 import { PluginMenu } from '@/components/context-menus/plugin-menu';
 import { usePluginMenu } from '@/components/context-menus/use-plugin-menu';
+import { FileExpirationLabel } from '@/components/file-expiration-label';
 import { cn } from '@/lib/utils';
 import {
   FileCategory,
@@ -46,6 +47,7 @@ type TFileCardProps = {
   name: string;
   size: number;
   extension: string;
+  expiresAt?: number | null;
   href?: string;
   onRemove?: () => void;
 };
@@ -55,6 +57,7 @@ const FileCard = ({
   name,
   size,
   extension,
+  expiresAt,
   href,
   onRemove
 }: TFileCardProps) => {
@@ -91,6 +94,12 @@ const FileCard = ({
           </span>
           <span className="text-xs text-muted-foreground">
             {filesize(size)}
+            {!!expiresAt && (
+              <>
+                {' · '}
+                <FileExpirationLabel expiresAt={expiresAt} />
+              </>
+            )}
           </span>
         </div>
         {onRemove && (

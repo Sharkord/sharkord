@@ -19,7 +19,7 @@ import {
 } from './queries/channels';
 import { getDirectMessageConversations } from './queries/dms';
 import { getEmojiById } from './queries/emojis';
-import { getMessage } from './queries/messages';
+import { getMessage, getMessagesByIds } from './queries/messages';
 import { getRole } from './queries/roles';
 import { getPublicSettings } from './queries/server';
 import {
@@ -54,6 +54,30 @@ const publishMessagesDelete = async (deleted: TDeletedMessage[]) => {
           channelId,
           parentMessageId: message.parentMessageId
         });
+      }
+    })
+  );
+};
+
+const publishMessagesUpdate = async (messageIds: number[]) => {
+  const updated = await getMessagesByIds(messageIds);
+  const channelIds = [...new Set(updated.map(({ channelId }) => channelId))];
+
+  await Promise.all(
+    channelIds.map(async (channelId) => {
+      const affectedUserIds = await getAffectedOnlineUserIdsForChannel(
+        channelId,
+        ChannelPermission.VIEW_CHANNEL
+      );
+
+      for (const message of updated) {
+        if (message.channelId !== channelId) continue;
+
+        pubsub.publishFor(
+          affectedUserIds,
+          ServerEvents.MESSAGE_UPDATE,
+          message
+        );
       }
     })
   );
@@ -561,6 +585,7 @@ export {
   publishHiddenChannelToUser,
   publishMessage,
   publishMessagesDelete,
+  publishMessagesUpdate,
   publishReplyCount,
   publishRole,
   publishServerAlertsChange,

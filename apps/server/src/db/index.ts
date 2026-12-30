@@ -6,6 +6,8 @@ import { seedDatabase } from './seed';
 
 let db: BunSQLiteDatabase;
 
+type TTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
 const loadDb = async () => {
   const sqlite = new Database(DB_PATH, { create: true, strict: true });
 
@@ -20,3 +22,4 @@ const loadDb = async () => {
 };
 
 export { db, loadDb };
+export type { TTransaction };

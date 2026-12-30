@@ -7,10 +7,11 @@ import {
 import { eq } from 'drizzle-orm';
 import { pluginManager } from '..';
 import { db } from '../../db';
+import { attachFilesToMessage } from '../../db/mutations/files';
 import { publishMessage, publishReplyCount } from '../../db/publishers';
 import { getChannelDirectMessage } from '../../db/queries/dms';
 import { getSettings } from '../../db/queries/server';
-import { channels, messageFiles, messages } from '../../db/schema';
+import { channels, messages } from '../../db/schema';
 import { fileManager } from '../../helpers/file-manager';
 import { sanitizeMessageHtml } from '../../helpers/sanitize-html';
 import { followThreadOnReply } from '../../helpers/threads';
@@ -175,17 +176,12 @@ const createPluginMessage = async (
       .returning()
       .get();
 
-    if (fileIds.length > 0) {
-      tx.insert(messageFiles)
-        .values(
-          fileIds.map((fileId) => ({
-            messageId: created.id,
-            fileId,
-            createdAt: Date.now()
-          }))
-        )
-        .run();
-    }
+    attachFilesToMessage(
+      tx,
+      created,
+      fileIds,
+      settings.storageFileExpirationSeconds
+    );
 
     return created;
   });

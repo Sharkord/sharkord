@@ -461,6 +461,56 @@ describe('migrations', () => {
     sqlite.close();
   });
 
+  test('should not expire anything on a server that already existed', async () => {
+    fs.mkdirSync(workDir, { recursive: true });
+
+    const dbPath = path.join(workDir, `file-expiration-${Date.now()}.sqlite`);
+    const sqlite = new Database(dbPath, { create: true, strict: true });
+    const db = drizzle({ client: sqlite });
+
+    await migrateDatabase(
+      sqlite,
+      db,
+      buildPartialMigrationsFolder('0054_file_expiration')
+    );
+
+    sqlite.run(
+      `INSERT INTO settings (name, server_id, allow_new_users, storage_uploads_enabled, storage_quota, storage_upload_max_file_size, storage_space_quota_by_user, storage_overflow_action, enable_plugins)
+       VALUES ('server', 'id', 1, 1, 1, 1, 1, 'prevent', 0)`
+    );
+    sqlite.run(
+      `INSERT INTO channels (id, type, name, private, is_dm_channel, position, created_at)
+       VALUES (1, 'TEXT', 'general', 0, 0, 0, 1)`
+    );
+    sqlite.run(
+      `INSERT INTO files (id, name, original_name, md5, user_id, size, mime_type, extension, created_at)
+       VALUES (1, 'a.png', 'a.png', 'md5', 1, 1, 'image/png', '.png', 1)`
+    );
+    sqlite.run(
+      `INSERT INTO messages (id, content, channel_id, created_at) VALUES (1, 'root', 1, 1)`
+    );
+    sqlite.run(
+      `INSERT INTO message_files (message_id, file_id, created_at) VALUES (1, 1, 1)`
+    );
+
+    await migrateDatabase(sqlite, db, SRC_MIGRATIONS_PATH);
+
+    expect(
+      sqlite.query('SELECT message_id, file_id FROM message_files').all()
+    ).toEqual([{ message_id: 1, file_id: 1 }]);
+    expect(
+      sqlite.query('SELECT storage_file_expiration_seconds FROM settings').all()
+    ).toEqual([{ storage_file_expiration_seconds: null }]);
+    expect(sqlite.query('SELECT expires_at FROM files').all()).toEqual([
+      { expires_at: null }
+    ]);
+    expect(sqlite.query('SELECT files_expired FROM messages').all()).toEqual([
+      { files_expired: 0 }
+    ]);
+
+    sqlite.close();
+  });
+
   test('should not cascade away message relations when rebuilding a table', async () => {
     fs.mkdirSync(workDir, { recursive: true });
 

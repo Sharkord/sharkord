@@ -67,6 +67,7 @@ export type TPublicServerSettings = Pick<
   | 'storageMaxFilesPerMessage'
   | 'storageSpaceQuotaByUser'
   | 'storageOverflowAction'
+  | 'storageFileExpirationSeconds'
   | 'enablePlugins'
   | 'enableLinkPreviews'
   | 'webRtcSimulcastEnabled'

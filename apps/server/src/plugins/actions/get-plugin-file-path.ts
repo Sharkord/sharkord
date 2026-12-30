@@ -24,6 +24,8 @@ const getPluginFilePath = async (
     if (!visible) return undefined;
   }
 
+  if (file.expiresAt !== null && file.expiresAt <= Date.now()) return undefined;
+
   return path.join(PUBLIC_PATH, file.name);
 };
 

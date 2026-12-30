@@ -349,6 +349,8 @@
   "overflowActionLabel": "溢出操作",
   "overflowActionDesc": "超出全局存储配额时要执行的操作。",
   "overflowActionPlaceholder": "选择轮询间隔",
+  "defaultFileExpirationLabel": "文件默认有效期",
+  "defaultFileExpirationDesc": "适用于此后发送的文件。发送者可以选择其他期限。",
   "updatesTitle": "更新",
   "updatesDesc": "检查并安装更新，确保您的 Sharkord 服务器始终运行最新功能和安全改进。",
   "currentVersionLabel": "当前版本",

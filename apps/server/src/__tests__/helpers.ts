@@ -101,6 +101,33 @@ const sendMessage = async (caller: TCaller, input: TSendMessageInput) => {
   return messageId;
 };
 
+const sendFiles = async ({
+  userId = 1,
+  fileNames = ['first.txt', 'second.txt'],
+  ...input
+}: Partial<Omit<TSendMessageInput, 'files'>> & {
+  userId?: number;
+  fileNames?: string[];
+} = {}) => {
+  const { caller, mockedToken } = await initTest(userId);
+  const tempFileIds: string[] = [];
+
+  for (const name of fileNames) {
+    const file = new File(['content'], name, { type: 'text/plain' });
+    const response = await uploadFile(file, mockedToken);
+    const { id } = (await response.json()) as { id: string };
+
+    tempFileIds.push(id);
+  }
+
+  return sendMessage(caller, {
+    channelId: 1,
+    content: 'Message with files',
+    files: tempFileIds,
+    ...input
+  });
+};
+
 const uploadFile = async (
   file: File,
   token: string,
@@ -125,6 +152,7 @@ export {
   getMockedToken,
   initTest,
   login,
+  sendFiles,
   sendMessage,
   uploadFile,
   type TFakeSocket

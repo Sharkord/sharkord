@@ -48,6 +48,7 @@ const getPublicSettings: () => Promise<TPublicServerSettings> = async () => {
     storageMaxFilesPerMessage: settings.storageMaxFilesPerMessage,
     storageSpaceQuotaByUser: settings.storageSpaceQuotaByUser,
     storageOverflowAction: settings.storageOverflowAction,
+    storageFileExpirationSeconds: settings.storageFileExpirationSeconds,
     enablePlugins: settings.enablePlugins,
     enableLinkPreviews: settings.enableLinkPreviews,
     webRtcSimulcastEnabled: settings.webRtcSimulcastEnabled,

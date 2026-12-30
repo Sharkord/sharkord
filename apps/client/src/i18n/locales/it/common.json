@@ -173,5 +173,14 @@
   "pickerUnknown": "Sconosciuto",
   "copy": "Copia",
   "download": "Scarica",
-  "recoveryCodeCopied": "Codice copiato negli appunti"
+  "recoveryCodeCopied": "Codice copiato negli appunti",
+  "fileExpiration": "Scadenza",
+  "fileExpirationNever": "Non scade mai",
+  "fileExpirationDefault": "Predefinita",
+  "fileExpirationCustom": "Personalizzata",
+  "fileExpirationAmount": "Quantità",
+  "fileExpirationUnit": "Unità",
+  "fileExpirationApply": "Applica",
+  "fileExpiresIn": "Scade {{time}}",
+  "filesExpired": "I file di questo messaggio sono scaduti"
 }

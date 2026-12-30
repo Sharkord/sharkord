@@ -173,5 +173,14 @@
   "pickerUnknown": "Desconocido",
   "copy": "Copiar",
   "download": "Descargar",
-  "recoveryCodeCopied": "Código copiado al portapapeles"
+  "recoveryCodeCopied": "Código copiado al portapapeles",
+  "fileExpiration": "Caducidad",
+  "fileExpirationNever": "No caduca",
+  "fileExpirationDefault": "Por defecto",
+  "fileExpirationCustom": "Personalizada",
+  "fileExpirationAmount": "Cantidad",
+  "fileExpirationUnit": "Unidad",
+  "fileExpirationApply": "Aplicar",
+  "fileExpiresIn": "Caduca {{time}}",
+  "filesExpired": "Los archivos de este mensaje han caducado"
 }

@@ -349,6 +349,8 @@
   "overflowActionLabel": "Akce při přetečení",
   "overflowActionDesc": "Akce, která se provede při překročení globální kvóty úložiště.",
   "overflowActionPlaceholder": "Vyberte interval dotazování",
+  "defaultFileExpirationLabel": "Výchozí platnost souborů",
+  "defaultFileExpirationDesc": "Platí pro soubory odeslané od této chvíle. Odesílatel může zvolit jinou dobu.",
   "updatesTitle": "Aktualizace",
   "updatesDesc": "Zkontrolujte a nainstalujte aktualizace, aby váš server Sharkord běžel s nejnovějšími funkcemi a vylepšeními zabezpečení.",
   "currentVersionLabel": "Aktuální verze",

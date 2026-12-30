@@ -85,6 +85,7 @@ export type TStorageSettings = Pick<
   | 'storageMaxFilesPerMessage'
   | 'storageSpaceQuotaByUser'
   | 'storageOverflowAction'
+  | 'storageFileExpirationSeconds'
   | 'storageSignedUrlsEnabled'
   | 'storageSignedUrlsTtlSeconds'
   | 'storageSignedUrlsIncludeAssets'

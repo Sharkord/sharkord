@@ -7,8 +7,13 @@ import {
   REACTION_EMOJI_MAX_LENGTH
 } from '@sharkord/shared';
 import { describe, expect, test } from 'bun:test';
-import { and, eq } from 'drizzle-orm';
-import { initTest, sendMessage, uploadFile } from '../../__tests__/helpers';
+import { and, eq, isNotNull } from 'drizzle-orm';
+import {
+  initTest,
+  sendFiles,
+  sendMessage,
+  uploadFile
+} from '../../__tests__/helpers';
 import { tdb } from '../../__tests__/setup';
 import {
   files,
@@ -2946,6 +2951,134 @@ describe('messages router', () => {
         files: [uploaded.id]
       })
     ).rejects.toThrow('File uploads are disabled on this server');
+  });
+
+  describe('file expiration', () => {
+    const getLifetimes = async (messageId: number) => {
+      const rows = await tdb
+        .select({
+          createdAt: messages.createdAt,
+          expiresAt: files.expiresAt
+        })
+        .from(messageFiles)
+        .innerJoin(messages, eq(messages.id, messageFiles.messageId))
+        .innerJoin(files, eq(files.id, messageFiles.fileId))
+        .where(eq(messageFiles.messageId, messageId));
+
+      return rows.map(({ createdAt, expiresAt }) =>
+        expiresAt === null ? null : expiresAt - createdAt
+      );
+    };
+
+    const setDefaultExpiration = async (
+      storageFileExpirationSeconds: number | null
+    ) => tdb.update(settings).set({ storageFileExpirationSeconds });
+
+    test.each([60, 31_536_000, 3_153_600_000])(
+      'should expire every file %d seconds after the message',
+      async (fileExpirationSeconds) => {
+        const messageId = await sendFiles({ fileExpirationSeconds });
+        const lifetime = fileExpirationSeconds * 1000;
+
+        expect(await getLifetimes(messageId)).toEqual([lifetime, lifetime]);
+      }
+    );
+
+    test.each([
+      [59, 'expected number to be >=60'],
+      [0, 'expected number to be >=60'],
+      [-1, 'expected number to be >=60'],
+      [60.5, 'expected int'],
+      [3_153_600_001, 'expected number to be <=3153600000']
+    ])(
+      'should reject an expiration of %d seconds',
+      async (fileExpirationSeconds, expectedMessage) => {
+        const messageCount = await tdb.$count(messages);
+
+        await expect(sendFiles({ fileExpirationSeconds })).rejects.toThrow(
+          expectedMessage
+        );
+
+        expect(await tdb.$count(messages)).toBe(messageCount);
+      }
+    );
+
+    test('should use the server default when no expiration is sent', async () => {
+      await setDefaultExpiration(3600);
+
+      const messageId = await sendFiles();
+
+      expect(await getLifetimes(messageId)).toEqual([3_600_000, 3_600_000]);
+    });
+
+    test('should never expire when the server default is null', async () => {
+      await setDefaultExpiration(null);
+
+      const messageId = await sendFiles();
+
+      expect(await getLifetimes(messageId)).toEqual([null, null]);
+    });
+
+    test('should let the sender override the server default', async () => {
+      await setDefaultExpiration(3600);
+
+      const permanentId = await sendFiles({ fileExpirationSeconds: null });
+      const shorterId = await sendFiles({ fileExpirationSeconds: 60 });
+
+      expect(await getLifetimes(permanentId)).toEqual([null, null]);
+      expect(await getLifetimes(shorterId)).toEqual([60_000, 60_000]);
+
+      await setDefaultExpiration(null);
+
+      const expiringId = await sendFiles({ fileExpirationSeconds: 60 });
+
+      expect(await getLifetimes(expiringId)).toEqual([60_000, 60_000]);
+    });
+
+    test('should expire files in threads and direct messages', async () => {
+      const { caller } = await initTest();
+      const { channelId } = await caller.dms.open({ userId: 2 });
+
+      const replyId = await sendFiles({
+        parentMessageId: 1,
+        fileExpirationSeconds: 60
+      });
+      const directMessageId = await sendFiles({
+        channelId,
+        fileExpirationSeconds: 60
+      });
+
+      expect(await getLifetimes(replyId)).toEqual([60_000, 60_000]);
+      expect(await getLifetimes(directMessageId)).toEqual([60_000, 60_000]);
+    });
+
+    test('should ignore the expiration of a message without files', async () => {
+      const { caller } = await initTest();
+
+      const messageId = await sendMessage(caller, {
+        channelId: 1,
+        content: 'Only text',
+        files: [],
+        fileExpirationSeconds: 60
+      });
+
+      const message = await caller.messages.getOne({ messageId });
+
+      expect(message.files).toEqual([]);
+      expect(message.filesExpired).toBe(false);
+      expect(await tdb.$count(files, isNotNull(files.expiresAt))).toBe(0);
+    });
+
+    test('should not touch stored expirations when the server default changes', async () => {
+      const expiringId = await sendFiles({ fileExpirationSeconds: 60 });
+      const permanentId = await sendFiles({ fileExpirationSeconds: null });
+      const { caller } = await initTest();
+
+      await caller.others.updateSettings({ storageFileExpirationSeconds: 120 });
+
+      expect(await getLifetimes(expiringId)).toEqual([60_000, 60_000]);
+      expect(await getLifetimes(permanentId)).toEqual([null, null]);
+    });
   });
 
   describe('message:created payload', () => {
