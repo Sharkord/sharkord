@@ -485,6 +485,7 @@
   "serverActivityMessages": "Messages",
   "serverActivityLinks": "Liens",
   "serverActivityFiles": "Fichiers",
+  "viewInChat": "Voir dans le chat",
   "modViewStorageTitle": "Stockage",
   "modViewStorageUsed": "Stockage utilisé",
   "modViewStorageQuota": "Quota",

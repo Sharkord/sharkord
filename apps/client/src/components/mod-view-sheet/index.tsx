@@ -1,12 +1,14 @@
 import { setModViewOpen } from '@/features/app/actions';
 import { useModViewOpen } from '@/features/app/hooks';
 import { useAdminUserInfo } from '@/features/server/admin/hooks';
-import { extractUrls } from '@sharkord/shared';
+import { visibleChannelsSelector } from '@/features/server/selectors';
 import { Sheet, SheetContent, SheetTitle } from '@sharkord/ui';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSelector } from 'react-redux';
 import { ModViewContext, ModViewScreen, type TModViewContext } from './context';
 import { ModViewContent } from './mod-view-content';
+import { getActivitySources } from './server-activity/helpers';
 
 type TContentWrapperProps = {
   userId: number;
@@ -20,12 +22,13 @@ const ContentWrapper = memo(({ userId }: TContentWrapperProps) => {
   const { user, loading, refetch, logins, files, messages, storage, sharedIp } =
     useAdminUserInfo(userId);
 
-  const contextValue = useMemo<TModViewContext>(() => {
-    const links: string[] = messages
-      .map((msg) => extractUrls(msg.content ?? ''))
-      .flat()
-      .filter((value, index, self) => self.indexOf(value) === index);
+  const channels = useSelector(visibleChannelsSelector);
+  const sources = useMemo(
+    () => getActivitySources(messages, channels),
+    [messages, channels]
+  );
 
+  const contextValue = useMemo<TModViewContext>(() => {
     return {
       userId,
       user: user!,
@@ -34,7 +37,7 @@ const ContentWrapper = memo(({ userId }: TContentWrapperProps) => {
       storage,
       messages,
       sharedIp,
-      links,
+      ...sources,
       refetch,
       view: currentView,
       setView: setCurrentView
@@ -48,6 +51,7 @@ const ContentWrapper = memo(({ userId }: TContentWrapperProps) => {
     logins,
     messages,
     sharedIp,
+    sources,
     currentView
   ]);
 

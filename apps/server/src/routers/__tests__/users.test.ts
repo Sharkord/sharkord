@@ -158,6 +158,19 @@ describe('users router', () => {
     expect(info.user.id).toBe(2);
   });
 
+  test('should associate only channel attachments with moderation messages', async () => {
+    const { caller } = await initTest();
+    const info = await caller.users.getInfo({ userId: 1 });
+    const dmAuthor = await caller.users.getInfo({ userId: 3 });
+
+    expect(info.messages).toContainEqual(
+      expect.objectContaining({ id: 1, channelId: 1, fileIds: [1] })
+    );
+    expect(
+      dmAuthor.messages.flatMap((message) => message.fileIds)
+    ).not.toContain(2);
+  });
+
   test('should list the users that share an ip with the user', async () => {
     const createdAt = Date.now();
 

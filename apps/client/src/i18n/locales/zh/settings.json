@@ -485,6 +485,7 @@
   "serverActivityMessages": "消息",
   "serverActivityLinks": "链接",
   "serverActivityFiles": "文件",
+  "viewInChat": "在聊天中查看",
   "modViewStorageTitle": "存储",
   "modViewStorageUsed": "已用存储",
   "modViewStorageQuota": "配额",

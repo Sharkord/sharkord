@@ -1,6 +1,7 @@
 import type { TAdminUserInfo, TSharedIp } from '@/features/server/admin/hooks';
 import type { TFile, TLogin, TMessage, TStorageData } from '@sharkord/shared';
 import { createContext, useContext } from 'react';
+import type { getActivitySources } from './server-activity/helpers';
 
 enum ModViewScreen {
   FILES = 'FILES',
@@ -20,8 +21,7 @@ type TModViewContext = {
   sharedIp: TSharedIp;
   view: ModViewScreen | undefined;
   setView: (view: ModViewScreen | undefined) => void;
-  links: string[];
-};
+} & ReturnType<typeof getActivitySources>;
 
 const ModViewContext = createContext<TModViewContext>({
   refetch: () => {},
@@ -39,7 +39,10 @@ const ModViewContext = createContext<TModViewContext>({
   user: {} as TAdminUserInfo,
   view: undefined,
   setView: () => {},
-  links: []
+  links: [],
+  linkSources: new Map(),
+  fileSources: new Map(),
+  channelIds: new Set()
 });
 
 const useModViewContext = () => useContext(ModViewContext);

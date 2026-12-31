@@ -6,6 +6,7 @@ import { format } from 'date-fns';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useModViewContext } from '../context';
+import { ActivityMenu } from './activity-menu';
 
 const searchFilter = (message: TMessage, term: string) =>
   message.content?.toLowerCase().includes(term.toLowerCase()) ?? false;
@@ -13,7 +14,7 @@ const searchFilter = (message: TMessage, term: string) =>
 const Messages = memo(() => {
   const { t } = useTranslation('settings');
   const dateLocale = useDateLocale();
-  const { messages } = useModViewContext();
+  const { messages, channelIds } = useModViewContext();
 
   return (
     <PaginatedList
@@ -33,20 +34,24 @@ const Messages = memo(() => {
         getItemKey={(message) => message.id}
       >
         {(message) => (
-          <div className="py-2 px-1 border-b border-border last:border-0 bg-secondary/50 rounded-md">
-            <span className="text-xs text-muted-foreground">
-              {format(new Date(message.createdAt), 'PPpp', {
-                locale: dateLocale
-              })}
-            </span>
-            <MessageRenderer
-              message={{
-                ...message,
-                files: [],
-                reactions: []
-              }}
-            />
-          </div>
+          <ActivityMenu
+            message={channelIds.has(message.channelId) ? message : undefined}
+          >
+            <div className="py-2 px-1 border-b border-border last:border-0 bg-secondary/50 rounded-md">
+              <span className="text-xs text-muted-foreground">
+                {format(new Date(message.createdAt), 'PPpp', {
+                  locale: dateLocale
+                })}
+              </span>
+              <MessageRenderer
+                message={{
+                  ...message,
+                  files: [],
+                  reactions: []
+                }}
+              />
+            </div>
+          </ActivityMenu>
         )}
       </PaginatedList.List>
       <PaginatedList.Pagination className="mt-2" />

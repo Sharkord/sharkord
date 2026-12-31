@@ -481,6 +481,7 @@
   "serverActivityMessages": "Mesajlar",
   "serverActivityLinks": "Bağlantılar",
   "serverActivityFiles": "Dosyalar",
+  "viewInChat": "Sohbette göster",
   "modViewStorageTitle": "Depolama",
   "modViewStorageUsed": "Kullanılan depolama",
   "modViewStorageQuota": "Kota",
