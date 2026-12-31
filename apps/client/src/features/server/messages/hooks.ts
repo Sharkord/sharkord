@@ -252,7 +252,7 @@ export const useConversationMessages = (
       const existing = findMessageElement(conversationKey, messageId);
 
       if (existing) {
-        highlightMessageElement(existing, highlightTime);
+        await highlightMessageElement(existing, highlightTime);
 
         return;
       }
@@ -286,7 +286,7 @@ export const useConversationMessages = (
       const element = await waitForMessageElement(conversationKey, messageId);
 
       if (element) {
-        highlightMessageElement(element, highlightTime);
+        await highlightMessageElement(element, highlightTime);
       }
     },
     [conversation, conversationKey, applyCursor, detachedFromPresent]

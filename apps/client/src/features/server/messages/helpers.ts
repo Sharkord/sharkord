@@ -24,7 +24,7 @@ export const highlightMessageElement = async (
   await nextFrame();
   await nextFrame();
 
-  element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  element.scrollIntoView({ behavior: 'instant', block: 'center' });
   element.classList.add('bg-secondary', 'animate-pulse');
 
   if (messageHighlightTimeouts.has(element)) {

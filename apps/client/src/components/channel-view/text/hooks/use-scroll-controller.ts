@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-// TODO: this might be improved in the future
+type TJumpToMessage = (
+  messageId: number,
+  highlightTime?: number
+) => Promise<void>;
 
 type TUseScrollControllerProps = {
   messages: unknown[];
   fetching: boolean;
   hasMore: boolean;
   loadMore: () => Promise<unknown>;
+  jumpToMessage: TJumpToMessage;
   hasTypingUsers?: boolean;
 };
 
@@ -14,6 +18,7 @@ type TUseScrollControllerReturn = {
   containerRef: React.RefObject<HTMLDivElement | null>;
   onScroll: () => void;
   scrollToBottom: () => void;
+  scrollToMessage: TJumpToMessage;
   isAtBottom: () => boolean;
 };
 
@@ -24,6 +29,7 @@ const useScrollController = ({
   fetching,
   hasMore,
   loadMore,
+  jumpToMessage,
   hasTypingUsers = false
 }: TUseScrollControllerProps): TUseScrollControllerReturn => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -31,6 +37,7 @@ const useScrollController = ({
   const shouldStickToBottom = useRef(true);
   const isProgrammaticScroll = useRef(false);
   const lastScrollTop = useRef(0);
+  const pendingJump = useRef<Promise<void> | null>(null);
 
   const isNearBottom = useCallback((container: HTMLDivElement) => {
     const distanceFromBottom =
@@ -39,10 +46,33 @@ const useScrollController = ({
     return distanceFromBottom <= 120;
   }, []);
 
-  // scroll to bottom function
+  // replacing the history window can put the viewport at either edge before the
+  // target mounts. neither edge should trigger pagination or a bottom lock.
+  const scrollToMessage = useCallback<TJumpToMessage>(
+    async (id, highlightTime) => {
+      const jump = jumpToMessage(id, highlightTime);
+      pendingJump.current = jump;
+
+      try {
+        await jump;
+      } finally {
+        if (pendingJump.current === jump) {
+          pendingJump.current = null;
+          const container = containerRef.current;
+
+          if (container) {
+            lastScrollTop.current = container.scrollTop;
+            shouldStickToBottom.current = isNearBottom(container);
+          }
+        }
+      }
+    },
+    [jumpToMessage, isNearBottom]
+  );
+
   const scrollToBottom = useCallback(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container || pendingJump.current) return;
 
     isProgrammaticScroll.current = true;
     container.scrollTop = container.scrollHeight;
@@ -62,7 +92,7 @@ const useScrollController = ({
 
     lastScrollTop.current = container.scrollTop;
 
-    if (isProgrammaticScroll.current) return;
+    if (isProgrammaticScroll.current || pendingJump.current) return;
 
     // scroll anchoring pushes scrollTop down when content above the viewport grows, and the
     // browser dispatches that scroll before the resize observer gets to re-pin the bottom.
@@ -77,6 +107,7 @@ const useScrollController = ({
         container.scrollHeight - container.scrollTop;
 
       loadMore().then(() => {
+        if (pendingJump.current) return;
         container.scrollTop = container.scrollHeight - previousDistanceFromEnd;
         shouldStickToBottom.current = isNearBottom(container);
       });
@@ -118,7 +149,9 @@ const useScrollController = ({
     if (!shouldStickToBottom.current) return;
 
     const timer = setTimeout(() => {
-      scrollToBottom();
+      if (shouldStickToBottom.current) {
+        scrollToBottom();
+      }
     }, 10);
 
     return () => clearTimeout(timer);
@@ -163,6 +196,7 @@ const useScrollController = ({
   return {
     containerRef,
     onScroll,
+    scrollToMessage,
     scrollToBottom,
     isAtBottom
   };

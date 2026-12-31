@@ -60,12 +60,10 @@ const Conversation = memo(
       fetching,
       isEmpty,
       groupedMessages,
-      scrollToMessage,
+      scrollToMessage: jumpToMessage,
       detachedFromPresent,
       returnToPresent
     } = useConversationMessages(channelId, parentMessageId);
-
-    useScrollToJumpTarget(channelId, parentMessageId, loading, scrollToMessage);
 
     const channelProps = useMemo(() => ({ channelId }), [channelId]);
 
@@ -108,14 +106,27 @@ const Conversation = memo(
       return { userId: replyingToMessage.userId, pluginId: null };
     }, [replyingToMessage]);
 
-    const { containerRef, onScroll, scrollToBottom, isAtBottom } =
-      useScrollController({
-        messages,
-        fetching,
-        hasMore,
-        loadMore,
-        hasTypingUsers: typingUsers.length > 0
-      });
+    const {
+      containerRef,
+      onScroll,
+      scrollToBottom,
+      isAtBottom,
+      scrollToMessage
+    } = useScrollController({
+      messages,
+      jumpToMessage,
+      fetching,
+      hasMore,
+      loadMore,
+      hasTypingUsers: typingUsers.length > 0
+    });
+
+    useScrollToJumpTarget(
+      channelId,
+      parentMessageId,
+      loading || fetching,
+      scrollToMessage
+    );
 
     const onComposeResize = useCallback(() => {
       if (isAtBottom()) {
