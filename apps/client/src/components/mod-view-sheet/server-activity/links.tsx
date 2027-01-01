@@ -3,6 +3,7 @@ import { ExternalLink, Link as LinkIcon } from 'lucide-react';
 import { memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useModViewContext } from '../context';
+import { ActivityMenu } from './activity-menu';
 
 type TLinkCardProps = {
   url: string;
@@ -60,7 +61,7 @@ const searchFilter = (url: string, term: string) =>
 
 const Links = memo(() => {
   const { t } = useTranslation('settings');
-  const { links } = useModViewContext();
+  const { links, linkSources } = useModViewContext();
 
   const onOpenClick = useCallback((url: string) => {
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -76,7 +77,11 @@ const Links = memo(() => {
         {t('noLinksFound')}
       </PaginatedList.Empty>
       <PaginatedList.List<string> className="flex flex-col gap-2">
-        {(url) => <LinkCard url={url} onOpen={() => onOpenClick(url)} />}
+        {(url) => (
+          <ActivityMenu message={linkSources.get(url)}>
+            <LinkCard url={url} onOpen={() => onOpenClick(url)} />
+          </ActivityMenu>
+        )}
       </PaginatedList.List>
       <PaginatedList.Pagination className="mt-2" />
     </PaginatedList>

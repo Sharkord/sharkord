@@ -12,12 +12,14 @@ import {
   asc,
   desc,
   eq,
+  getTableColumns,
   gt,
   gte,
   inArray,
   lt,
   notExists,
   or,
+  sql,
   type SQL
 } from 'drizzle-orm';
 import { db } from '..';
@@ -201,12 +203,15 @@ const getMessage = async (
   return { ...joined, ...getThreadSummary(messageId) };
 };
 
-const getNonDirectMessagesFromUserId = async (
-  userId: number,
-  limit: number
-): Promise<TMessage[]> =>
+const getNonDirectMessagesFromUserId = async (userId: number, limit: number) =>
   db
-    .select()
+    .select({
+      ...getTableColumns(messages),
+      fileIds: sql`(
+        select json_group_array(${messageFiles.fileId}) from ${messageFiles}
+        where ${messageFiles.messageId} = ${messages.id}
+      )`.mapWith((value: string): number[] => JSON.parse(value))
+    })
     .from(messages)
     .where(
       and(

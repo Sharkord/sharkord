@@ -20,7 +20,6 @@ import {
   type TJoinedRole,
   type TJoinedSettings,
   type TLogin,
-  type TMessage,
   type TMetricsSample,
   type TPluginInfo,
   type TPluginStorageUsage,
@@ -35,6 +34,7 @@ import { toast } from 'sonner';
 
 export type TAdminUser = TRouterOutputs['users']['getAll'][number];
 export type TAdminUserInfo = TRouterOutputs['users']['getInfo']['user'];
+export type TAdminMessages = TRouterOutputs['users']['getInfo']['messages'];
 export type TSharedIp = TRouterOutputs['users']['getInfo']['sharedIp'];
 export type TAdminUserSession = TRouterOutputs['users']['getSessions'][number];
 
@@ -374,7 +374,7 @@ export const useAdminUserInfo = (userId: number) => {
   const [user, setUser] = useState<TAdminUserInfo | null>(null);
   const [logins, setLogins] = useState<TLogin[]>([]);
   const [files, setFiles] = useState<TFile[]>([]);
-  const [messages, setMessages] = useState<TMessage[]>([]);
+  const [messages, setMessages] = useState<TAdminMessages>([]);
   const [sharedIp, setSharedIp] = useState<TSharedIp>({
     users: [],
     hasMore: false

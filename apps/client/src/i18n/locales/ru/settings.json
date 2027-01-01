@@ -485,6 +485,7 @@
   "serverActivityMessages": "Сообщения",
   "serverActivityLinks": "Ссылки",
   "serverActivityFiles": "Файлы",
+  "viewInChat": "Показать в чате",
   "modViewStorageTitle": "Хранилище",
   "modViewStorageUsed": "Использовано",
   "modViewStorageQuota": "Квота",

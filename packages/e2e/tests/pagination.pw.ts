@@ -4,6 +4,7 @@ import { loginAs } from './fixtures';
 import { INFINITE_SCROLL_CHANNEL, openChannel } from './helpers/channels';
 import {
   getMockMessageNumbers,
+  messageByText,
   NEWEST_MOCK_MESSAGE,
   waitForNewestMockMessage
 } from './helpers/messages';
@@ -125,6 +126,13 @@ test('jumping to an old message shows a bounded window and a way back', async ({
     .toBe(true);
 
   const windowNumbers = await getMockMessageNumbers(page);
+
+  const container = messagesContainer(page);
+  const selected = messageByText(container, `Mock message ${target}`);
+
+  await expect(selected).toBeInViewport();
+  await waitForStableScroll(container);
+  await expect(selected).toBeInViewport();
 
   // a window around the target, not everything from the target to the present
   expect(Math.max(...windowNumbers)).toBeLessThan(NEWEST_MOCK_MESSAGE);

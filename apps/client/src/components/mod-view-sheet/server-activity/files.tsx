@@ -9,6 +9,7 @@ import { memo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useModViewContext } from '../context';
+import { ActivityMenu } from './activity-menu';
 
 const searchFilter = (file: TFile, term: string) =>
   file.originalName.toLowerCase().includes(term.toLowerCase()) ||
@@ -16,7 +17,7 @@ const searchFilter = (file: TFile, term: string) =>
 
 const Files = memo(() => {
   const { t } = useTranslation('settings');
-  const { files, refetch } = useModViewContext();
+  const { files, fileSources, refetch } = useModViewContext();
 
   const onRemoveClick = useCallback(
     async (fileId: number) => {
@@ -58,13 +59,15 @@ const Files = memo(() => {
         getItemKey={(file) => file.id}
       >
         {(file) => (
-          <FileCard
-            name={file.originalName}
-            extension={file.extension}
-            size={file.size}
-            onRemove={() => onRemoveClick(file.id)}
-            href={getFileUrl(file)}
-          />
+          <ActivityMenu message={fileSources.get(file.id)}>
+            <FileCard
+              name={file.originalName}
+              extension={file.extension}
+              size={file.size}
+              onRemove={() => onRemoveClick(file.id)}
+              href={getFileUrl(file)}
+            />
+          </ActivityMenu>
         )}
       </PaginatedList.List>
       <PaginatedList.Pagination className="mt-2" />
